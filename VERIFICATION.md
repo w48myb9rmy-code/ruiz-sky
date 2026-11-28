@@ -2,7 +2,7 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé, sans changement de fonctionnement). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
+État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2 = carte allégée : flèches seules, anneau orange ou rouge près ou au-delà des limites, chiffres dans la bulle). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 
