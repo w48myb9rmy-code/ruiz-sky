@@ -136,7 +136,9 @@ main { max-width: 1180px; margin: 0 auto; }
 
 /* ---------- accueil ---------- */
 .onboard { text-align: center; padding: 40px 24px 12px; max-width: 520px; margin: 0 auto; }
-.onboard .wing { width: 196px; max-width: 62%; color: var(--wing); }
+.onboard .wing { width: 200px; max-width: 58%; height: auto; color: var(--wing); }
+/* logo : le pilote se détache sur la couleur de la page (visage, sangles, liseré) */
+.wing .lgf { fill: var(--bg); } .wing .lgs { stroke: var(--bg); }
 /* le nom s'écrit comme une immatriculation peinte sur une aile */
 .onboard h1 { font-size: 30px; line-height: 1.1; margin: 16px 0 12px; font-weight: 700; letter-spacing: .18em; padding-left: .18em; }
 .lead { font-size: 17px; line-height: 1.45; color: var(--muted); margin: 0 0 28px; text-wrap: balance; }
