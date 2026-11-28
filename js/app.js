@@ -11,7 +11,7 @@ import {
   sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME,
 } from './ui.js';
 import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
-import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation } from './obs.js';
+import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
 import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
@@ -65,7 +65,7 @@ const pad3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0')
 // ---------------------------------------------------------------- affichage
 function applyTheme() {
   const t = S.settings.theme;
-  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  if (t === 'light' || t === 'dark' || t === 'sun') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
 }
 
@@ -158,12 +158,14 @@ function lowestQnh() {
   const d = S.data;
   if (!d) return { qnh: AIR.qnhFallback, known: false };
   const now = localNowIso(d).slice(0, 13);
+  const end = zonedIso(Date.now() + 24 * 3600e3, tz(), d.utcOffset).slice(0, 13);
   let min = null;
   for (const md of Object.values(d.models)) {
     if (!md.pmsl) continue;
     md.times.forEach((t, k) => {
       const v = md.pmsl[k];
-      if (isNum(v) && t.slice(0, 13) >= now && t.slice(0, 13) <= zonedIso(Date.now() + 24 * 3600e3, tz(), d.utcOffset).slice(0, 13)) min = min == null ? v : Math.min(min, v);
+      const h = t.slice(0, 13);
+      if (isNum(v) && h >= now && h <= end) min = min == null ? v : Math.min(min, v);
     });
   }
   return min == null ? { qnh: AIR.qnhFallback, known: false } : { qnh: min, known: true };
@@ -220,6 +222,19 @@ function renderObs() {
   }
   $('#obsNote').textContent = notes.join(' · ');
   $('#obsUnit').textContent = speedLabel(u);
+  // Fiabilité locale des prévisions (historique des comparaisons, 30 jours)
+  const rel = reliabilitySummary(store.load(`rel.${store.locKey(S.loc)}`, []));
+  const pr = $('#obsRel');
+  pr.hidden = false;
+  if (!rel.enough) {
+    pr.className = 'obsrel';
+    pr.textContent = `Fiabilité locale : ${rel.n} comparaison${rel.n > 1 ? 's' : ''} mesure / prévision gardée${rel.n > 1 ? 's' : ''} pour ce terrain ; il en faut au moins 5 pour en tirer une tendance.`;
+  } else {
+    const pct = Math.round((rel.median - 1) * 100);
+    const often = rel.share >= 0.3;
+    pr.className = `obsrel${often ? ' warn' : ''}`;
+    pr.textContent = `Fiabilité locale (30 jours, ${rel.n} comparaisons) : le vent mesuré a dépassé de plus de 15 % la prévision la plus forte ${rel.over} fois ; écart médian ${pct >= 0 ? '+' : ''}${pct} %.${often ? ' Ici, les modèles sous-estiment souvent le vent : garde de la marge.' : ''}`;
+  }
 }
 
 function renderAir() {
@@ -500,6 +515,12 @@ async function refresh({ manual = false } = {}) {
         S.stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
       }
       if (!store.saveForecast(loc, { raw, meta, rawEns, rawObs: slimObsForCache(rawObs, loc), stationFc: S.stationFc }, S.fetchedAt)) toast('Mémoire pleine : prévision non gardée hors ligne');
+      // Fiabilité locale : on garde chaque comparaison mesure / prévision (30 jours)
+      computeObs();
+      if (S.obs && S.stationFc) {
+        const rk = `rel.${store.locKey(loc)}`;
+        store.save(rk, recordComparisons(store.load(rk, []), S.obs.compared));
+      }
       if (manual) toast('Prévisions à jour');
     }
   } catch (e) {
@@ -920,6 +941,7 @@ function bind() {
   $('#sheetSettings').addEventListener('change', onSettingChange);
   $('#limReset').addEventListener('click', resetLimits);
   $('#ssClear').addEventListener('click', (e) => clearData(e.currentTarget));
+  $('#ssHelp').addEventListener('click', () => { closeSheets(); openSheet('#sheetHelp'); });
   $('#checklist').addEventListener('change', onCheck);
   $('#slots').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-day]');

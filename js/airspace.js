@@ -192,7 +192,7 @@ export function analyse(zones, loc, { groundFt = 0, profile = {}, qnh = STD_HPA,
     const item = { z, floor, ceil, acc, floorAgl: Math.max(0, floor - groundFt) };
     if (inZone(z, loc.lat, loc.lon)) {
       here.push(item);
-    } else if (floor - groundFt < RELEVANT_AGL_FT) {
+    } else if (acc.level !== ACCESS.FREE && floor - groundFt < RELEVANT_AGL_FT) {
       const e = edgeDistance(z, loc.lat, loc.lon);
       if (e.km <= radiusKm) near.push({ ...item, km: e.km, dir: e.dir, card: cardinal(e.dir) });
     }

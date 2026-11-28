@@ -20,6 +20,8 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 - **Vol** (onglet « Vol ») : position GPS sur la carte, vitesse sol, hauteur, plafond aérien à l'endroit, distance et temps de retour au terrain au pire vent, carburant estimé, fin du jour aéronautique ; alarmes visuelles et sonores (zone interdite proche ou traversée, plancher trop proche, carburant, nuit, GPS perdu) ; trace enregistrée et exportable en GPX.
 - **Espace aérien** : au-dessus du terrain, jusqu'où l'espace est libre, ce qui demande de la prudence et ce qui est interdit pour toi (selon que tu as une radio et un transpondeur), et les zones basses à moins de 15 km. Un terrain dans une zone interdite ou sous un plafond trop bas fait passer le verdict au rouge.
 
+- **Finitions** : fiabilité locale des prévisions par terrain (historique de 30 jours des comparaisons mesure / prévision), thème « plein soleil » à fort contraste, aide intégrée.
+
 ## Avertissement
 
 RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote sur place, ni la météo aéronautique officielle, ni les NOTAM. Une prévision peut se tromper. La carte n'utilise qu'un modèle (AROME) : le verdict du terrain reste la référence.
@@ -36,5 +38,5 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 
 Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

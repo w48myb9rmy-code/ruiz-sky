@@ -56,6 +56,12 @@ test('alertes d’espace aérien à la position', () => {
   assert.equal(r.level, ALERT.ALARM);
   // au-dessus du plafond d'une zone voisine : rien
   assert.equal(airspaceAlerts([side], H, 3500, { profile: prof }).level, ALERT.NONE);
+  // zone dangereuse : avertissement seulement quand on y est, à son altitude
+  const dz = square('D18', 0, 0, 2, [0, 1, 0], [95, 6, 2], 2, 8);
+  r = airspaceAlerts([dz], H, 800, { profile: prof });
+  assert.equal(r.level, ALERT.WARN);
+  assert.match(r.items[0].text, /zone dangereuse D18/);
+  assert.equal(airspaceAlerts([dz], at(3), 800, { profile: prof }).level, ALERT.NONE);
   // pré-filtre : zones à moins de 6 km (la CTR est à 7 km)
   assert.deepEqual(zonesAround([rmz, ctr, side, square('Loin', 40, 0, 2, [0, 1, 0], [2000, 1, 1])], H).map((z) => z.n), ['RMZ', 'R']);
   assert.deepEqual(zonesAround([ctr], at(4)).map((z) => z.n), ['CTR']);

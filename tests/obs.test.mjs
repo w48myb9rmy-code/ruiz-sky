@@ -81,3 +81,22 @@ test('mesure en direct : station à moins de 15 km et récente', () => {
   const old = nearbyStations(normalizeStations(raw), LOC, { nowMs: NOW + 50 * 60000 });
   assert.equal(liveObservation(compareStations(old, null, null)), null);
 });
+
+test('fiabilité locale : historique et résumé', async () => {
+  const { recordComparisons, reliabilitySummary, REL } = await import('../js/obs.js');
+  const now = Date.parse('2026-11-28T12:00:00Z');
+  const cmp = (id, d, rw, rg, hour = '2026-11-28T12:00') => ({ id, name: id, d, ageMin: 10, nModels: 5, ratioW: rw, ratioG: rg, hour });
+  let h = recordComparisons([], [cmp('a', 5, 1.2, 1.1), cmp('b', 40, 1.5, 1.5), cmp('c', 8, null, null)], now);
+  assert.equal(h.length, 1, 'station trop loin ou sans rapport : ignorée');
+  assert.equal(h[0].r, 1.2);
+  h = recordComparisons(h, [cmp('a', 5, 1.3, 1.1)], now + 60000);
+  assert.equal(h.length, 1, 'même station, même heure : pas de doublon');
+  for (let i = 1; i <= 6; i++) h = recordComparisons(h, [cmp('a', 5, i % 2 ? 0.9 : 1.25, null, `2026-11-28T${String(12 + i).padStart(2, '0')}:00`)], now + i * 3600e3);
+  const sum = reliabilitySummary(h, now + 7 * 3600e3);
+  assert.equal(sum.n, 7);
+  assert.ok(sum.enough);
+  assert.equal(sum.over, 4, '1,2 et trois fois 1,25 dépassent 1,15');
+  assert.ok(Math.abs(sum.median - 1.2) < 1e-9);
+  assert.equal(reliabilitySummary(h, now + (REL.days + 1) * 86400e3).n, 0, 'au-delà de 30 jours : oublié');
+  assert.equal(reliabilitySummary([]).enough, false);
+});

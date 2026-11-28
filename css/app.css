@@ -16,7 +16,7 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) {
+  :root:not([data-theme=light]):not([data-theme=sun]) {
     --bg: #07101b; --panel: #0f1b2a; --sel: #2b63c4; --ink: #e9eff6; --muted: #93a3b6; --line: #22344a;
     --w0: #142130; --w1: #15364f; --w2: #1a4a2e; --w3: #3c4f17; --w4: #5b4a0b; --w5: #6d390b; --w6: #7c2217; --w7: #8b1440; --w8: #5b1c7a; --wink: #f2f6fa;
     --c1: #1a2736; --c2: #26364a; --c3: #34475e; --c4: #455b74;
@@ -89,7 +89,7 @@ main { max-width: 1180px; margin: 0 auto; }
 .onboard { text-align: center; padding: 28px 22px 10px; max-width: 560px; margin: 0 auto; }
 .onboard .wing { width: 220px; max-width: 70%; color: var(--brand); }
 :root[data-theme=dark] .onboard .wing { color: #cfe0ff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .onboard .wing { color: #cfe0ff; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sun]) .onboard .wing { color: #cfe0ff; } }
 .onboard h1 { font-size: 44px; line-height: 1.05; margin: 8px 0 10px; letter-spacing: .02em; }
 .lead { font-size: 17px; color: var(--muted); margin: 0 0 22px; text-wrap: balance; }
 .obtns { display: grid; gap: 10px; }
@@ -256,7 +256,7 @@ svg.arr.calm { width: 11px; height: 11px; margin: 2px auto 2px; opacity: .7; }
 /* ---------- verdict (lot 2) ---------- */
 :root { --go: #178a4c; --care: #f2a20c; --care-ink: #2a1a00; --nogo: #cc2f26; --unk: #7d8b99; }
 :root[data-theme=dark] { --go: #22a85f; --care: #f5b02a; --nogo: #e0453b; --unk: #66768a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --go: #22a85f; --care: #f5b02a; --nogo: #e0453b; --unk: #66768a; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sun]) { --go: #22a85f; --care: #f5b02a; --nogo: #e0453b; --unk: #66768a; } }
 .grid td.v0, .strip i.v0 { background: var(--go); color: #fff; }
 .grid td.v1, .strip i.v1 { background: var(--care); color: var(--care-ink); }
 .grid td.v2, .strip i.v2 { background: var(--nogo); color: #fff; }
@@ -355,7 +355,7 @@ svg.arr.calm { width: 11px; height: 11px; margin: 2px auto 2px; opacity: .7; }
 .bottomnav button .ic { width: 24px; height: 24px; }
 .bottomnav button[aria-current=page] { color: var(--sel); background: var(--w0); }
 :root[data-theme=dark] .bottomnav button[aria-current=page] { color: #cfe0ff; background: var(--c2); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .bottomnav button[aria-current=page] { color: #cfe0ff; background: var(--c2); } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sun]) .bottomnav button[aria-current=page] { color: #cfe0ff; background: var(--c2); } }
 
 body[data-view=map], body[data-view=nav], body[data-view=vol] { overflow: hidden; }
 body[data-view=map] main, body[data-view=map] .foot, body[data-view=map] .banner,
@@ -470,7 +470,7 @@ body[data-view=map] .toast, body[data-view=nav] .toast, body[data-view=vol] .toa
 /* ---------- espace aérien (lot 5) ---------- */
 :root { --air-no: #c4161c; --air-care: #b35c00; --air-free: #19703f; }
 :root[data-theme=dark] { --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]):not([data-theme=sun]) { --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6; } }
 .airsum { padding: 0 14px; }
 .airbig { margin: 2px 0 8px; font-size: 16px; line-height: 1.35; }
 .airbig.an { color: var(--air-no); font-weight: 750; }
@@ -574,3 +574,39 @@ p.ppair { margin: 6px 0 0; padding: 5px 8px; border-left: 4px solid var(--go); b
 .memk svg { width: 34px; height: 34px; fill: #1c64f2; stroke: #fff; stroke-width: 1.6; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
 .memk.still svg { transform: none !important; }
 .bottomnav button.flying { color: #fff; background: var(--nogo); }
+
+/* ---------- thème « plein soleil » (lot 8) : contraste maximal, lisible en extérieur ---------- */
+:root[data-theme=sun] {
+  --bg: #fff; --panel: #fff; --ink: #000; --muted: #1b2430; --line: #000; --sel: #002a6b; --brand: #002a6b; --brand2: #002a6b;
+  --w0: #f2f6fa; --w1: #b9dcfb; --w2: #a9e8b9; --w3: #d6f07c; --w4: #ffe36b; --w5: #ffb25c; --w6: #ff8a73; --w7: #f2547a; --w8: #b25ad4; --wink: #000;
+  --warn: #5c3200; --warnbg: #ffd98a; --bad: #7d0a05; --badbg: #ffc7bf; --ok: #064d25; --okbg: #bdf0cf; --info: #002a6b; --infobg: #cfe3ff;
+  --go: #0c7a3e; --care: #f0a000; --nogo: #c41d14; --unk: #4b5563;
+  --air-no: #9b0f08; --air-care: #7a4100; --air-free: #064d25;
+  color-scheme: light;
+}
+:root[data-theme=sun] body { font-weight: 560; }
+:root[data-theme=sun] .block, :root[data-theme=sun] .fcell, :root[data-theme=sun] .navissues li,
+:root[data-theme=sun] .airbands li, :root[data-theme=sun] .mapchips button, :root[data-theme=sun] .mapbtn { border: 2px solid #000; box-shadow: none; }
+:root[data-theme=sun] main .hint, :root[data-theme=sun] .fine, :root[data-theme=sun] main small, :root[data-theme=sun] .sheet small,
+:root[data-theme=sun] .maptime small, :root[data-theme=sun] .mpop small, :root[data-theme=sun] .mapinfo { color: #111 !important; }
+:root[data-theme=sun] .top #locSub { opacity: 1; font-weight: 650; }
+:root[data-theme=sun] .grid th, :root[data-theme=sun] .grid td { border-bottom-color: #000; }
+:root[data-theme=sun] .grid td b { font-weight: 850; }
+:root[data-theme=sun] .fcell b { font-size: 27px; font-weight: 900; }
+:root[data-theme=sun] .fcell small, :root[data-theme=sun] .fcell i { color: #000; font-weight: 700; }
+:root[data-theme=sun] .falerts p { border: 3px solid #000; font-size: 17px; }
+:root[data-theme=sun] .wmk, :root[data-theme=sun] .smk { border-width: 3px; font-size: 15px; }
+:root[data-theme=sun] .bottomnav { border-top: 2px solid #000; }
+:root[data-theme=sun] .bottomnav button { color: #000; }
+:root[data-theme=sun] .bottomnav button[aria-current=page] { background: #002a6b; color: #fff; }
+:root[data-theme=sun] .tabs button { border: 2px solid #000; }
+
+/* ---------- aide (lot 8) ---------- */
+.helpbody { font-size: 15px; padding-bottom: 8px; }
+.helpbody h3 { margin: 16px 0 4px; }
+.helpbody p, .helpbody li { line-height: 1.45; }
+.helpbody ul { padding-left: 20px; }
+.helpwarn { padding: 10px 12px; border-radius: 12px; background: var(--warnbg); color: var(--warn); }
+.about .btn.wide { margin-bottom: 10px; }
+.obsrel { margin: 8px 14px 0; padding: 9px 12px; border-radius: 12px; font-size: 14px; background: var(--bg); }
+.obsrel.warn { background: var(--warnbg); color: var(--warn); font-weight: 650; }

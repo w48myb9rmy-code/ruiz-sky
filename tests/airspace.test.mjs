@@ -116,6 +116,9 @@ test('analyse du terrain : plafond, prudence, zones proches', () => {
   assert.equal(rmz.acc.level, ACCESS.NO);
   assert.ok(!names.includes('Haute'), 'plancher au FL 65 : hors de portée');
   assert.ok(!names.includes('Loin'));
+  // une zone de classe G proche n'est pas listée (rien à éviter)
+  const withG = analyse([...ZONES, zone({ n: 'G proche', t: 7, c: 6, lo: [0, 1, 0], hi: [2000, 1, 1], cy: 0, cx: 12, h: 3 })], T, { groundFt: 30, profile: { radio: false }, qnh: 1003.25 });
+  assert.ok(!withG.near.some((x) => x.z.n === 'G proche'));
   assert.deepEqual(verdictReasons(an), [], 'plafond à plus de 1 000 ft : pas d’effet sur le verdict');
 });
 

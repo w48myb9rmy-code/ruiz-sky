@@ -59,6 +59,15 @@ export function airspaceAlerts(zones, pos, altFt, { profile = {}, qnh, groundFt 
   let ceiling = null;
   for (const z of zones) {
     const acc = access(z, profile);
+    if (acc.level === ACCESS.CARE && z.t === 2) {
+      // Zone dangereuse (tirs, largages…) : avertissement si l'on y est, à son altitude
+      const f = isSurface(z.lo) ? -Infinity : limitAmslFt(z.lo, groundFt, qnh);
+      const c = limitAmslFt(z.hi, groundFt, qnh);
+      if (isNum(c) && altFt <= c && (f === -Infinity || altFt >= f) && inZone(z, pos.lat, pos.lon)) {
+        items.push({ level: ALERT.WARN, z, text: `Dans la zone dangereuse ${z.n} : activité possible (tirs, largages). Sors-en si elle est active.` });
+      }
+      continue;
+    }
     if (acc.level !== ACCESS.NO) continue;
     const floor = isSurface(z.lo) ? -Infinity : limitAmslFt(z.lo, groundFt, qnh);
     const ceil = limitAmslFt(z.hi, groundFt, qnh);

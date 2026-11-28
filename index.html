@@ -92,6 +92,7 @@
       </div>
       <p id="obsSummary" class="obssum"></p>
       <ul id="obsList" class="obslist"></ul>
+      <p id="obsRel" class="obsrel" hidden></p>
       <p id="obsNote" class="fine obsnote"></p>
       <p class="fine obsnote">Balises : réseau OpenWindMap / Pioupiou (© contributeurs), moyenne et maximum sur 4 min. METAR : aviationweather.gov, récupérés toutes les 20 min par la tâche automatique de l'appli.</p>
     </section>
@@ -342,11 +343,43 @@
     <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
     <label><input type="radio" name="theme" value="light"><span>Clair</span></label>
     <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
+    <label><input type="radio" name="theme" value="sun"><span>Plein soleil</span></label>
   </div></fieldset>
   <div class="about">
     <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · prévision au terrain sur cinq modèles, verdict selon tes limites, mesures en direct, satellite, carte des vents, espaces aériens, préparation de navigation.</p>
     <p>Tout reste sur ce téléphone : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
+    <button id="ssHelp" class="btn wide" type="button">Aide et limites de l'appli</button>
     <button id="ssClear" class="btn danger" type="button">Effacer mes données</button>
+  </div>
+</section>
+
+<section id="sheetHelp" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+  <div class="sheethead">
+    <h2 id="shTitle">Aide</h2>
+    <button type="button" class="icbtn plain" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="helpbody">
+    <p class="helpwarn"><b>RUIZ SKY t'aide à décider, il ne décide pas pour toi.</b> La manche à air, le ciel, ton moniteur, la météo aéronautique officielle, la carte OACI et les NOTAM restent la référence.</p>
+    <h3>Prévision</h3>
+    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages › Mon profil), au pire des cinq modèles et des scénarios d'ensemble : ✓ dans tes limites, ! proche ou incertain, ✕ hors limites, ? impossible de conclure. Touche une case pour voir pourquoi.</p>
+    <p>Les tableaux donnent le vent du sol à 1 500 m modèle par modèle, le ciel et l'air. Les <b>mesures en direct</b> des balises corrigent la prévision du jour vers le haut si le vent réel est plus fort que prévu, jamais vers le bas.</p>
+    <p>Le bloc <b>Espace aérien</b> dit jusqu'où tu peux monter au-dessus du terrain et quelles zones éviter autour, selon que tu as une radio et un transpondeur.</p>
+    <h3>Carte</h3>
+    <p>Vent prévu par AROME à la hauteur choisie (contour orange ou rouge : proche ou au-delà de tes limites), pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
+    <h3>Nav</h3>
+    <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées). Renseigne d'abord ta machine (Réglages › Ma machine).</p>
+    <h3>Vol</h3>
+    <p>Touche « Démarrer le vol » au sol, au terrain : l'altitude se cale et le son des alarmes s'active. Garde l'écran allumé et l'appli ouverte. Les alarmes : zone interdite proche ou traversée, plancher trop proche, carburant, fin du jour, GPS perdu.</p>
+    <h3>Ce que l'appli ne sait pas</h3>
+    <ul>
+      <li>Les NOTAM, les zones temporaires du jour et l'activité réelle du réseau militaire très basse altitude : consulte <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol.</li>
+      <li>Le relief sous toi en vol (la hauteur est comptée depuis le terrain de départ).</li>
+      <li>Ce qui se passe écran verrouillé : le GPS s'arrête.</li>
+      <li>Les effets très locaux (brise de mer, turbulences derrière un obstacle) que les modèles ne voient pas.</li>
+    </ul>
+    <h3>Sources</h3>
+    <p>Prévisions : Open-Meteo (Météo-France, DWD, ECMWF). Mesures : OpenWindMap / Pioupiou, METAR. Satellite : EUMETSAT. Radar : RainViewer. Zones et aérodromes : OpenAIP. Fonds de carte : IGN, OpenStreetMap.</p>
+    <p>Ce qu'il faut vérifier avant de faire confiance à l'appli est décrit dans le <a href="https://github.com/w48myb9rmy-code/ruiz-sky/blob/main/VERIFICATION.md" rel="noopener">cahier de vérification</a>.</p>
   </div>
 </section>
 

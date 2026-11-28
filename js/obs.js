@@ -179,3 +179,35 @@ export function liveObservation(compared) {
   if (!s) return null;
   return { name: s.name, d: s.d, ageMin: s.ageMin, wind: s.wind, gust: s.gust, dir: s.dir };
 }
+
+// ------------------------------------------------------------------ fiabilité locale (lot 8)
+// Historique des comparaisons mesure / prévision la plus forte, pour un terrain.
+// Entrée : { k: station + heure, t (ms), s : nom, d (km), r : rapport mesure / prévision (le plus fort du vent et des rafales) }
+export const REL = { days: 30, max: 300, minCount: 5 };
+
+export function recordComparisons(history, compared, nowMs = Date.now(), radiusKm = OBS.recalRadiusKm) {
+  const list = Array.isArray(history) ? history.slice() : [];
+  const keys = new Set(list.map((e) => e.k));
+  for (const s of compared || []) {
+    if (!s.nModels || s.d > radiusKm || s.ageMin > OBS.maxAgeMin) continue;
+    const r = Math.max(s.ratioW || 0, s.ratioG || 0);
+    if (!r) continue;
+    const k = `${s.id}|${s.hour}`;
+    if (keys.has(k)) continue;
+    keys.add(k);
+    list.push({ k, t: nowMs, s: s.name, d: Math.round(s.d * 10) / 10, r: Math.round(r * 1000) / 1000 });
+  }
+  const since = nowMs - REL.days * 86400e3;
+  return list.filter((e) => e.t >= since).slice(-REL.max);
+}
+
+export function reliabilitySummary(history, nowMs = Date.now()) {
+  const since = nowMs - REL.days * 86400e3;
+  const list = (history || []).filter((e) => e.t >= since && e.r > 0);
+  if (list.length < REL.minCount) return { n: list.length, enough: false };
+  const rs = list.map((e) => e.r).sort((a, b) => a - b);
+  const mid = rs.length >> 1;
+  const median = rs.length % 2 ? rs[mid] : (rs[mid - 1] + rs[mid]) / 2;
+  const over = rs.filter((r) => r > OBS.ratioTrigger).length;
+  return { n: list.length, enough: true, median, over, share: over / list.length };
+}

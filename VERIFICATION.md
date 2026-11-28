@@ -2,14 +2,14 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : lots 1 à 7 livrés (v0.7.0). Lot 8 (finitions, v1.0) à venir.
+État : les 8 lots sont livrés (v1.0.0). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 
 | Contrôle | Où | Ce qu'il prouve |
 |---|---|---|
-| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol (79 tests) |
-| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, navigation, vol simulé, réglages, hors ligne (29 étapes) |
+| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale (80 tests) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (30 étapes) |
 | Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
 
 ## 2. Points critiques à relire, lot par lot
@@ -74,6 +74,10 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Écran maintenu allumé pendant le vol quand le téléphone le permet ; **un iPhone coupe le GPS des applis web écran verrouillé ou appli en arrière-plan** : l'écran doit rester allumé et l'appli au premier plan.
 - Trace enregistrée (un point tous les 8 m ou 5 s), sauvegardée toutes les 30 s ; un vol interrompu est récupéré au redémarrage ; 10 derniers vols gardés, exportables en GPX.
 
+### Lot 8 — finitions (`js/obs.js`, `css/app.css`, `index.html`)
+- Fiabilité locale : chaque comparaison mesure / prévision la plus forte (stations à moins de 25 km) est gardée 30 jours par terrain ; à partir de 5 comparaisons, l'appli affiche combien de fois la mesure a dépassé la prévision de plus de 15 % et l'écart médian ; au-delà de 30 % de dépassements, elle conseille de garder de la marge. **C'est une information : elle ne modifie pas le verdict** (seule la majoration du jour, lot 3, le fait).
+- Thème « plein soleil » (contraste maximal), aide intégrée, zones dangereuses signalées en vol, zones de classe G retirées de la liste des zones proches.
+
 ## 3. Rodage sur le terrain (à faire avec le moniteur)
 
 1. Sur 10 sessions au moins, noter le verdict de l'appli et la réalité (vol fait ou non, conditions ressenties, mesure de la manche à air). Aucune décision fondée sur l'appli seule pendant ce rodage.
@@ -97,3 +101,7 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Les règles d'accès par classe d'espace (classe E sans radio, ATZ, TIZ/TIA) sont-elles correctes pour un ULM classe 1 en France ?
 - Les seuils « plafond < 500 ft → rouge, < 1 000 ft → orange » sont-ils adaptés ?
 - Faut-il durcir le préréglage débutant (vent moyen, rafales, écart) ?
+
+## 6. Relecture finale (à copier pour Fable)
+
+> Tu es relecteur de sécurité pour RUIZ SKY (dépôt github.com/w48myb9rmy-code/ruiz-sky), une appli web de météo et d'aide au vol pour un pilote de paramoteur débutant (décollage à pied ou au chariot, sans radio aviation ni transpondeur, base ULM d'Arvert en Charente-Maritime). Lis d'abord VERIFICATION.md. Relis ensuite en priorité js/verdict.js, js/wind.js, js/meteo.js, js/obs.js, js/airspace.js, js/nav.js et js/flight.js, puis js/app.js, js/map.js, js/navmap.js et js/flightui.js. Cherche tout ce qui pourrait afficher une situation plus favorable que la réalité (verdict vert à tort, plafond aérien trop haut, zone interdite non signalée, alerte manquante en vol) : erreurs d'unités (km/h, nœuds, m/s, m, ft, niveaux de vol, hPa), d'heures (UTC ou heure locale, changement d'heure), de direction du vent (convention « d'où il vient »), d'interpolation verticale, de conversion des niveaux de vol, de géométrie (point dans un polygone, distances), et les cas limites (données manquantes, un seul modèle, pas de réseau, GPS imprécis). Vérifie aussi les règles d'accès aux espaces aériens pour un ULM classe 1 en France (classe E sans radio, RMZ, TMZ, zones R et D, ATZ, TIZ/TIA). Lance `node --test tests/*.test.mjs`. Rends une liste classée en « bloquant », « important » et « mineur », avec pour chaque point le fichier, la ligne, un scénario concret qui montre le problème et la correction proposée.
