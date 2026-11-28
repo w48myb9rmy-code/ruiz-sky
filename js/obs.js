@@ -1,6 +1,7 @@
 // RUIZ SKY — mesures réelles (lot 3) : balises OpenWindMap, METAR, comparaison avec la prévision
 import { OBS, MODELS, API_FORECAST } from './config.js';
 import { isNum } from './util.js';
+import { fetchJson } from './net.js';
 
 const KT = 1.852;
 
@@ -108,7 +109,7 @@ export async function fetchStationForecasts(stations) {
   const out = {};
   await Promise.all(MODELS.map(async (m) => {
     try {
-      const j = await getJson(stationForecastUrl(m, stations));
+      const j = await fetchJson(stationForecastUrl(m, stations), { timeout: 15000, prio: 4 });
       const arr = Array.isArray(j) ? j : [j];
       out[m.key] = arr.map((x) => (x && x.hourly ? { time: x.hourly.time, w: x.hourly.wind_speed_10m, g: x.hourly.wind_gusts_10m } : null));
     } catch (e) {

@@ -2,7 +2,7 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
+État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 

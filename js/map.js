@@ -290,7 +290,7 @@ async function ensureGrid({ center = null, force = false } = {}) {
   renderAll();
   try {
     const points = gridPoints(c);
-    const json = await getJson(buildGridUrl(points), { timeout: MAP.timeoutMs });
+    const json = await getJson(buildGridUrl(points), { timeout: MAP.timeoutMs, prio: 2 });
     if (seq !== M.gridSeq) return;
     const raw = slimGrid(json);
     M.grid = parseGrid(raw, points, c);

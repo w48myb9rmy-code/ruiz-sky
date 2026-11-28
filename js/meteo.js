@@ -2,6 +2,7 @@
 import { API_FORECAST, API_GEOCODE, API_ENSEMBLE, apiMeta, MODELS, ENSEMBLES, SURFACE_VARS, FORECAST_DAYS } from './config.js';
 import { toUV } from './wind.js';
 import { isNum } from './util.js';
+import { fetchJson } from './net.js';
 
 export function sourceVars(src, primary) {
   const v = primary ? [...SURFACE_VARS] : [];
@@ -27,27 +28,16 @@ export function buildUrl(loc, src, primary) {
   return `${API_FORECAST}?${p}`;
 }
 
-export async function getJson(url, { signal, timeout = 20000 } = {}) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeout);
-  const onAbort = () => ctl.abort();
-  if (signal) signal.addEventListener('abort', onAbort);
-  try {
-    const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
-    const j = await r.json().catch(() => null);
-    if (j && j.error) throw new Error(j.reason || 'erreur du serveur');
-    if (!r.ok || !j) throw new Error(`erreur ${r.status}`);
-    return j;
-  } finally {
-    clearTimeout(timer);
-    if (signal) signal.removeEventListener('abort', onAbort);
-  }
+// Open-Meteo passe par une file d'attente (voir net.js) ; prio : 0 = le plus urgent
+export function getJson(url, { signal, timeout = 20000, prio = 5 } = {}) {
+  return fetchJson(url, { signal, timeout, prio });
 }
 
 export function friendlyError(e) {
   if (e && e.name === 'AbortError') return 'délai dépassé';
   const m = String((e && e.message) || e);
   if (/no data is available/i.test(m)) return 'pas de données pour ce lieu';
+  if (/too many|concurrent|limit exceeded/i.test(m)) return 'serveur Open-Meteo saturé, réessaie dans une minute';
   if (/failed to fetch|networkerror|load failed|network/i.test(m)) return 'réseau indisponible';
   return m;
 }
@@ -63,7 +53,7 @@ const slim = (j) => ({
 export async function fetchRaw(loc, opts = {}) {
   const entries = await Promise.all(MODELS.map(async (m) => {
     try {
-      const jsons = await Promise.all(m.sources.map((src, si) => getJson(buildUrl(loc, src, si === 0), opts)));
+      const jsons = await Promise.all(m.sources.map((src, si) => getJson(buildUrl(loc, src, si === 0), { prio: 1, ...opts })));
       return [m.key, { ok: true, jsons: jsons.map(slim) }];
     } catch (e) {
       return [m.key, { ok: false, error: friendlyError(e) }];
@@ -89,7 +79,7 @@ export function buildEnsembleUrl(loc, ens) {
 export async function fetchEnsembles(loc, opts = {}) {
   const entries = await Promise.all(ENSEMBLES.map(async (e) => {
     try {
-      const j = await getJson(buildEnsembleUrl(loc, e), opts);
+      const j = await getJson(buildEnsembleUrl(loc, e), { prio: 2, ...opts });
       return [e.key, { ok: true, json: { latitude: j.latitude, longitude: j.longitude, hourly: j.hourly } }];
     } catch (err) {
       return [e.key, { ok: false, error: friendlyError(err) }];
@@ -120,7 +110,7 @@ export async function fetchMeta(opts = {}) {
   const out = {};
   await Promise.all(ids.map(async (id) => {
     try {
-      const j = await getJson(apiMeta(id), opts);
+      const j = await getJson(apiMeta(id), { prio: 3, ...opts });
       out[id] = {
         init: j.last_run_initialisation_time,
         avail: j.last_run_availability_time,
@@ -268,7 +258,7 @@ export function parseAll(raw) {
 // Recherche de communes (France en premier)
 export async function searchPlaces(q, opts = {}) {
   const p = new URLSearchParams({ name: q, count: '10', language: 'fr', format: 'json' });
-  const j = await getJson(`${API_GEOCODE}?${p}`, opts);
+  const j = await getJson(`${API_GEOCODE}?${p}`, { prio: 0, ...opts });
   const res = (j.results || []).map((r) => ({
     name: r.name,
     sub: [r.admin2, r.admin1, r.country_code !== 'FR' ? r.country : null].filter(Boolean).join(', '),
