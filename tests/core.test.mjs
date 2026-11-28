@@ -1,0 +1,231 @@
+// Tests automatiques des calculs (node --test tests/)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { toUV, fromUV, interpolateProfile, windClass, spreadClass, findInversion, condensationHeight } from '../js/wind.js';
+import { speedFromKmh, fmtSpeed, cardinal, fmtHeight } from '../js/units.js';
+import { aeroWindow, isAeroDay, minToHHMM, minutesOf } from '../js/sun.js';
+import { parseModel, parseAll, sourceVars, buildUrl, parseCoords } from '../js/meteo.js';
+import { MODELS, HEIGHT_ROWS } from '../js/config.js';
+import { buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, statsAt } from '../js/ui.js';
+import { esc, dayLabel } from '../js/util.js';
+
+const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
+const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+test('direction et vitesse : aller-retour u/v exact pour toutes les directions', () => {
+  for (let dir = 0; dir < 360; dir += 7.5) {
+    for (const s of [0.5, 5, 18, 47.3]) {
+      const { u, v } = toUV(s, dir);
+      const r = fromUV(u, v);
+      assert.ok(near(r.speed, s, 1e-9), `vitesse ${s} à ${dir}°`);
+      assert.ok(angDiff(r.dir, dir) < 1e-6, `direction ${dir}° → ${r.dir}`);
+    }
+  }
+});
+
+test('convention météo : vent du nord = air qui va vers le sud', () => {
+  const n = toUV(10, 0);
+  assert.ok(near(n.u, 0) && near(n.v, -10));
+  const w = toUV(10, 270); // vent d'ouest : l'air va vers l'est
+  assert.ok(near(w.u, 10) && near(w.v, 0, 1e-9));
+});
+
+test('interpolation : valeur exacte aux niveaux, vectorielle entre deux, pas d\'extrapolation', () => {
+  const lv = [
+    { h: 10, ...toUV(10, 350) },
+    { h: 100, ...toUV(10, 10) },
+    { h: 600, ...toUV(30, 270) },
+  ];
+  const e = interpolateProfile(lv, 100);
+  assert.ok(e.exact && near(e.speed, 10, 1e-9) && angDiff(e.dir, 10) < 1e-9);
+  // 350° et 10° : le milieu doit être 0° (nord), surtout pas 180°
+  const mid = interpolateProfile(lv, 55);
+  assert.equal(mid.exact, false);
+  assert.ok(angDiff(mid.dir, 0) < 1e-9, `direction ${mid.dir}`);
+  assert.ok(mid.speed < 10 && mid.speed > 9.8);
+  assert.equal(interpolateProfile(lv, 5), null);
+  assert.equal(interpolateProfile(lv, 601), null);
+  assert.equal(interpolateProfile([], 10), null);
+});
+
+test('classes de couleur et écarts', () => {
+  assert.equal(windClass(0), 0);
+  assert.equal(windClass(4.9), 0);
+  assert.equal(windClass(5), 1);
+  assert.equal(windClass(24.9), 4);
+  assert.equal(windClass(25), 5);
+  assert.equal(windClass(50), 8);
+  assert.equal(windClass(null), 'na');
+  assert.equal(spreadClass(9.9), 'sp0');
+  assert.equal(spreadClass(10), 'sp1');
+  assert.equal(spreadClass(15), 'sp2');
+});
+
+test('unités', () => {
+  assert.ok(near(speedFromKmh(18.52, 'kt'), 10, 1e-9));
+  assert.ok(near(speedFromKmh(36, 'ms'), 10, 1e-9));
+  assert.equal(fmtSpeed(18.4, 'kmh'), '18');
+  assert.equal(fmtSpeed(18.52, 'kt'), '10');
+  assert.equal(fmtSpeed(18, 'ms'), '5,0');
+  assert.equal(fmtSpeed(null, 'kmh'), '—');
+  assert.equal(cardinal(0), 'N');
+  assert.equal(cardinal(359), 'N');
+  assert.equal(cardinal(315), 'NO');
+  assert.equal(cardinal(247.5), 'OSO');
+  assert.equal(cardinal(90), 'E');
+  assert.equal(fmtHeight(322, 'm'), '300 m');
+  assert.equal(fmtHeight(305, 'ft'), '1000 ft');
+});
+
+test('jour aéronautique : lever − 30 min, coucher + 30 min', () => {
+  const w = aeroWindow('2026-11-28T08:20', '2026-11-28T17:23', 30);
+  assert.equal(minToHHMM(w.start), '07:50');
+  assert.equal(minToHHMM(w.end), '17:53');
+  assert.equal(isAeroDay('2026-11-28T07:00', w), false);
+  assert.equal(isAeroDay('2026-11-28T08:00', w), true);
+  assert.equal(isAeroDay('2026-11-28T17:00', w), true);
+  assert.equal(isAeroDay('2026-11-28T18:00', w), false);
+  assert.equal(minutesOf('2026-11-28T17:53'), 17 * 60 + 53);
+});
+
+test('inversion et base des nuages', () => {
+  assert.equal(findInversion([{ h: 2, t: 10 }, { h: 100, t: 9 }, { h: 500, t: 6 }]), null);
+  const inv = findInversion([{ h: 2, t: 4 }, { h: 20, t: 4.8 }, { h: 100, t: 6 }, { h: 200, t: 5.5 }]);
+  assert.deepEqual([inv.base, inv.top], [2, 100]);
+  assert.ok(near(inv.delta, 2, 1e-9));
+  assert.equal(condensationHeight(12, 8), 500);
+  assert.equal(condensationHeight(8, 9), 0);
+  assert.equal(condensationHeight(null, 9), null);
+});
+
+// ---------- Données simulées au format exact d'Open-Meteo ----------
+const TIMES = ['2026-11-28T07:00', '2026-11-28T08:00', '2026-11-28T09:00', '2026-11-28T10:00', '2026-11-29T10:00'];
+function fake(src, primary, { elev = 4, shiftTimes = false, holes = [] } = {}) {
+  const n = TIMES.length;
+  const hourly = { time: shiftTimes ? [...TIMES].reverse() : [...TIMES] };
+  for (const v of sourceVars(src, primary)) {
+    hourly[v] = Array.from({ length: n }, (_, i) => {
+      const t = hourly.time[i];
+      const hour = Number(t.slice(11, 13));
+      if (holes.includes(t)) return null;
+      let m;
+      if ((m = v.match(/^wind_speed_(\d+)m$/))) return 10 + Number(m[1]) / 20 + hour;
+      if ((m = v.match(/^wind_direction_(\d+)m$/))) return (250 + Number(m[1]) / 10) % 360;
+      if ((m = v.match(/^geopotential_height_(\d+)hPa$/))) return { 1000: 190, 975: 400, 950: 600, 925: 830, 900: 1060, 850: 1500, 800: 1950, 700: 3000 }[m[1]];
+      if ((m = v.match(/^wind_speed_(\d+)hPa$/))) return 20 + (1000 - Number(m[1])) / 10;
+      if ((m = v.match(/^wind_direction_(\d+)hPa$/))) return 280;
+      if ((m = v.match(/^temperature_(\d+)hPa$/))) return 8 - (1000 - Number(m[1])) / 20;
+      if ((m = v.match(/^temperature_(\d+)m$/))) return 7 + Number(m[1]) / 100;
+      return { wind_gusts_10m: 30 + hour, temperature_2m: 7, dew_point_2m: 5, cloud_cover_low: 80, cloud_cover_mid: 10, cloud_cover_high: 0, precipitation: 0.2, cape: 0 }[v];
+    });
+  }
+  return {
+    latitude: 45.62, longitude: -1.03, elevation: elev, timezone: 'Europe/Paris', utc_offset_seconds: 3600, hourly,
+    daily: primary ? { time: ['2026-11-28', '2026-11-29'], sunrise: ['2026-11-28T08:20', '2026-11-29T08:21'], sunset: ['2026-11-28T17:23', '2026-11-29T17:22'] } : undefined,
+  };
+}
+const M = (k) => MODELS.find((m) => m.key === k);
+
+test('AROME : niveaux sol 10–200 m puis niveaux de pression au-dessus, convertis en hauteur sol', () => {
+  const m = M('arome');
+  const md = parseModel(m, [fake(m.sources[0], true)]);
+  const hs = md.levels[3].map((l) => Math.round(l.h));
+  // 1000 hPa (186 m sol) est ignoré car sous le dernier niveau "sol" (200 m) + 25 m
+  assert.deepEqual(hs, [10, 20, 50, 100, 150, 200, 596, 826, 1056, 1496, 1946, 2996]);
+  const r10 = interpolateProfile(md.levels[3], 10);
+  assert.ok(near(r10.speed, 10 + 0.5 + 10, 1e-9));
+  const r = interpolateProfile(md.levels[3], 596);
+  assert.ok(r.exact && near(r.speed, 25, 1e-9) && angDiff(r.dir, 280) < 1e-9);
+  assert.equal(interpolateProfile(md.levels[3], 300).exact, false);
+});
+
+test('AROME HD : rien au-dessus de 100 m (pas d\'invention)', () => {
+  const m = M('aromehd');
+  const md = parseModel(m, [fake(m.sources[0], true)]);
+  assert.ok(interpolateProfile(md.levels[0], 100));
+  assert.equal(interpolateProfile(md.levels[0], 150), null);
+});
+
+test('ECMWF : fusion des deux sources, même si les heures arrivent dans un autre ordre', () => {
+  const m = M('ecmwf');
+  const md = parseModel(m, [fake(m.sources[0], true), fake(m.sources[1], false, { shiftTimes: true })]);
+  const hs = md.levels[0].map((l) => Math.round(l.h));
+  assert.deepEqual(hs, [10, 100, 186, 826, 1496, 2996]);
+  assert.ok(near(md.levels[0][2].u, toUV(20, 280).u, 1e-9));
+});
+
+test('terrain en altitude : les niveaux de pression sous le sol sont ignorés', () => {
+  const m = M('arome');
+  const md = parseModel(m, [fake(m.sources[0], true, { elev: 900 })]);
+  for (const l of md.levels[0]) assert.ok(l.h > 0, `niveau à ${l.h} m`);
+  const hs = md.levels[0].map((l) => Math.round(l.h));
+  assert.deepEqual(hs, [10, 20, 50, 100, 150, 200, 600, 1050, 2100]);
+});
+
+test('heures sans données : le modèle affiche « — »', () => {
+  const m = M('arome');
+  const md = parseModel(m, [fake(m.sources[0], true, { holes: ['2026-11-29T10:00'] })]);
+  assert.equal(md.levels[4].length, 0);
+  assert.equal(md.w10[4], null);
+});
+
+test('assemblage complet, colonnes, tableaux', () => {
+  const raw = {};
+  for (const m of MODELS) raw[m.key] = { ok: true, jsons: m.sources.map((s, si) => fake(s, si === 0)) };
+  raw.iconeu = { ok: false, error: 'réseau indisponible' };
+  const d = parseAll(raw);
+  assert.equal(d.times.length, 5);
+  assert.deepEqual(d.dates.map((x) => x.date), ['2026-11-28', '2026-11-29']);
+  assert.equal(d.errors.iconeu, 'réseau indisponible');
+  assert.equal(d.sun['2026-11-28'].sunrise, '2026-11-28T08:20');
+
+  const st = { speed: 'kmh', height: 'm', hours: 'aero', model: 'arome' };
+  const cols = buildColumns(d, d.dates[0], st, '2026-11-28T09:12');
+  assert.deepEqual(cols.list.map((c) => c.label), ['7h', '8h', '9h', '10h']);
+  assert.deepEqual(cols.list.map((c) => c.night), [true, false, false, false]);
+  assert.deepEqual(cols.list.map((c) => c.now), [false, false, true, false]);
+
+  const s = statsAt(d, '2026-11-28T10:00');
+  assert.equal(s.n, 4); // ICON-EU en panne
+  const surf = buildSurfaceTable(d, cols, st);
+  // AROME à 10 h : vent 10 m = 10 + 0,5 + 10 = 20,5 → « 21 » (arrondi), rafales 40
+  assert.match(surf, /data-x="s\|arome\|2026-11-28T10:00"><svg[^>]*><use href="#ar"\/><\/svg><b>21<\/b><i>40<\/i>/);
+  assert.match(surf, /ICON-EU<small>7 km<\/small><\/th>(<td class="na[^"]*">—<\/td>){4}/);
+
+  const prof = buildProfileTable(d, cols, st, 'arome');
+  const rows = HEIGHT_ROWS.m.length + 2;
+  assert.equal((prof.match(/<tr>|<tr class="sep">/g) || []).length, rows + 1);
+  assert.match(prof, /data-x="p\|arome\|2026-11-28T10:00\|1500">/);
+
+  const sky = buildSkyTable(d, cols, st, 'arome');
+  assert.match(sky, />2,0</); // écart T − Td = 7 − 5
+  assert.match(sky, />250</); // base estimée 125 × 2 = 250 m
+
+  const ft = buildProfileTable(d, cols, { ...st, height: 'ft' }, 'arome');
+  assert.match(ft, /5000 ft/);
+});
+
+test('URL de l\'API : bon modèle, heures locales, km/h', () => {
+  const u = new URL(buildUrl({ lat: 45.62811, lon: -1.03153 }, M('arome').sources[0], true));
+  assert.equal(u.searchParams.get('models'), 'meteofrance_arome_france');
+  assert.equal(u.searchParams.get('timezone'), 'auto');
+  assert.equal(u.searchParams.get('wind_speed_unit'), 'kmh');
+  assert.equal(u.searchParams.get('latitude'), '45.6281');
+  assert.ok(u.searchParams.get('hourly').includes('geopotential_height_950hPa'));
+  assert.equal(u.searchParams.get('daily'), 'sunrise,sunset');
+});
+
+test('coordonnées tapées à la main', () => {
+  assert.deepEqual(parseCoords('45.62, -1.03'), { lat: 45.62, lon: -1.03 });
+  assert.deepEqual(parseCoords('45,62 -1,03'), { lat: 45.62, lon: -1.03 });
+  assert.deepEqual(parseCoords('45.62;-1.03'), { lat: 45.62, lon: -1.03 });
+  assert.equal(parseCoords('Royan'), null);
+  assert.equal(parseCoords('95, 10'), null);
+});
+
+test('sécurité de l\'affichage et libellés', () => {
+  assert.equal(esc('<img src=x onerror=1>'), '&lt;img src=x onerror=1&gt;');
+  assert.equal(dayLabel('2026-11-28', '2026-11-28'), "Aujourd'hui");
+  assert.equal(dayLabel('2026-11-29', '2026-11-28'), 'Demain');
+  assert.equal(dayLabel('2026-11-30', '2026-11-28'), 'lun. 30');
+});

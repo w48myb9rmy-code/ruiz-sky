@@ -1,0 +1,251 @@
+// Téléchargement et mise en forme des prévisions Open-Meteo
+import { API_FORECAST, API_GEOCODE, apiMeta, MODELS, SURFACE_VARS, FORECAST_DAYS } from './config.js';
+import { toUV } from './wind.js';
+import { isNum } from './util.js';
+
+export function sourceVars(src, primary) {
+  const v = primary ? [...SURFACE_VARS] : [];
+  for (const h of src.windHeights) v.push(`wind_speed_${h}m`, `wind_direction_${h}m`);
+  for (const h of src.tempHeights) v.push(`temperature_${h}m`);
+  for (const p of src.pressure) {
+    v.push(`wind_speed_${p}hPa`, `wind_direction_${p}hPa`, `geopotential_height_${p}hPa`, `temperature_${p}hPa`);
+  }
+  return v;
+}
+
+export function buildUrl(loc, src, primary) {
+  const p = new URLSearchParams({
+    latitude: (+loc.lat).toFixed(4),
+    longitude: (+loc.lon).toFixed(4),
+    hourly: sourceVars(src, primary).join(','),
+    models: src.api,
+    timezone: 'auto',
+    forecast_days: String(FORECAST_DAYS),
+    wind_speed_unit: 'kmh',
+  });
+  if (primary) p.set('daily', 'sunrise,sunset');
+  return `${API_FORECAST}?${p}`;
+}
+
+async function getJson(url, { signal, timeout = 20000 } = {}) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeout);
+  const onAbort = () => ctl.abort();
+  if (signal) signal.addEventListener('abort', onAbort);
+  try {
+    const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+    const j = await r.json().catch(() => null);
+    if (j && j.error) throw new Error(j.reason || 'erreur du serveur');
+    if (!r.ok || !j) throw new Error(`erreur ${r.status}`);
+    return j;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
+  }
+}
+
+export function friendlyError(e) {
+  if (e && e.name === 'AbortError') return 'délai dépassé';
+  const m = String((e && e.message) || e);
+  if (/no data is available/i.test(m)) return 'pas de données pour ce lieu';
+  if (/failed to fetch|networkerror|load failed|network/i.test(m)) return 'réseau indisponible';
+  return m;
+}
+
+// Ne garde que ce qui sert (pour le stockage hors ligne)
+const slim = (j) => ({
+  latitude: j.latitude, longitude: j.longitude, elevation: j.elevation,
+  timezone: j.timezone, utc_offset_seconds: j.utc_offset_seconds,
+  hourly: j.hourly, daily: j.daily || null,
+});
+
+// Une requête par source : un modèle en panne ne bloque pas les autres.
+export async function fetchRaw(loc, opts = {}) {
+  const entries = await Promise.all(MODELS.map(async (m) => {
+    try {
+      const jsons = await Promise.all(m.sources.map((src, si) => getJson(buildUrl(loc, src, si === 0), opts)));
+      return [m.key, { ok: true, jsons: jsons.map(slim) }];
+    } catch (e) {
+      return [m.key, { ok: false, error: friendlyError(e) }];
+    }
+  }));
+  return Object.fromEntries(entries);
+}
+
+// Heure de calcul de chaque modèle (fichiers meta.json d'Open-Meteo)
+export async function fetchMeta(opts = {}) {
+  const ids = [...new Set(MODELS.flatMap((m) => m.sources.map((s) => s.meta)))];
+  const out = {};
+  await Promise.all(ids.map(async (id) => {
+    try {
+      const j = await getJson(apiMeta(id), opts);
+      out[id] = {
+        init: j.last_run_initialisation_time,
+        avail: j.last_run_availability_time,
+        interval: j.update_interval_seconds,
+        end: j.data_end_time,
+      };
+    } catch (e) {
+      out[id] = null;
+    }
+  }));
+  return out;
+}
+
+function dedupe(list) {
+  const out = [];
+  for (const x of list) {
+    if (!out.length || Math.abs(x.h - out[out.length - 1].h) > 1) out.push(x);
+  }
+  return out;
+}
+
+// Met en forme un modèle (une ou plusieurs sources fusionnées)
+export function parseModel(model, jsons) {
+  const P = jsons[0];
+  const H = P.hourly;
+  const times = H.time;
+  const n = times.length;
+  const col = (name) => (Array.isArray(H[name]) ? H[name] : new Array(n).fill(null));
+  const elevation = isNum(P.elevation) ? P.elevation : 0;
+  const maxWindNS = Math.max(0, ...model.sources.flatMap((s) => s.windHeights));
+  const maxTempNS = Math.max(2, ...model.sources.flatMap((s) => s.tempHeights));
+  // Correspondance des heures pour les sources secondaires
+  const idxMaps = model.sources.map((_, si) => {
+    if (si === 0) return null;
+    const T = jsons[si] && jsons[si].hourly && jsons[si].hourly.time;
+    return T ? new Map(T.map((t, k) => [t, k])) : new Map();
+  });
+
+  const md = {
+    key: model.key,
+    times,
+    idx: new Map(times.map((t, i) => [t, i])),
+    elevation,
+    grid: { lat: P.latitude, lon: P.longitude },
+    timezone: P.timezone,
+    utcOffset: P.utc_offset_seconds || 0,
+    daily: P.daily,
+    w10: col('wind_speed_10m'),
+    d10: col('wind_direction_10m'),
+    gust: col('wind_gusts_10m'),
+    t2: col('temperature_2m'),
+    td2: col('dew_point_2m'),
+    clow: col('cloud_cover_low'),
+    cmid: col('cloud_cover_mid'),
+    chigh: col('cloud_cover_high'),
+    precip: col('precipitation'),
+    cape: col('cape'),
+    levels: new Array(n),
+    temps: new Array(n),
+  };
+
+  for (let i = 0; i < n; i++) {
+    const lv = [];
+    const tl = [];
+    model.sources.forEach((src, si) => {
+      const J = jsons[si];
+      if (!J || !J.hourly) return;
+      const h = J.hourly;
+      const k = si === 0 ? i : idxMaps[si].get(times[i]);
+      if (k == null) return;
+      for (const z of src.windHeights) {
+        const s = h[`wind_speed_${z}m`] && h[`wind_speed_${z}m`][k];
+        const d = h[`wind_direction_${z}m`] && h[`wind_direction_${z}m`][k];
+        if (isNum(s) && isNum(d)) lv.push({ h: z, ...toUV(s, d), src: 'sol' });
+      }
+      for (const z of src.tempHeights) {
+        const t = h[`temperature_${z}m`] && h[`temperature_${z}m`][k];
+        if (isNum(t)) tl.push({ h: z, t });
+      }
+      for (const p of src.pressure) {
+        const g = h[`geopotential_height_${p}hPa`] && h[`geopotential_height_${p}hPa`][k];
+        if (!isNum(g)) continue;
+        const agl = g - elevation;
+        const t = h[`temperature_${p}hPa`] && h[`temperature_${p}hPa`][k];
+        if (isNum(t) && agl > maxTempNS + 25) tl.push({ h: agl, t, p });
+        // Un niveau de pression trop proche des niveaux "sol" (ou sous le sol) est ignoré
+        if (agl <= maxWindNS + 25) continue;
+        const s = h[`wind_speed_${p}hPa`] && h[`wind_speed_${p}hPa`][k];
+        const d = h[`wind_direction_${p}hPa`] && h[`wind_direction_${p}hPa`][k];
+        if (isNum(s) && isNum(d)) lv.push({ h: agl, ...toUV(s, d), src: `${p} hPa`, p });
+      }
+    });
+    if (isNum(md.t2[i])) tl.push({ h: 2, t: md.t2[i] });
+    lv.sort((a, b) => a.h - b.h);
+    tl.sort((a, b) => a.h - b.h);
+    md.levels[i] = dedupe(lv);
+    md.temps[i] = dedupe(tl);
+  }
+  return md;
+}
+
+// Met en forme toutes les réponses
+export function parseAll(raw) {
+  const models = {};
+  const errors = {};
+  for (const m of MODELS) {
+    const r = raw && raw[m.key];
+    if (r && r.ok) {
+      try {
+        models[m.key] = parseModel(m, r.jsons);
+      } catch (e) {
+        errors[m.key] = 'données illisibles';
+      }
+    } else {
+      errors[m.key] = (r && r.error) || 'indisponible';
+    }
+  }
+  const list = MODELS.map((m) => models[m.key]).filter(Boolean);
+  const first = list[0];
+  if (!first) return { models, errors, times: [], dates: [], sun: {}, elevation: null, utcOffset: 0, timezone: null };
+
+  const tset = new Set();
+  list.forEach((md) => md.times.forEach((t) => tset.add(t)));
+  const times = [...tset].sort();
+  const dates = [];
+  times.forEach((t, i) => {
+    const date = t.slice(0, 10);
+    if (!dates.length || dates[dates.length - 1].date !== date) dates.push({ date, idx: [] });
+    dates[dates.length - 1].idx.push(i);
+  });
+
+  const sun = {};
+  for (const md of list) {
+    const d = md.daily;
+    if (!d || !d.time) continue;
+    d.time.forEach((day, j) => {
+      if (!sun[day] && d.sunrise && d.sunset && d.sunrise[j] && d.sunset[j]) sun[day] = { sunrise: d.sunrise[j], sunset: d.sunset[j] };
+    });
+  }
+  return { models, errors, times, dates, sun, elevation: first.elevation, utcOffset: first.utcOffset, timezone: first.timezone };
+}
+
+// Recherche de communes (France en premier)
+export async function searchPlaces(q, opts = {}) {
+  const p = new URLSearchParams({ name: q, count: '10', language: 'fr', format: 'json' });
+  const j = await getJson(`${API_GEOCODE}?${p}`, opts);
+  const res = (j.results || []).map((r) => ({
+    name: r.name,
+    sub: [r.admin2, r.admin1, r.country_code !== 'FR' ? r.country : null].filter(Boolean).join(', '),
+    lat: r.latitude,
+    lon: r.longitude,
+    elev: isNum(r.elevation) ? r.elevation : null,
+    fr: r.country_code === 'FR',
+  }));
+  return res.sort((a, b) => Number(b.fr) - Number(a.fr));
+}
+
+// Lecture de coordonnées tapées à la main : "45.62, -1.03", "45,62 -1,03", "45.62;-1.03"
+export function parseCoords(s) {
+  const str = String(s || '').trim();
+  if (!str) return null;
+  let parts;
+  if (str.includes(';')) parts = str.split(';');
+  else if (/\s/.test(str) && !/,\s/.test(str)) parts = str.split(/\s+/);
+  else parts = str.split(/,\s*/);
+  if (parts.length !== 2) return null;
+  const [a, b] = parts.map((p) => Number(p.trim().replace(',', '.')));
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
+  return { lat: a, lon: b };
+}

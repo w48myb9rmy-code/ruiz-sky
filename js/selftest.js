@@ -1,0 +1,137 @@
+// Autocontrôle en direct : compare ce que l'appli affiche aux données brutes de l'API.
+import { MODELS, HEIGHT_ROWS } from './config.js';
+import { fetchRaw, fetchMeta, parseAll } from './meteo.js';
+import { interpolateProfile, fromUV } from './wind.js';
+import { buildColumns, buildSurfaceTable, buildProfileTable } from './ui.js';
+import { fmtSpeed } from './units.js';
+import { isNum, esc } from './util.js';
+
+const POINTS = [
+  { name: 'La Rochelle (côte)', lat: 46.1603, lon: -1.1511 },
+  { name: 'Paris', lat: 48.8566, lon: 2.3522 },
+  { name: 'Chamonix (montagne)', lat: 45.9237, lon: 6.8694 },
+];
+
+const out = document.getElementById('out');
+const log = (html) => { out.insertAdjacentHTML('beforeend', html); };
+const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+async function checkPoint(p) {
+  const res = { pass: 0, fail: 0, notes: [] };
+  const ok = (cond, msg) => { if (cond) res.pass++; else { res.fail++; if (res.notes.length < 25) res.notes.push(msg); } };
+  const raw = await fetchRaw(p);
+  const d = parseAll(raw);
+  ok(d.times.length >= 72, `axe des heures trop court (${d.times.length})`);
+  const summary = [];
+  for (const m of MODELS) {
+    const r = raw[m.key];
+    if (!r.ok) { summary.push(`${m.label} : <b>indisponible</b> (${esc(r.error)})`); continue; }
+    const md = d.models[m.key];
+    let natives = 0;
+    let hoursWithData = 0;
+    m.sources.forEach((src, si) => {
+      const H = r.jsons[si].hourly;
+      H.time.forEach((t, k) => {
+        const i = md.idx.get(t);
+        if (i == null) { ok(false, `${m.label} ${t} absent de l'axe`); return; }
+        // Vents près du sol : la valeur affichée doit être exactement la valeur brute
+        for (const z of src.windHeights) {
+          const s = H[`wind_speed_${z}m`][k];
+          const dir = H[`wind_direction_${z}m`][k];
+          if (!isNum(s) || !isNum(dir)) continue;
+          natives++;
+          const pr = interpolateProfile(md.levels[i], z);
+          ok(pr && Math.abs(pr.speed - s) < 1e-6 && (s < 0.5 || angDiff(pr.dir, dir) < 1e-6), `${m.label} ${t} ${z} m : brut ${s}/${dir}, profil ${pr && pr.speed.toFixed(2)}/${pr && pr.dir.toFixed(1)}`);
+        }
+        // Niveaux de pression retenus : hauteur sol = géopotentiel − altitude du terrain
+        for (const pl of src.pressure) {
+          const g = H[`geopotential_height_${pl}hPa`][k];
+          const s = H[`wind_speed_${pl}hPa`][k];
+          const dir = H[`wind_direction_${pl}hPa`][k];
+          if (!isNum(g) || !isNum(s) || !isNum(dir)) continue;
+          const agl = g - md.elevation;
+          const lvl = md.levels[i].find((L) => L.p === pl);
+          if (!lvl) continue; // niveau trop bas : ignoré volontairement
+          natives++;
+          ok(Math.abs(lvl.h - agl) < 1e-6, `${m.label} ${t} ${pl} hPa : hauteur ${lvl.h} ≠ ${agl}`);
+          const back = fromUV(lvl.u, lvl.v);
+          ok(Math.abs(back.speed - s) < 1e-6 && (s < 0.5 || angDiff(back.dir, dir) < 1e-6), `${m.label} ${t} ${pl} hPa : vent altéré`);
+        }
+      });
+    });
+    // Niveaux strictement croissants et au-dessus du sol
+    md.levels.forEach((lv, i) => {
+      if (lv.length) hoursWithData++;
+      for (let j = 1; j < lv.length; j++) ok(lv[j].h > lv[j - 1].h, `${m.label} ${md.times[i]} niveaux non triés`);
+      if (lv.length) ok(lv[0].h > 0, `${m.label} ${md.times[i]} niveau sous le sol`);
+    });
+    // Rafales ≥ vent moyen (contrôle de cohérence)
+    let gustLow = 0;
+    md.w10.forEach((w, i) => { const g = md.gust[i]; if (isNum(w) && isNum(g) && g + 0.5 < w) gustLow++; });
+    if (gustLow) res.notes.push(`${m.label} : ${gustLow} heure(s) où les rafales sont inférieures au vent moyen (donnée du modèle)`);
+    const top = Math.max(0, ...md.levels.map((lv) => (lv.length ? lv[lv.length - 1].h : 0)));
+    summary.push(`${m.label} : ${hoursWithData} h de données, ${natives} valeurs vérifiées, plafond du profil ≈ ${Math.round(top)} m sol`);
+  }
+
+  // Ce qui est affiché dans les tableaux = valeurs brutes arrondies
+  const st = { speed: 'kmh', height: 'm', hours: 'all', model: 'arome' };
+  for (const date of d.dates.slice(0, 2)) {
+    const cols = buildColumns(d, date, st, '');
+    const doc = new DOMParser().parseFromString(`<table>${buildSurfaceTable(d, cols, st)}</table>`, 'text/html');
+    for (const m of MODELS) {
+      const md = d.models[m.key];
+      if (!md) continue;
+      for (const c of cols.list) {
+        const k = md.idx.get(c.t);
+        const td = doc.querySelector(`td[data-x="s|${m.key}|${c.t}"]`);
+        const w = k != null ? md.w10[k] : null;
+        if (!isNum(w) || !isNum(md.d10[k])) { ok(!td, `${m.label} ${c.t} case affichée sans donnée`); continue; }
+        ok(td && td.querySelector('b').textContent === fmtSpeed(w, 'kmh'), `${m.label} ${c.t} : affiché ${td && td.querySelector('b').textContent}, brut ${w}`);
+        const g = md.gust[k];
+        if (isNum(g)) ok(td.querySelector('i').textContent === fmtSpeed(g, 'kmh'), `${m.label} ${c.t} rafales affichées ≠ brut`);
+      }
+    }
+    const pdoc = new DOMParser().parseFromString(`<table>${buildProfileTable(d, cols, st, 'arome')}</table>`, 'text/html');
+    const md = d.models.arome;
+    if (md) {
+      for (const c of cols.list) {
+        const k = md.idx.get(c.t);
+        for (const row of HEIGHT_ROWS.m) {
+          const td = pdoc.querySelector(`td[data-x="p|arome|${c.t}|${row.m}"]`);
+          const r = k != null ? interpolateProfile(md.levels[k], row.m) : null;
+          if (!r) { ok(!td, `AROME ${c.t} ${row.m} m affiché sans donnée`); continue; }
+          ok(td && td.querySelector('b').textContent === fmtSpeed(r.speed, 'kmh'), `AROME ${c.t} ${row.m} m : affichage incohérent`);
+        }
+      }
+    }
+  }
+  return { res, summary, d };
+}
+
+async function main() {
+  log(`<p>Démarré à ${new Date().toLocaleTimeString('fr-FR')}</p>`);
+  let total = 0;
+  let fails = 0;
+  for (const p of POINTS) {
+    try {
+      const { res, summary, d } = await checkPoint(p);
+      total += res.pass + res.fail;
+      fails += res.fail;
+      log(`<section><h2>${esc(p.name)} — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
+        <p>Altitude du terrain : ${d.elevation} m · fuseau ${esc(d.timezone)}</p>
+        <ul>${summary.map((s) => `<li>${s}</li>`).join('')}</ul>
+        ${res.notes.length ? `<ul class="notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`);
+    } catch (e) {
+      fails++;
+      log(`<section><h2>${esc(p.name)} — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
+    }
+  }
+  const meta = await fetchMeta();
+  const metaLines = Object.entries(meta).map(([id, r]) => (r ? `${id} : calcul ${new Date(r.init * 1000).toISOString().slice(0, 16)}Z, publié ${new Date(r.avail * 1000).toISOString().slice(11, 16)}Z, toutes les ${r.interval / 3600} h` : `${id} : <b>inconnu</b>`));
+  const metaFail = Object.values(meta).filter((r) => !r).length;
+  fails += metaFail;
+  log(`<section><h2>Heures de calcul — ${metaFail ? `<span class="bad">${metaFail} manquante(s)</span>` : '<span class="ok">OK</span>'}</h2><ul>${metaLines.map((l) => `<li>${l}</li>`).join('')}</ul></section>`);
+  log(`<h2 id="verdict">${fails ? `<span class="bad">RÉSULTAT : ${fails} problème(s)</span>` : `<span class="ok">RÉSULTAT : tout est conforme (${total} contrôles)</span>`}</h2>`);
+}
+
+main();

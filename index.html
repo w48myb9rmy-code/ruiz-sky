@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2f66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RUIZ SKY">
+<meta name="description" content="Météo du paramoteur : vent du sol à 1 500 m, heure par heure, modèle par modèle.">
+<title>RUIZ SKY</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="ar" viewBox="0 0 24 24"><path d="M12 1.5 20 13h-5.2v9.5H9.2V13H4z" fill="currentColor"/></symbol>
+  <symbol id="calm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z" fill="currentColor"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 3.5v5.2h-5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4ZM12 15.3a3.3 3.3 0 1 1 0-6.6 3.3 3.3 0 0 1 0 6.6Z" fill="currentColor"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8Z" fill="currentColor"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3.6M12 18.9v3.6M1.5 12h3.6M18.9 12h3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="top">
+  <button id="btnPlaces" class="loc" type="button" aria-haspopup="dialog">
+    <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>
+    <span class="loctext"><span id="locName">Choisir un lieu</span><small id="locSub"></small></span>
+  </button>
+  <button id="btnRefresh" class="icbtn" type="button" aria-label="Actualiser les prévisions"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+  <button id="btnSettings" class="icbtn" type="button" aria-label="Réglages" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
+</header>
+
+<div id="updateBar" class="updatebar" hidden>Nouvelle version installée. <button id="updateBtn" type="button">Recharger</button></div>
+<div id="banner" class="banner" role="status" hidden></div>
+
+<main id="main">
+  <section id="onboarding" class="onboard" hidden>
+    <svg class="wing" viewBox="0 0 512 300" aria-hidden="true"><path d="M86 140c76-96 264-96 340 0l-22 20c-64-70-232-70-296 0Z" fill="#ff7a1a"/><path d="M104 150 256 268M178 104l78 164M256 92v176M334 104l-78 164M408 150 256 268" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".55"/><circle cx="256" cy="276" r="18" fill="none" stroke="currentColor" stroke-width="6"/></svg>
+    <h1>RUIZ SKY</h1>
+    <p class="lead">La météo du paramoteur : le vent du sol à 1 500 m, heure par heure, et cinq modèles comparés.</p>
+    <div class="obtns">
+      <button id="obGps" class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg>Utiliser ma position</button>
+      <button id="obSearch" class="btn" type="button">Chercher un terrain</button>
+    </div>
+    <p class="fine">Tes terrains et réglages restent sur ce téléphone.</p>
+  </section>
+
+  <section id="forecast" hidden>
+    <nav id="dayTabs" class="tabs" role="tablist" aria-label="Jour"></nav>
+    <p id="sunLine" class="sunline"></p>
+
+    <section class="block">
+      <div class="bh">
+        <h2>Vent au sol, tous les modèles</h2>
+        <p class="hint">Gros chiffre : vent moyen à 10 m. Petit chiffre : rafales. La couleur suit les rafales. Touche une case pour le détail.</p>
+      </div>
+      <div class="scroll"><table id="surfaceTable" class="grid"></table></div>
+    </section>
+
+    <section class="block">
+      <div class="bh">
+        <h2>Vent / Alti</h2>
+        <p class="hint">Hauteurs au-dessus du sol. La flèche montre où va l'air.</p>
+      </div>
+      <nav id="modelTabs" class="tabs small" role="tablist" aria-label="Modèle"></nav>
+      <p id="modelNote" class="modelnote"></p>
+      <div class="scroll"><table id="profileTable" class="grid"></table></div>
+    </section>
+
+    <section class="block">
+      <div class="bh">
+        <h2>Ciel et air</h2>
+        <p class="hint">Même modèle que Vent / Alti. Base des nuages estimée d'après l'écart entre température et point de rosée.</p>
+      </div>
+      <div class="scroll"><table id="skyTable" class="grid sky"></table></div>
+    </section>
+
+    <section class="block">
+      <div class="bh"><h2>Fraîcheur des données</h2></div>
+      <ul id="runs" class="runs"></ul>
+    </section>
+
+    <details class="block legend">
+      <summary>Comment lire les tableaux</summary>
+      <div class="legbody">
+        <p><b>Flèche</b> : elle pointe là où va l'air. « Vent du NO » veut dire que l'air vient du nord-ouest : tu décolles face au nord-ouest.</p>
+        <p><b>Couleurs du vent</b> (<span id="scaleUnit">km/h</span>) :</p>
+        <p id="scale" class="scale"></p>
+        <p>Ces couleurs ne sont pas des limites de vol. Tes limites personnelles arriveront avec le verdict Go / No-Go.</p>
+        <p><b>Chiffre gris clair, bord pointillé</b> : valeur interpolée entre les deux niveaux calculés par le modèle les plus proches. Touche la case pour voir lesquels.</p>
+        <p><b>—</b> : pas de donnée (modèle au-delà de son échéance, ou hauteur qu'il ne calcule pas).</p>
+        <p><b>Colonnes pâles</b> : nuit aéronautique (du coucher + 30 min au lever − 30 min). Le vol de nuit est interdit en ULM.</p>
+        <p><b>Rafales</b> : maximum de l'heure écoulée (AROME, ARPEGE, ICON-EU) ; maximum sur 3 h pour ECMWF.</p>
+        <p><b>Écart T − Td</b> faible : air proche de la saturation (brume, brouillard, nuages bas possibles).</p>
+        <p><b>CAPE</b> élevée : air instable, thermiques forts, averses ou orages possibles.</p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><b>Aide à la décision uniquement.</b> RUIZ SKY ne remplace ni ton jugement sur place (manche à air, ciel), ni la météo aéronautique officielle, ni les NOTAM. Une prévision peut se tromper.</p>
+  <p>Données : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (licence CC BY 4.0), modèles Météo-France (AROME, ARPEGE), DWD (ICON-EU) et ECMWF.</p>
+  <p id="version" class="ver"></p>
+</footer>
+
+<div id="cellInfo" class="cellinfo" role="status" hidden></div>
+<div id="backdrop" class="backdrop" hidden></div>
+
+<section id="sheetPlaces" class="sheet" role="dialog" aria-modal="true" aria-labelledby="spTitle" hidden>
+  <div class="sheethead">
+    <h2 id="spTitle">Lieux</h2>
+    <button type="button" class="icbtn plain" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <button id="spGps" class="btn primary wide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg>Ma position actuelle</button>
+  <label class="field" for="spInput"><span>Commune, ou coordonnées (ex. 45.62, -1.03)</span>
+    <input id="spInput" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Rechercher">
+  </label>
+  <ul id="spResults" class="list" aria-live="polite"></ul>
+  <h3>Mes terrains</h3>
+  <div id="spSaveRow" class="saverow">
+    <input id="spSaveName" type="text" maxlength="40" placeholder="Nom du terrain" aria-label="Nom du terrain">
+    <button id="spSave" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg>Enregistrer</button>
+  </div>
+  <ul id="spFavs" class="list"></ul>
+</section>
+
+<section id="sheetSettings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ssTitle" hidden>
+  <div class="sheethead">
+    <h2 id="ssTitle">Réglages</h2>
+    <button type="button" class="icbtn plain" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <fieldset class="seg"><legend>Vitesse du vent</legend><div class="segs">
+    <label><input type="radio" name="speed" value="kmh"><span>km/h</span></label>
+    <label><input type="radio" name="speed" value="kt"><span>nœuds</span></label>
+    <label><input type="radio" name="speed" value="ms"><span>m/s</span></label>
+  </div></fieldset>
+  <fieldset class="seg"><legend>Hauteurs</legend><div class="segs">
+    <label><input type="radio" name="height" value="m"><span>mètres</span></label>
+    <label><input type="radio" name="height" value="ft"><span>pieds</span></label>
+  </div></fieldset>
+  <fieldset class="seg"><legend>Heures affichées</legend><div class="segs">
+    <label><input type="radio" name="hours" value="aero"><span>Jour aéro ± 1 h</span></label>
+    <label><input type="radio" name="hours" value="all"><span>24 h</span></label>
+  </div></fieldset>
+  <fieldset class="seg"><legend>Thème</legend><div class="segs">
+    <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
+    <label><input type="radio" name="theme" value="light"><span>Clair</span></label>
+    <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
+  </div></fieldset>
+  <div class="about">
+    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · lot 1 : prévision au terrain, cinq modèles.</p>
+    <p>Tout reste sur ce téléphone : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
+    <button id="ssClear" class="btn danger" type="button">Effacer mes données</button>
+  </div>
+</section>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

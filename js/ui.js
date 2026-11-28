@@ -1,0 +1,235 @@
+// Construction des tableaux (fonctions pures : texte HTML à partir des données)
+import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN, WIND_STEPS } from './config.js';
+import { fmtSpeed, speedLabel, fmtHeight, speedFromKmh } from './units.js';
+import { interpolateProfile, windClass, spreadClass, findInversion, condensationHeight } from './wind.js';
+import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
+import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso } from './util.js';
+
+export const modelByKey = (k) => MODELS.find((m) => m.key === k);
+export const labelOf = (k) => (modelByKey(k) ? modelByKey(k).label : k);
+
+export function localNowIso(d) {
+  return zonedIso(Date.now(), d.timezone, d.utcOffset);
+}
+
+// Colonnes (heures) affichées pour un jour
+export function buildColumns(d, date, settings, nowIso) {
+  const sun = d.sun[date.date] || null;
+  const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
+  let idx = date.idx;
+  if (settings.hours === 'aero' && win) {
+    idx = idx.filter((i) => {
+      const m = minutesOf(d.times[i]);
+      return m >= win.start - 60 && m <= win.end + 60;
+    });
+  }
+  const nowHour = nowIso ? nowIso.slice(0, 13) : '';
+  return {
+    date: date.date,
+    sun,
+    win,
+    list: idx.map((i) => {
+      const t = d.times[i];
+      const m = minutesOf(t);
+      return {
+        i, t,
+        label: `${Number(t.slice(11, 13))}h`,
+        night: win ? m < win.start || m > win.end : false,
+        now: t.slice(0, 13) === nowHour,
+      };
+    }),
+  };
+}
+
+export function sunLine(cols) {
+  const date = esc(fullDate(cols.date));
+  if (!cols.sun || !cols.win) return `<b>${date}</b>`;
+  return `<b>${date}</b> · lever ${hhmm(cols.sun.sunrise)} · coucher ${hhmm(cols.sun.sunset)} · `
+    + `<span class="aero">jour aéronautique ${minToHHMM(cols.win.start)} → ${minToHHMM(cols.win.end)}</span>`;
+}
+
+const colCls = (c) => `${c.night ? ' night' : ''}${c.now ? ' now' : ''}`;
+
+function headRow(cols, corner) {
+  return `<thead><tr><th class="rh corner" scope="col">${esc(corner)}</th>${cols.list.map((c) => {
+    const tag = c.now ? '<small>maint.</small>' : c.night ? '<small>nuit</small>' : '';
+    return `<th scope="col" class="${colCls(c).trim()}">${c.label}${tag}</th>`;
+  }).join('')}</tr></thead>`;
+}
+
+export function arrow(dir, speed) {
+  if (!isNum(dir) || !isNum(speed) || speed < 1) return '<svg class="arr calm" aria-hidden="true"><use href="#calm"/></svg>';
+  const r = Math.round((dir + 180) % 360);
+  return `<svg class="arr" style="transform:rotate(${r}deg)" aria-hidden="true"><use href="#ar"/></svg>`;
+}
+
+const at = (md, t) => (md ? md.idx.get(t) : undefined);
+
+// Statistiques "tous modèles" à une heure donnée (vent moyen et rafales à 10 m)
+export function statsAt(d, t) {
+  let maxW = null, maxG = null, minG = null, n = 0, nG = 0;
+  for (const m of MODELS) {
+    const md = d.models[m.key];
+    const k = at(md, t);
+    if (k == null) continue;
+    const w = md.w10[k];
+    const g = md.gust[k];
+    if (isNum(w)) { n++; maxW = maxW == null ? w : Math.max(maxW, w); }
+    if (isNum(g)) { nG++; maxG = maxG == null ? g : Math.max(maxG, g); minG = minG == null ? g : Math.min(minG, g); }
+  }
+  return { maxW, maxG, minG, n, nG };
+}
+
+export function buildSurfaceTable(d, cols, st) {
+  const u = st.speed;
+  let html = headRow(cols, speedLabel(u));
+  html += '<tbody>';
+  for (const m of MODELS) {
+    const md = d.models[m.key];
+    html += `<tr><th class="rh" scope="row">${esc(m.label)}<small>${esc(m.res)}</small></th>`;
+    for (const c of cols.list) {
+      const k = at(md, c.t);
+      const w = k != null ? md.w10[k] : null;
+      const dir = k != null ? md.d10[k] : null;
+      const g = k != null ? md.gust[k] : null;
+      if (!isNum(w) || !isNum(dir)) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+      html += `<td class="w${windClass(isNum(g) ? g : w)}${colCls(c)}" data-x="s|${m.key}|${c.t}">`
+        + `${arrow(dir, w)}<b>${fmtSpeed(w, u)}</b><i>${isNum(g) ? fmtSpeed(g, u) : '—'}</i></td>`;
+    }
+    html += '</tr>';
+  }
+  html += '<tr class="sep"><th class="rh" scope="row">Le plus fort<small>tous modèles</small></th>';
+  for (const c of cols.list) {
+    const s = statsAt(d, c.t);
+    if (!s.n) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+    html += `<td class="w${windClass(isNum(s.maxG) ? s.maxG : s.maxW)}${colCls(c)}" data-x="x|${c.t}">`
+      + `<b>${fmtSpeed(s.maxW, u)}</b><i>${isNum(s.maxG) ? fmtSpeed(s.maxG, u) : '—'}</i>`
+      + `${s.n < 2 ? '<small class="few">1 seul</small>' : ''}</td>`;
+  }
+  html += '</tr>';
+  html += '<tr><th class="rh" scope="row">Écart rafales<small>entre modèles</small></th>';
+  for (const c of cols.list) {
+    const s = statsAt(d, c.t);
+    if (s.nG < 2) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+    const spr = s.maxG - s.minG;
+    html += `<td class="${spreadClass(spr)}${colCls(c)}" data-x="e|${c.t}"><b>${fmtSpeed(spr, u)}</b></td>`;
+  }
+  html += '</tr></tbody>';
+  return html;
+}
+
+export function buildProfileTable(d, cols, st, modelKey) {
+  const md = d.models[modelKey];
+  const u = st.speed;
+  const rows = HEIGHT_ROWS[st.height] || HEIGHT_ROWS.m;
+  const model = modelByKey(modelKey);
+  let html = headRow(cols, speedLabel(u));
+  html += '<tbody>';
+  for (const row of [...rows].reverse()) {
+    html += `<tr><th class="rh" scope="row">${esc(row.label)}</th>`;
+    for (const c of cols.list) {
+      const k = at(md, c.t);
+      const r = k != null ? interpolateProfile(md.levels[k], row.m) : null;
+      if (!r) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+      html += `<td class="w${windClass(r.speed)}${r.exact ? '' : ' itp'}${colCls(c)}" data-x="p|${modelKey}|${c.t}|${row.m}">`
+        + `${arrow(r.dir, r.speed)}<b>${fmtSpeed(r.speed, u)}</b></td>`;
+    }
+    html += '</tr>';
+  }
+  html += `<tr class="sep"><th class="rh" scope="row">Rafales sol<small>${esc(model ? model.gustShort : '')}</small></th>`;
+  for (const c of cols.list) {
+    const k = at(md, c.t);
+    const g = k != null ? md.gust[k] : null;
+    html += isNum(g)
+      ? `<td class="w${windClass(g)}${colCls(c)}" data-x="g|${modelKey}|${c.t}"><b>${fmtSpeed(g, u)}</b></td>`
+      : `<td class="na${colCls(c)}">—</td>`;
+  }
+  html += '</tr>';
+  html += '<tr><th class="rh" scope="row">Rafales − moyen<small>au sol</small></th>';
+  for (const c of cols.list) {
+    const k = at(md, c.t);
+    const g = k != null ? md.gust[k] : null;
+    const w = k != null ? md.w10[k] : null;
+    if (!isNum(g) || !isNum(w)) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+    const dlt = Math.max(0, g - w);
+    html += `<td class="${spreadClass(dlt)}${colCls(c)}" data-x="g|${modelKey}|${c.t}"><b>${fmtSpeed(dlt, u)}</b></td>`;
+  }
+  html += '</tr></tbody>';
+  return html;
+}
+
+const cloudCls = (v) => (v >= 90 ? 'cl4' : v >= 75 ? 'cl3' : v >= 50 ? 'cl2' : v >= 25 ? 'cl1' : '');
+
+function invText(inv, unit) {
+  const f = (h) => (h <= 2 ? 'sol' : unit === 'ft' ? String(Math.round(h / 0.3048 / 100) * 100) : String(Math.round(h / 10) * 10));
+  return `${f(inv.base)}–${f(inv.top)}`;
+}
+
+export function buildSkyTable(d, cols, st, modelKey) {
+  const md = d.models[modelKey];
+  const hu = st.height === 'ft' ? 'ft' : 'm';
+  const rows = [
+    { label: 'Nuages bas', sub: '%', get: (k) => md.clow[k], txt: (v) => String(Math.round(v)), cls: cloudCls },
+    { label: 'Nuages moyens', sub: '%', get: (k) => md.cmid[k], txt: (v) => String(Math.round(v)), cls: cloudCls },
+    { label: 'Nuages hauts', sub: '%', get: (k) => md.chigh[k], txt: (v) => String(Math.round(v)), cls: cloudCls },
+    { label: 'Pluie', sub: 'mm sur l\'heure', get: (k) => md.precip[k], txt: (v) => (v < 0.05 ? '0' : fmtDec(v, 1)), cls: (v) => (v >= 0.1 ? 'rain' : '') },
+    { label: 'Température', sub: '°C à 2 m', get: (k) => md.t2[k], txt: (v) => String(Math.round(v)), cls: () => '' },
+    { label: 'Écart T − Td', sub: '°C (humidité)', get: (k) => (isNum(md.t2[k]) && isNum(md.td2[k]) ? md.t2[k] - md.td2[k] : null), txt: (v) => fmtDec(Math.max(0, v), 1), cls: (v) => (v <= 1 ? 'sp2' : v <= 2 ? 'sp1' : '') },
+    { label: 'Base nuages', sub: `${hu} sol (estim.)`, get: (k) => condensationHeight(md.t2[k], md.td2[k]), txt: (v) => (v > 3000 ? '>3000' : fmtHeight(v, st.height).replace(/ (m|ft)$/, '')), cls: (v) => (v < 300 ? 'sp1' : '') },
+    { label: 'Inversion', sub: `base–sommet (${hu})`, get: (k) => (md.temps[k] && md.temps[k].length >= 2 ? { inv: findInversion(md.temps[k]) } : null), txt: (o) => (o.inv ? invText(o.inv, st.height) : ''), cls: (o) => (o.inv ? 'inv' : '') },
+    { label: 'CAPE', sub: 'J/kg (instabilité)', get: (k) => md.cape[k], txt: (v) => String(Math.round(v)), cls: (v) => (v >= 1000 ? 'sp2' : v >= 300 ? 'sp1' : '') },
+  ];
+  let html = headRow(cols, '');
+  html += '<tbody>';
+  for (const r of rows) {
+    html += `<tr><th class="rh" scope="row">${esc(r.label)}<small>${esc(r.sub)}</small></th>`;
+    for (const c of cols.list) {
+      const k = at(md, c.t);
+      const v = k != null ? r.get(k) : null;
+      const ok = v != null && (typeof v === 'object' || isNum(v));
+      if (!ok) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+      const cls = r.cls(v);
+      html += `<td class="${cls}${colCls(c)}">${esc(r.txt(v))}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  return html;
+}
+
+// Fraîcheur des données
+export function buildRuns(d, meta, fetchedAt, nowMs) {
+  const fmt = (ms) => shortDateTime(zonedIso(ms, d.timezone, d.utcOffset));
+  const items = [`<li><b>Téléchargé</b><span>${fetchedAt ? esc(fmt(fetchedAt)) : '—'}</span></li>`];
+  for (const m of MODELS) {
+    const ok = !!d.models[m.key];
+    const r = meta ? meta[m.sources[0].meta] : null;
+    let status;
+    let detail;
+    if (!ok) {
+      status = '<em class="st bad">indisponible</em>';
+      detail = esc(d.errors[m.key] || '');
+    } else if (!r) {
+      status = '<em class="st">?</em>';
+      detail = 'heure de calcul inconnue';
+    } else {
+      const ageH = (nowMs - r.avail * 1000) / 3600e3;
+      const late = ageH > r.interval / 3600 + 3;
+      status = late ? '<em class="st warn">en retard</em>' : '<em class="st ok">à jour</em>';
+      detail = `calcul du ${esc(fmt(r.init * 1000))}, publié ${esc(fmt(r.avail * 1000).replace(/^.* à /, 'à '))}`;
+    }
+    items.push(`<li><b>${esc(m.label)}</b><span>${detail}</span>${status}</li>`);
+  }
+  return items.join('');
+}
+
+// Légende de l'échelle de vent dans l'unité choisie
+export function buildScale(unit) {
+  const edges = [0, ...WIND_STEPS];
+  return edges.map((lo, i) => {
+    const hi = edges[i + 1];
+    const a = Math.round(speedFromKmh(lo, unit));
+    const txt = hi == null ? `≥ ${a}` : `${a}–${Math.round(speedFromKmh(hi, unit))}`;
+    return `<span class="chip w${i}">${txt}</span>`;
+  }).join('');
+}
