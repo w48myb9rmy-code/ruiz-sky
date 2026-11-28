@@ -235,7 +235,8 @@ function setBase(key) {
   const k = MAP.tiles[key] ? key : 'plan';
   const def = MAP.tiles[k];
   if (M.base) M.map.removeLayer(M.base);
-  M.base = tileLayer(def.url, { maxNativeZoom: def.maxNativeZoom, maxZoom: 19, attribution: def.attribution, zIndex: 1 }).addTo(M.map);
+  // className : sert seulement au style (fond assombri en thème sombre, voir css/app.css)
+  M.base = tileLayer(def.url, { maxNativeZoom: def.maxNativeZoom, maxZoom: 19, attribution: def.attribution, zIndex: 1, className: `base base-${k}` }).addTo(M.map);
   M.baseKey = k;
   $('#mapBase').setAttribute('aria-label', `Changer le fond de carte (actuel : ${def.label})`);
 }
