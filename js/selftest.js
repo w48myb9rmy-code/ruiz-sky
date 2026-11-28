@@ -13,6 +13,7 @@ import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt } from
 import { distanceKm } from './obs.js';
 import { AIR } from './config.js';
 import { analyse, limitAmslFt, limitText, heightText, dataAgeDays, ACCESS_NAME } from './airspace.js';
+import { WG_MODELS, fetchExtras, parseExtras, profileAt, renderWindgram, renderSounding, soundingRange } from './windgram.js';
 
 const POINTS = [
   { name: 'La Rochelle (côte)', lat: 46.1603, lon: -1.1511 },
@@ -217,6 +218,56 @@ async function checkGrid(center) {
   return { res, g };
 }
 
+// Windgram : complément téléchargé pour chaque modèle (quels niveaux existent vraiment sur l'API),
+// valeurs plausibles, prévision principale inchangée, dessins sans valeur invalide
+async function checkWindgram(p, d) {
+  const res = { pass: 0, fail: 0, notes: [] };
+  const ok = (cond, msg) => { if (cond) res.pass++; else { res.fail++; if (res.notes.length < 25) res.notes.push(msg); } };
+  const lines = [];
+  const st = { speed: 'kmh', height: 'm', hours: 'all' };
+  for (const key of WG_MODELS) {
+    const label = MODELS.find((m) => m.key === key).label;
+    const md = d.models[key];
+    if (!md) { lines.push(`${label} : prévision indisponible, complément non testé`); continue; }
+    const r = await fetchExtras(p, key);
+    if (!r.ok) { ok(false, `${label} : complément indisponible (${r.error})`); lines.push(`${label} : <b>complément indisponible</b> (${esc(r.error)})`); continue; }
+    const ext = parseExtras(md, r.json);
+    const rh = new Set();
+    const cc = new Set();
+    const added = new Set();
+    let topH = 0;
+    let hours = 0;
+    md.times.forEach((t, k) => {
+      const xl = ext[k];
+      if (!xl || !xl.length) return;
+      hours++;
+      for (const L of xl) {
+        if (L.rh != null) { rh.add(L.p); ok(L.rh >= 0 && L.rh <= 100.5, `${label} ${t} ${L.p} hPa : humidité ${L.rh}`); }
+        if (L.cc != null) { cc.add(L.p); ok(L.cc >= 0 && L.cc <= 100.5, `${label} ${t} ${L.p} hPa : nuages ${L.cc}`); }
+        if (L.u != null) added.add(L.p);
+        if (L.td != null && L.t != null) ok(L.td <= L.t + 0.05, `${label} ${t} ${L.p} hPa : rosée au-dessus de la température`);
+      }
+      const pr = profileAt(md, ext, k);
+      for (const L of md.levels[k]) ok(pr.wind.some((x) => x.h === L.h && x.u === L.u && x.v === L.v), `${label} ${t} : niveau ${Math.round(L.h)} m de la prévision modifié`);
+      for (let i = 1; i < pr.wind.length; i++) ok(pr.wind[i].h > pr.wind[i - 1].h, `${label} ${t} : niveaux non triés`);
+      if (pr.wind.length) topH = Math.max(topH, pr.wind[pr.wind.length - 1].h);
+    });
+    ok(hours > 24, `${label} : complément sur ${hours} h seulement`);
+    const cols = buildColumns(d, d.dates[0], st, '');
+    const wg = renderWindgram({ md, ext, cols, st, top: 4000, sel: cols.list[Math.min(12, cols.list.length - 1)].t, width: 360 });
+    ok(!/NaN|undefined|Infinity/.test(wg.svg), `${label} : windgram avec une valeur invalide`);
+    const ks = cols.list.map((c) => md.idx.get(c.t)).filter((x) => x != null);
+    if (ks.length) {
+      const sd = renderSounding({ md, ext, k: ks[Math.min(12, ks.length - 1)], st, top: 4000, width: 360, xr: soundingRange(md, ext, ks, 4000) });
+      ok(!/NaN|undefined|Infinity/.test(sd.svg), `${label} : sondage avec une valeur invalide`);
+    }
+    const lp = (set) => [...set].sort((a, b) => b - a).join(', ') || 'aucun';
+    const how = r.mode === 'full' ? 'complet' : r.mode === 'lite' ? 'sans les niveaux ajoutés' : 'sans les nuages';
+    lines.push(`${label} : complément ${how} sur ${hours} h · humidité ${lp(rh)} hPa · nuages ${lp(cc)} hPa · vent ajouté ${lp(added)} hPa · vent jusqu'à ${Math.round(topH)} m sol`);
+  }
+  return { res, lines };
+}
+
 // Espaces aériens : fichier du jour cohérent, et lecture de deux terrains connus
 async function checkAirspace() {
   const res = { pass: 0, fail: 0, notes: [] };
@@ -253,9 +304,11 @@ async function main() {
   log(`<p>Démarré à ${new Date().toLocaleTimeString('fr-FR')}</p>`);
   let total = 0;
   let fails = 0;
+  let first = null;
   for (const p of POINTS) {
     try {
       const { res, summary, d } = await checkPoint(p);
+      if (!first) first = { p, d };
       total += res.pass + res.fail;
       fails += res.fail;
       log(`<section><h2>${esc(p.name)} — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
@@ -265,6 +318,19 @@ async function main() {
     } catch (e) {
       fails++;
       log(`<section><h2>${esc(p.name)} — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
+    }
+  }
+  if (first) {
+    try {
+      const { res, lines } = await checkWindgram(first.p, first.d);
+      total += res.pass + res.fail;
+      fails += res.fail;
+      log(`<section><h2>Windgram : complément en altitude, ${esc(first.p.name)} — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
+        <ul>${lines.map((l) => `<li>${l}</li>`).join('')}</ul>
+        ${res.notes.length ? `<ul class="notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`);
+    } catch (e) {
+      fails++;
+      log(`<section><h2>Windgram — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
     }
   }
   try {

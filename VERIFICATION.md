@@ -2,14 +2,14 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
+État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés ; v1.2.0 = onglet Windgram, avec le sondage, présenté comme sur les sites de vol libre pour comparer). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 
 | Contrôle | Où | Ce qu'il prouve |
 |---|---|---|
-| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale (80 tests) |
-| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (30 étapes) |
+| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage (108 tests) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, windgram et sondage, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (34 étapes, en clair et en sombre) |
 | Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
 
 ## 2. Points critiques à relire, lot par lot
@@ -86,6 +86,13 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Affichage : ligne « Thermiques » sous le verdict (le plus fort des modèles), ligne du modèle et plafond en pointillé dans le tableau Vent / Alti, détail au toucher.
 - Points à relire : la part de 25 % (surestime sur sol humide et près de la mer, sous-estime sur sol très sec), la surchauffe de 0,5 °C, l'interpolation linéaire entre niveaux espacés de 200 à 500 m.
 
+### Windgram et sondage, v1.2.0 (`js/windgram.js`, `js/app.js`)
+- But : la même présentation que les sites de vol libre (Meteo-Parapente, RASP), pour comparer d'un coup d'œil. **Un seul modèle à la fois ; rien ici ne change le verdict**, qui reste dans Prévision au pire des cinq modèles.
+- Windgram : altitude au-dessus de la mer de 0 à 4 000 m (ou 2 000 m), une colonne par heure affichée dans Prévision. Nuages hauts, moyens et bas en haut ; flèches de vent (là où va l'air) tous les 250 m (125 m à l'échelle 2 000 m) plus la ligne « sol » (vent à 10 m) ; épaisseur et couleur selon la force : vert sous 20 km/h, jaune 20-30, orange 30-40, rouge 40-60, violet au-delà. Thermiques en jaune du sol au plafond, **mêmes valeurs que la ligne Thermiques de Prévision** ; nuages en altitude en gris ; sol du modèle en gris ; pluie de l'heure en bas ; heure choisie en gras, heure actuelle en orange, nuit aéronautique pâle. Hachures au-dessus du dernier niveau calculé.
+- Sondage de l'heure choisie : altitude linéaire en mètres, isothermes inclinées de 6,5 °C par km, température en trait épais (rouge si la couche se refroidit plus vite que 9,8 °C/km, vert si elle est entre l'adiabatique humide et la sèche, sinon noir), couches instables surlignées en jaune, point de rosée en bleu, plafond des thermiques en pointillé, vent à droite.
+- Données : le vent et la température viennent de la prévision déjà téléchargée (aucune valeur modifiée). Pour le modèle affiché, l'appli demande en plus à Open-Meteo l'humidité, les nuages, la température et le géopotentiel de chaque niveau de pression, et le vent à 750, 650 et 600 hPa (AROME, ARPEGE) ou 600 hPa (ICON-EU, ECMWF), pour monter jusqu'à 4 200 m. Si le serveur refuse, l'appli réessaie sans les niveaux ajoutés, puis sans les nuages ; si tout échoue, le windgram s'affiche avec la prévision seule et le dit. Ce complément est gardé sur le téléphone (un seul lieu) et n'est utilisé que s'il a été téléchargé avec ou après la prévision affichée. AROME HD ne calcule rien au-dessus de 100 m : il n'est pas proposé.
+- Calculs à relire : point de rosée par la formule de Magnus (17,62 ; 243,12 °C) ; pression standard pour l'adiabatique humide ; un niveau de pression sous le sol du modèle est ignoré ; le vent entre deux niveaux est interpolé sur ses composantes, comme dans Prévision.
+
 ## 3. Rodage sur le terrain (à faire avec le moniteur)
 
 1. Sur 10 sessions au moins, noter le verdict de l'appli et la réalité (vol fait ou non, conditions ressenties, mesure de la manche à air). Aucune décision fondée sur l'appli seule pendant ce rodage.
@@ -94,7 +101,8 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 4. Vérifier sur place l'heure de l'image satellite, la balise la plus proche et l'heure du radar.
 5. Mesurer en vol la vitesse air de croisière et la consommation réelles, les saisir dans « Ma machine », puis comparer le temps prévu et le temps réel sur un circuit connu.
 6. Thermiques : sur plusieurs journées ensoleillées, noter l'heure où l'air devient turbulent et l'heure où il se calme, la hauteur des cumulus s'il y en a, et comparer à la ligne « Thermiques » ; ajuster les seuils avec le moniteur.
-7. Mode vol : d'abord au sol puis en voiture, vérifier la vitesse, la hauteur et les alertes (approcher à pied le bord d'une zone simulée n'est pas possible : vérifier au moins l'alerte « GPS perdu » en coupant la localisation). En vol, comparer la hauteur affichée à l'altimètre ; garder l'écran allumé (batterie externe conseillée).
+7. Windgram : sur les mêmes journées, comparer au windgram de Meteo-Parapente au même terrain et à la même heure (direction et force du vent par altitude, plafond du jaune, nuages). Des écarts sont normaux (autres modèles, thermiques estimés de façon plus simple) ; noter quand ils sont grands et lequel des deux avait raison sur le terrain.
+8. Mode vol : d'abord au sol puis en voiture, vérifier la vitesse, la hauteur et les alertes (approcher à pied le bord d'une zone simulée n'est pas possible : vérifier au moins l'alerte « GPS perdu » en coupant la localisation). En vol, comparer la hauteur affichée à l'altimètre ; garder l'écran allumé (batterie externe conseillée).
 
 ## 4. Limites connues
 

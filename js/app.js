@@ -2,7 +2,7 @@
 import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT, AIR } from './config.js';
 import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
-import { interpolateProfile } from './wind.js';
+import { interpolateProfile, condensationHeight } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
 import { aeroWindow, isAeroDay } from './sun.js';
 import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec } from './util.js';
@@ -18,10 +18,14 @@ import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
 import { loadAirData } from './airdata.js';
 import { normalizeMachine, MACHINE_FIELDS, DEFAULT_MACHINE } from './nav.js';
+import {
+  WG_MODELS, WG_TOPS, renderWindgram, renderSounding, soundingRange, fetchExtras, parseExtras, profileAt, rowsFor, wgScale, freezingLevel,
+} from './windgram.js';
 
 const DEFAULTS = {
   speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour',
   mapBase: 'plan', mapLayers: { wind: true, radar: false, sat: false, stations: true, zones: true, airports: true }, mapH: 0,
+  wgModel: 'arome', wgTop: 4000, wgSeen: false,
 };
 const CHECKS = [
   'Manche à air observée : vent régulier et dans mes limites',
@@ -53,6 +57,9 @@ const S = {
   air: { zones: null, airports: null, at: 0, error: null, loading: false },
   airAn: null,
   view: 'forecast',
+  // Windgram : heure choisie (garde la même heure d'un jour à l'autre) et données complémentaires par modèle
+  wg: { hour: null, raw: {}, parsed: {}, err: {}, loading: {} },
+  scroll: {},
   fetchedAt: 0,
   day: 0,
   loading: false,
@@ -307,7 +314,8 @@ function renderAll() {
   renderStatus();
   const has = !!(S.data && S.data.times.length);
   $('#onboarding').hidden = !!S.loc;
-  $('#forecast').hidden = !S.loc || !has;
+  $('#forecast').hidden = !S.loc || !has || S.view !== 'forecast';
+  $('#wgView').hidden = !S.loc || !has || S.view !== 'windgram';
   if (!has) { if (mapApi) mapApi.onData(); return; }
   if (S.day >= S.data.dates.length) S.day = 0;
   if (!S.data.models[S.settings.model]) {
@@ -326,6 +334,7 @@ function renderAll() {
   $('#runs').innerHTML = buildRuns(S.data, S.meta, S.fetchedAt, Date.now());
   $('#scale').innerHTML = buildScale(S.settings.speed);
   $('#scaleUnit').textContent = speedLabel(S.settings.speed);
+  if (S.view === 'windgram') renderWg();
   if (mapApi) mapApi.onData();
 }
 
@@ -490,6 +499,10 @@ function onGridTap(e) {
   if (!msg) return;
   document.querySelectorAll('td.sel').forEach((x) => x.classList.remove('sel'));
   td.classList.add('sel');
+  showInfo(msg);
+}
+
+function showInfo(msg) {
   const box = $('#cellInfo');
   box.innerHTML = `${msg}<button type="button" class="infoclose" aria-label="Fermer">×</button>`;
   box.hidden = false;
@@ -545,6 +558,8 @@ async function refresh({ manual = false } = {}) {
         const rk = `rel.${store.locKey(loc)}`;
         store.save(rk, recordComparisons(store.load(rk, []), S.obs.compared));
       }
+      S.wg.err = {};
+      if (S.settings.wgSeen) ensureWg(wgModelKey()); // prêt hors ligne pour qui s'en sert
       if (manual) toast('Prévisions à jour');
     }
   } catch (e) {
@@ -558,6 +573,7 @@ async function refresh({ manual = false } = {}) {
 
 function loadCachedThenRefresh() {
   S.data = null; S.raw = null; S.rawEns = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null; S.rawObs = null; S.stationFc = null; S.obs = null;
+  loadWgCache();
   const c = S.loc ? store.loadForecast(S.loc) : null;
   if (c && c.raw) {
     S.raw = c.raw;
@@ -585,6 +601,240 @@ function setLocation(loc) {
   loadCachedThenRefresh();
   if (mapApi) mapApi.onLocation();
   window.scrollTo(0, 0);
+}
+
+// --------------------------------------------------------------- windgram
+// Même présentation que les outils de vol libre, pour comparer : un modèle à la fois, de 0 à 4 000 m.
+// Les vents et températures viennent de la prévision ; l'humidité, les nuages en altitude et le vent
+// au-dessus de 3 000 m arrivent par un téléchargement à part, gardé pour le hors ligne.
+const wgKey = (loc) => `wg.${store.locKey(loc)}`;
+const WG_RETRY_MS = 120e3; // après un échec, pas de nouvel essai automatique avant 2 min
+
+function loadWgCache() {
+  S.wg.raw = {}; S.wg.parsed = {}; S.wg.err = {}; S.wg.loading = {};
+  if (!S.loc) return;
+  const c = store.load(wgKey(S.loc), null);
+  if (c && typeof c === 'object') for (const k of WG_MODELS) if (c[k] && c[k].json && c[k].json.hourly) S.wg.raw[k] = c[k];
+}
+
+function saveWgCache() {
+  if (!S.loc) return;
+  const key = wgKey(S.loc);
+  store.removeOthers('wg.', key); // un seul lieu gardé : la place est comptée sur le téléphone
+  if (store.save(key, S.wg.raw)) return;
+  const mk = wgModelKey();
+  store.save(key, mk && S.wg.raw[mk] ? { [mk]: S.wg.raw[mk] } : {});
+}
+
+function wgModelKey() {
+  const d = S.data;
+  if (!d) return null;
+  if (WG_MODELS.includes(S.settings.wgModel) && d.models[S.settings.wgModel]) return S.settings.wgModel;
+  return WG_MODELS.find((k) => d.models[k]) || null;
+}
+
+const wgTop = () => (WG_TOPS.includes(Number(S.settings.wgTop)) ? Number(S.settings.wgTop) : 4000);
+
+// Données complémentaires utilisables : téléchargées avec (ou après) la prévision affichée
+function wgFresh(mk) {
+  const r = S.wg.raw[mk];
+  return !!(r && r.json && r.at >= S.fetchedAt - 15 * 60e3);
+}
+
+function wgExt(mk) {
+  const md = S.data && S.data.models[mk];
+  const r = S.wg.raw[mk];
+  if (!md || !r || !wgFresh(mk)) return null;
+  const c = S.wg.parsed[mk];
+  if (c && c.md === md && c.json === r.json) return c.ext;
+  const ext = parseExtras(md, r.json);
+  S.wg.parsed[mk] = { md, json: r.json, ext };
+  return ext;
+}
+
+async function ensureWg(mk) {
+  if (!mk || !S.loc || !S.data || wgFresh(mk) || S.wg.loading[mk] || !navigator.onLine) return;
+  const e = S.wg.err[mk];
+  if (e && Date.now() - e.at < WG_RETRY_MS) return;
+  const loc = S.loc;
+  S.wg.loading[mk] = true;
+  if (S.view === 'windgram') renderWgStatus(mk);
+  const r = await fetchExtras(loc, mk).catch((x) => ({ ok: false, error: String((x && x.message) || x) }));
+  S.wg.loading[mk] = false;
+  if (loc !== S.loc) return; // lieu changé entre-temps
+  if (r.ok) {
+    S.wg.raw[mk] = { at: Date.now(), mode: r.mode, json: r.json };
+    delete S.wg.err[mk];
+    saveWgCache();
+  } else {
+    S.wg.err[mk] = { msg: r.error, at: Date.now() };
+  }
+  if (S.view === 'windgram') renderWg();
+}
+
+function renderWgStatus(mk) {
+  const el = $('#wgStatus');
+  let txt = '';
+  if (!mk) txt = '';
+  else if (wgFresh(mk)) {
+    const mode = S.wg.raw[mk].mode;
+    if (mode === 'lite') txt = 'Humidité et nuages en altitude téléchargés ; le vent au-dessus de 3 000 m n’est pas disponible pour ce modèle.';
+    else if (mode === 'min') txt = 'Humidité en altitude téléchargée ; les nuages en altitude et le vent au-dessus de 3 000 m ne sont pas disponibles pour ce modèle.';
+  }
+  else if (S.wg.loading[mk]) txt = 'Téléchargement de l’humidité, des nuages et du vent jusqu’à 4 000 m…';
+  else if (S.wg.err[mk]) txt = `Humidité et nuages en altitude indisponibles (${S.wg.err[mk].msg}) : le reste vient de la prévision.`;
+  else if (!navigator.onLine) txt = 'Hors ligne : humidité et nuages en altitude indisponibles ; le reste vient de la prévision gardée.';
+  el.textContent = txt;
+}
+
+function wgColumns() {
+  const d = S.data;
+  return buildColumns(d, d.dates[S.day], S.settings, localNowIso(d));
+}
+
+// Heure du sondage : celle choisie, sinon l'heure actuelle ; la plus proche parmi les colonnes du jour
+function wgSelTime(cols) {
+  if (!cols.list.length) return null;
+  let h = S.wg.hour;
+  if (!Number.isFinite(h)) h = Number(localNowIso(S.data).slice(11, 13));
+  const hr = (c) => Number(c.t.slice(11, 13));
+  let best = cols.list[0];
+  for (const c of cols.list) if (Math.abs(hr(c) - h) < Math.abs(hr(best) - h)) best = c;
+  return best.t;
+}
+
+function soundingSummary(md, k, sd) {
+  const hu = S.settings.height;
+  const parts = [];
+  const th = sd.th;
+  if (th && th.cls) {
+    const top = th.capped ? `au-delà de ${fmtHeight(th.top, hu)}` : `jusqu'à ${fmtHeight(th.top, hu)} sol`;
+    parts.push(`Thermiques ${TH_NAMES[th.cls]} ≈ ${fmtDec(th.w, 1)} m/s, ${top}${th.cu != null ? ', arrêtés par les cumulus' : ''}.`);
+  } else if (th) parts.push('Pas de thermiques notables.');
+  else parts.push('Thermiques : pas d’estimation à cette heure.');
+  const cb = condensationHeight(md.t2[k], md.td2[k]);
+  if (isNum(cb)) parts.push(`Base des nuages estimée ≈ ${cb > 3000 ? 'plus de 3000 m' : fmtHeight(cb, hu)} sol.`);
+  const fz = freezingLevel(sd.profile.temp);
+  if (fz != null) parts.push(`0 °C vers ${fmtHeight(sd.profile.elev + fz, hu)} d'altitude.`);
+  return esc(parts.join(' '));
+}
+
+function renderWg() {
+  const d = S.data;
+  if (!d || !d.times.length || S.view !== 'windgram') return;
+  if (S.day >= d.dates.length) S.day = 0;
+  const today = localNowIso(d).slice(0, 10);
+  $('#wgDays').innerHTML = d.dates.map((x, i) => `<button type="button" role="tab" aria-selected="${i === S.day}" data-day="${i}">${esc(dayLabel(x.date, today))}</button>`).join('');
+  const mk = wgModelKey();
+  $('#wgModels').innerHTML = WG_MODELS.map((k) => {
+    const ok = !!d.models[k];
+    return `<button type="button" role="tab" aria-selected="${k === mk}" data-model="${k}"${ok ? '' : ' disabled'}>${esc(labelOf(k))}</button>`;
+  }).join('');
+  const top = wgTop();
+  document.querySelectorAll('input[name="wgtop"]').forEach((r) => { r.checked = Number(r.value) === top; });
+  const ft = S.settings.height === 'ft';
+  $('#wgTop2').textContent = ft ? 'Jusqu’à 6 500 ft' : 'Jusqu’à 2 000 m';
+  $('#wgTop4').textContent = ft ? 'Jusqu’à 13 000 ft' : 'Jusqu’à 4 000 m';
+  $('#wgScale').innerHTML = wgScale(S.settings.speed);
+  $('#wgScaleUnit').textContent = speedLabel(S.settings.speed);
+  const cols = wgColumns();
+  $('#wgSun').innerHTML = sunLine(cols);
+  const box = $('#wgChart');
+  const sdBox = $('#sdChart');
+  if (!mk) {
+    box.innerHTML = '';
+    sdBox.innerHTML = '';
+    $('#wgNote').textContent = 'Aucun modèle ne donne le vent en altitude pour l’instant.';
+    $('#sdWhen').textContent = '';
+    $('#sdSum').textContent = '';
+    renderWgStatus(null);
+    return;
+  }
+  const md = d.models[mk];
+  const m = modelByKey(mk);
+  const ext = wgExt(mk);
+  const sel = wgSelTime(cols);
+  const width = (el) => Math.min(900, (el.clientWidth || 372) - 12);
+  const wg = renderWindgram({ md, ext, cols, st: S.settings, top, sel, width: width(box), label: m.label });
+  box.innerHTML = wg.hasData ? wg.svg : `<p class="modelnote">${esc(m.label)} ne prévoit pas ce jour-là : choisis un autre modèle.</p>`;
+  $('#wgNote').textContent = `${m.label} · ${m.org} · maille ${m.res} · sol du modèle à ${Math.round(md.elevation)} m${mk === 'ecmwf' ? ' · en altitude : grille de 25 km' : ''}`;
+  // Curseur des heures (comme le curseur temporel des sites de vol libre)
+  const idx = cols.list.findIndex((c) => c.t === sel);
+  const range = $('#wgHour');
+  range.max = String(Math.max(0, cols.list.length - 1));
+  range.value = String(Math.max(0, idx));
+  $('#wgHourLabel').textContent = sel ? `${Number(sel.slice(11, 13))} h` : '—';
+  $('#wgPrev').disabled = idx <= 0;
+  $('#wgNext').disabled = idx < 0 || idx >= cols.list.length - 1;
+  // Sondage de l'heure choisie (axe des températures fixe pour la journée)
+  const k = sel ? md.idx.get(sel) : undefined;
+  const ks = cols.list.map((c) => md.idx.get(c.t)).filter((x) => x != null);
+  const sd = renderSounding({ md, ext, k, st: S.settings, top, width: width(sdBox), xr: soundingRange(md, ext, ks, top) });
+  sdBox.innerHTML = sd.ok ? sd.svg : '';
+  $('#sdWhen').textContent = sel ? `${m.label} · ${dayLabel(sel.slice(0, 10), today)} à ${Number(sel.slice(11, 13))} h` : '';
+  $('#sdSum').innerHTML = sd.ok ? soundingSummary(md, k, sd) : 'Pas de donnée à cette heure pour ce modèle.';
+  renderWgStatus(mk);
+  ensureWg(mk);
+}
+
+function stepWg(delta) {
+  const cols = wgColumns();
+  const i = cols.list.findIndex((c) => c.t === wgSelTime(cols));
+  const c = cols.list[i + delta];
+  if (!c) return;
+  S.wg.hour = Number(c.t.slice(11, 13));
+  hideInfo();
+  renderWg();
+}
+
+// Détail d'un point du windgram : heure touchée, altitude la plus proche
+function describeWg(t, alt) {
+  const d = S.data;
+  const mk = wgModelKey();
+  const md = mk ? d.models[mk] : null;
+  const k = md ? md.idx.get(t) : undefined;
+  if (k == null) return null;
+  const pr = profileAt(md, wgExt(mk), k);
+  const { step, rows } = rowsFor(pr.elev, wgTop());
+  const drawn = (r) => (r.ground ? pr.elev + step / 2 : r.alt);
+  let row = rows[0];
+  for (const r of rows) if (Math.abs(drawn(r) - alt) < Math.abs(drawn(row) - alt)) row = r;
+  const u = S.settings.speed;
+  const hu = S.settings.height;
+  const today = localNowIso(d).slice(0, 10);
+  const where = row.ground ? 'au sol (10 m)' : `${fmtHeight(row.alt, hu)} d'altitude (${fmtHeight(row.h, hu)} sol)`;
+  const lines = [`<b>${esc(labelOf(mk))}</b> · ${esc(dayLabel(t.slice(0, 10), today))} à ${Number(t.slice(11, 13))} h · ${esc(where)}`];
+  const r = interpolateProfile(pr.wind, row.h);
+  if (!r) lines.push('Pas de donnée à cette hauteur pour ce modèle.');
+  else lines.push(r.speed < 1 ? 'Vent calme' : `Vent du ${cardinal(r.dir)} (${Math.round(r.dir)}°), ${fmtSpeed(r.speed, u)} ${speedLabel(u)}`);
+  const th = thermalAt(md, k);
+  if (th && th.cls) lines.push(`Thermiques ${TH_NAMES[th.cls]} ≈ ${fmtDec(th.w, 1)} m/s, ${th.capped ? `au-delà de ${fmtHeight(th.top, hu)}` : `jusqu'à ${fmtHeight(th.top, hu)} sol`}${th.cu != null ? ` (cumulus vers ${fmtHeight(th.cu, hu)})` : ''}`);
+  else if (th) lines.push('Pas de thermiques notables');
+  const pc = (v) => (isNum(v) ? `${Math.round(v)}\u00a0%` : '—');
+  lines.push(`Nuages bas ${pc(md.clow[k])} · moyens ${pc(md.cmid[k])} · hauts ${pc(md.chigh[k])} · pluie ${isNum(md.precip[k]) ? `${fmtDec(md.precip[k], 1)} mm` : '—'}`);
+  let cl = null;
+  for (const c of pr.cloud) if (!cl || Math.abs(c.h - row.h) < Math.abs(cl.h - row.h)) cl = c;
+  if (cl && Math.abs(cl.h - row.h) < 300) lines.push(`Nuages à cette altitude : ${Math.round(cl.cc)}\u00a0%`);
+  if (r && !r.exact) lines.push(`<small>Vent interpolé entre ${Math.round(r.below.h)} m et ${Math.round(r.above.h)} m sol, les deux niveaux calculés les plus proches.</small>`);
+  return lines.join('<br>');
+}
+
+function onWgTap(e) {
+  const hit = e.target.closest('rect.wghit');
+  if (!hit) return;
+  const svg = hit.ownerSVGElement;
+  const t = hit.getAttribute('data-t');
+  const box = svg.getBoundingClientRect();
+  const vb = svg.viewBox.baseVal;
+  const yy = (e.clientY - box.top) * (vb && box.height ? vb.height / box.height : 1);
+  const top = Number(svg.dataset.top);
+  const ct = Number(svg.dataset.ct);
+  const ch = Number(svg.dataset.ch);
+  const alt = ((ct + ch - yy) / ch) * top;
+  S.wg.hour = Number(t.slice(11, 13));
+  renderWg();
+  const msg = describeWg(t, alt);
+  if (msg) showInfo(msg);
 }
 
 // ------------------------------------------------------------------ vues
@@ -616,15 +866,31 @@ function measureBars() {
   st.setProperty('--navh', `${Math.round($('#bottomNav').getBoundingClientRect().height)}px`);
 }
 
+const PAGES = ['forecast', 'windgram']; // vues qui défilent comme une page
+
 async function setView(v) {
-  const view = ['map', 'nav', 'vol'].includes(v) ? v : 'forecast';
+  const view = ['map', 'nav', 'vol', 'windgram'].includes(v) ? v : 'forecast';
+  const prev = S.view;
+  const swap = PAGES.includes(prev) && PAGES.includes(view) && prev !== view;
+  if (swap) S.scroll[prev] = window.scrollY;
   S.view = view;
   document.body.dataset.view = view;
   document.querySelectorAll('#bottomNav button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'));
-  $('#mapView').hidden = view === 'forecast';
+  $('#mapView').hidden = PAGES.includes(view);
+  const has = !!(S.data && S.data.times.length);
+  $('#forecast').hidden = view !== 'forecast' || !S.loc || !has;
+  $('#wgView').hidden = view !== 'windgram' || !S.loc || !has;
   hideInfo();
   measureBars();
-  if (view === 'forecast') { if (mapApi) mapApi.hide(); return; }
+  if (PAGES.includes(view)) {
+    if (mapApi) mapApi.hide();
+    if (view === 'windgram') {
+      if (!S.settings.wgSeen) { S.settings.wgSeen = true; store.save('settings', S.settings); }
+      renderWg();
+    }
+    if (swap) window.scrollTo(0, S.scroll[view] || 0);
+    return;
+  }
   try {
     if (!mapApi) {
       mapPromise = mapPromise || import('./map.js').then((m) => m.createMap(mapCtx));
@@ -1005,7 +1271,44 @@ function bind() {
     const b = e.target.closest('button[data-view]');
     if (b) setView(b.dataset.view);
   });
+  $('#wgDays').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-day]');
+    if (!b) return;
+    selectDay(Number(b.dataset.day));
+    renderWg();
+  });
+  $('#wgModels').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-model]');
+    if (!b || b.disabled) return;
+    S.settings.wgModel = b.dataset.model;
+    store.save('settings', S.settings);
+    hideInfo();
+    renderWg();
+  });
+  document.querySelectorAll('input[name="wgtop"]').forEach((r) => r.addEventListener('change', () => {
+    S.settings.wgTop = Number(r.value);
+    store.save('settings', S.settings);
+    hideInfo();
+    renderWg();
+  }));
+  let wgRaf = 0; // un seul dessin par image pendant que le doigt glisse sur le curseur
+  $('#wgHour').addEventListener('input', () => {
+    const c = wgColumns().list[Number($('#wgHour').value)];
+    if (!c) return;
+    S.wg.hour = Number(c.t.slice(11, 13));
+    hideInfo();
+    if (!wgRaf) wgRaf = requestAnimationFrame(() => { wgRaf = 0; renderWg(); });
+  });
+  $('#wgPrev').addEventListener('click', () => stepWg(-1));
+  $('#wgNext').addEventListener('click', () => stepWg(1));
+  $('#wgChart').addEventListener('click', onWgTap);
   window.addEventListener('resize', measureBars);
+  let wgResize = null;
+  window.addEventListener('resize', () => {
+    if (S.view !== 'windgram') return;
+    clearTimeout(wgResize);
+    wgResize = setTimeout(renderWg, 150);
+  });
   window.addEventListener('beforeunload', (e) => {
     if (mapApi && mapApi.flying) { e.preventDefault(); e.returnValue = ''; }
   });

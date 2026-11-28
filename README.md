@@ -14,6 +14,7 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 
 - **Prévision** : verdict heure par heure (au pire des cinq modèles et des scénarios d'ensemble), créneaux dans tes limites, tableaux du vent au sol et en altitude, ciel, fraîcheur des données, check-list avant décollage.
 - **Thermiques** (estimés) : force et plafond heure par heure sous le verdict, plafond en pointillé dans le tableau Vent / Alti ; en paramoteur ce sont des turbulences, prises en compte dans le verdict selon ton niveau.
+- **Windgram** : présentation des sites de vol libre, pour comparer : de 0 à 4 000 m d'altitude, heure par heure, nuages, vent en flèches de couleur, thermiques estimés en jaune, sol, pluie ; et le sondage de l'heure choisie (température, point de rosée, couches instables, plafond, vent). Un modèle à la fois, au choix.
 - **Mesures réelles** : balises OpenWindMap / Pioupiou et METAR des aérodromes, comparées à la prévision ; si le vent mesuré près du terrain dépasse la prévision, la prévision du jour est majorée (jamais diminuée).
 - **Satellite** : image Meteosat centrée sur le terrain.
 - **Carte** : vent AROME 2,5 km du sol à 1 000 m sur une grille de 9 × 9 points (± 16 km), contour orange ou rouge quand tes limites sont approchées ou dépassées, radar de pluie des 2 dernières heures, satellite, balises, zones aériennes, aérodromes, terrain et axe de décollage. Toucher un point donne les zones aériennes à cet endroit, son profil de vent et la prévision complète.
@@ -39,5 +40,5 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 
 Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

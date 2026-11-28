@@ -24,6 +24,9 @@
   --c1: #e8ecf0; --c2: #d3dae2; --c3: #b8c2cd; --c4: #9aa6b3;
   --warn: #8a5300; --warnbg: #fff1d6; --bad: #b42318; --badbg: #fde5e2; --ok: #146c3c; --okbg: #dff4e7; --info: #164a8a; --infobg: #e3edfb;
   --rain: #d3e5ff; --inv: #efe5ff; --therm: #b54708;
+  --wg0: #63b84a; --wg1: #1d9443; --wg2: #c99a00; --wg3: #e57f00; --wg4: #dd3328; --wg5: #a3172d; --wg6: #7a3cc2;
+  --wg-th1: #fff4c9; --wg-th2: #ffe582; --wg-th3: #ffd02e; --wg-uns: #fff1bd; --wg-uns2: #ffe48a;
+  --wg-cloud: #6f7b88; --wg-ground: #d3d9df; --wg-soil: #8d97a3; --wg-band: #eef1f5; --wg-dew: #1f6fd1; --wg-abs: #d9332b; --wg-cond: #1d9443;
   --go: #178a4c; --care: #f2a20c; --care-ink: #2a1a00; --nogo: #cc2f26; --unk: #748291;
   --air-no: #c4161c; --air-care: #a65400; --air-free: #19703f;
   --night: .4;
@@ -49,6 +52,9 @@
   --c1: #1c232b; --c2: #27303a; --c3: #343f4b; --c4: #46525f;
   --warn: #f4c06a; --warnbg: #30250f; --bad: #ff9a8f; --badbg: #3b1916; --ok: #86dfa9; --okbg: #12301f; --info: #9cc6ff; --infobg: #142a44;
   --rain: #17304d; --inv: #2c2241; --therm: #ffb454;
+  --wg0: #8fdc77; --wg1: #45c96d; --wg2: #ffd84d; --wg3: #ffa64d; --wg4: #ff6b5e; --wg5: #e8558a; --wg6: #b58cf5;
+  --wg-th1: #2e2a17; --wg-th2: #514416; --wg-th3: #7f6311; --wg-uns: #2b2817; --wg-uns2: #3d3517;
+  --wg-cloud: #c9d2dc; --wg-ground: #262e37; --wg-soil: #5c6876; --wg-band: #1b2229; --wg-dew: #6fb0ff; --wg-abs: #ff6b5e; --wg-cond: #5fd27e;
   --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
   --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6;
   --night: .45;
@@ -74,6 +80,9 @@
     --c1: #1c232b; --c2: #27303a; --c3: #343f4b; --c4: #46525f;
     --warn: #f4c06a; --warnbg: #30250f; --bad: #ff9a8f; --badbg: #3b1916; --ok: #86dfa9; --okbg: #12301f; --info: #9cc6ff; --infobg: #142a44;
     --rain: #17304d; --inv: #2c2241; --therm: #ffb454;
+    --wg0: #8fdc77; --wg1: #45c96d; --wg2: #ffd84d; --wg3: #ffa64d; --wg4: #ff6b5e; --wg5: #e8558a; --wg6: #b58cf5;
+    --wg-th1: #2e2a17; --wg-th2: #514416; --wg-th3: #7f6311; --wg-uns: #2b2817; --wg-uns2: #3d3517;
+    --wg-cloud: #c9d2dc; --wg-ground: #262e37; --wg-soil: #5c6876; --wg-band: #1b2229; --wg-dew: #6fb0ff; --wg-abs: #ff6b5e; --wg-cond: #5fd27e;
     --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
     --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6;
     --night: .45;
@@ -691,6 +700,74 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 .bottomnav button.flying .ic { background: transparent; color: inherit; }
 
 /* ---------- thème « plein soleil » (lot 8) : contraste maximal, lisible en extérieur ---------- */
+/* ---------- windgram et sondage : même lecture que les outils de vol libre ---------- */
+.wgopts { padding: 6px 14px 0; }
+.wgopts .segs span { min-height: 36px; font-size: 14px; }
+.wgchart { padding: 4px 6px 0; overflow: hidden; }
+.wgchart:empty { display: none; }
+.wgchart svg { display: block; max-width: 100%; height: auto; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.wgsvg text { font-size: 10px; fill: var(--muted); }
+.wgsvg .wglab { font-size: 9.5px; }
+.wgsvg .wghr { font-size: 10.5px; }
+.wgsvg .wghr.now { fill: var(--accent); font-weight: 600; }
+.wgsvg .wghr.on { fill: var(--ink); font-weight: 800; font-size: 11.5px; }
+.wgsvg .wgrain { font-size: 9px; font-weight: 600; fill: var(--info); }
+.wgband { fill: var(--wg-band); }
+.wgcl { fill: var(--wg-cloud); }
+.wgth.th1 { fill: var(--wg-th1); }
+.wgth.th2 { fill: var(--wg-th2); }
+.wgth.th3 { fill: var(--wg-th3); }
+.wgground { fill: var(--wg-ground); }
+.wgsoil { stroke: var(--wg-soil); stroke-width: 1.5; }
+.wggrid { stroke: var(--line); stroke-width: 1; }
+.wgframe { fill: none; stroke: var(--sep); stroke-width: 1; }
+.wghl { stroke: var(--line); stroke-width: 1.6; }
+.wgceil { stroke: var(--therm); stroke-width: 1.6; stroke-dasharray: 3 2; }
+.wgcu circle { fill: var(--wg-cloud); fill-opacity: .6; }
+.wgah { fill: none; stroke: var(--panel); stroke-opacity: .9; stroke-linecap: round; stroke-linejoin: round; }
+.wga { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wga.g0, .wgsw.g0 { stroke: var(--wg0); }
+.wga.g1, .wgsw.g1 { stroke: var(--wg1); }
+.wga.g2, .wgsw.g2 { stroke: var(--wg2); }
+.wga.g3, .wgsw.g3 { stroke: var(--wg3); }
+.wga.g4, .wgsw.g4 { stroke: var(--wg4); }
+.wga.g5, .wgsw.g5 { stroke: var(--wg5); }
+.wga.g6, .wgsw.g6 { stroke: var(--wg6); }
+.wgcalm { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.wgnight { fill: var(--panel); opacity: var(--night); pointer-events: none; }
+.wgsel { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.5; pointer-events: none; }
+.wghit { fill: transparent; cursor: pointer; }
+.sdu.cond { fill: var(--wg-uns); }
+.sdu.abs { fill: var(--wg-uns2); }
+.sdiso { stroke: var(--line); stroke-width: 1; }
+.sdiso.zero { stroke: var(--sep); stroke-width: 1.4; }
+.sdt { stroke-width: 2.6; stroke-linecap: round; }
+.sdt.stable { stroke: var(--ink); }
+.sdt.cond { stroke: var(--wg-cond); }
+.sdt.abs { stroke: var(--wg-abs); }
+.sdd { fill: none; stroke: var(--wg-dew); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sddot { fill: var(--wg-dew); }
+.sdceil { stroke: var(--therm); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.wgsvg .sdceilt { font-size: 10px; font-weight: 600; fill: var(--therm); }
+.wgsvg .sdws { font-size: 10px; fill: var(--ink); }
+.wgsvg .sdlab { font-size: 9.5px; }
+.wghour { padding: 8px 10px 0; }
+.wgstatus { margin: 6px 14px 12px; }
+.wgstatus:empty { display: none; }
+.sdsum { margin: 2px 14px 14px; font-size: 14px; line-height: 1.45; }
+.sdsum:empty { display: none; }
+.chip.wgk { display: inline-flex; align-items: center; gap: 5px; margin: 0 4px 4px 0; background: var(--fill); color: var(--ink); }
+.wgsw { width: 12px; height: 12px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.chip.wgthk { color: var(--ink); }
+.chip.wgthk.th1 { background: var(--wg-th1); }
+.chip.wgthk.th2 { background: var(--wg-th2); }
+.chip.wgthk.th3 { background: var(--wg-th3); }
+.sdk { font-weight: 700; }
+.sdk.abs { color: var(--wg-abs); }
+.sdk.cond { color: var(--wg-cond); }
+/* cinq onglets en bas : la pastille se resserre sur les petits écrans */
+@media (max-width: 380px) { .bottomnav button .ic { padding: 3px 12px; } .bottomnav button { font-size: 11px; } }
+
 :root[data-theme=sun] {
   --bg: #fff; --panel: #fff; --sheet: #fff; --fill: #f0f1f3; --ink: #000; --muted: #1b2430; --line: #000; --sep: #000;
   --hdr: #002a6b; --hdr-line: #002a6b; --brand: #002a6b; --brand2: #002a6b; --wing: #002a6b;
@@ -699,6 +776,9 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
   --w0: #f2f6fa; --w1: #b9dcfb; --w2: #a9e8b9; --w3: #d6f07c; --w4: #ffe36b; --w5: #ffb25c; --w6: #ff8a73; --w7: #f2547a; --w8: #b25ad4; --wink: #000;
   --warn: #5c3200; --warnbg: #ffd98a; --bad: #7d0a05; --badbg: #ffc7bf; --ok: #064d25; --okbg: #bdf0cf; --info: #002a6b; --infobg: #cfe3ff;
   --go: #0c7a3e; --care: #f0a000; --nogo: #c41d14; --unk: #4b5563; --therm: #7a3a00;
+  --wg0: #3f9d2a; --wg1: #0f7a2e; --wg2: #a87e00; --wg3: #c85f00; --wg4: #c41d14; --wg5: #85071c; --wg6: #5d1ea8;
+  --wg-th1: #ffef9e; --wg-th2: #ffd84a; --wg-th3: #f5b400; --wg-uns: #ffee99; --wg-uns2: #ffdc5c;
+  --wg-cloud: #4d5865; --wg-ground: #aab3bd; --wg-soil: #000; --wg-band: #e9edf2; --wg-dew: #0b56b8; --wg-abs: #c41d14; --wg-cond: #0f7a2e;
   --air-no: #9b0f08; --air-care: #7a4100; --air-free: #064d25;
   color-scheme: light;
 }
@@ -737,3 +817,10 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 .about .btn.wide { margin-bottom: 10px; }
 .obsrel { margin: 8px 14px 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; background: var(--fill); }
 .obsrel.warn { background: var(--warnbg); color: var(--warn); font-weight: 600; }
+
+:root[data-theme=sun] .wgsvg text { fill: #000; font-weight: 600; }
+:root[data-theme=sun] .wgsvg .wgrain { fill: #0b3d91; }
+:root[data-theme=sun] .wggrid, :root[data-theme=sun] .sdiso { stroke: #9aa3ad; }
+:root[data-theme=sun] .wgframe { stroke: #000; }
+:root[data-theme=sun] .wgsel { stroke: #000; stroke-opacity: 1; stroke-width: 2; }
+:root[data-theme=sun] .sdt { stroke-width: 3; }

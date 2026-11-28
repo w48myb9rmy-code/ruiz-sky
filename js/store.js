@@ -30,6 +30,13 @@ export function clearAll() {
   } catch (e) { /* rien */ }
 }
 
+// Supprime les clés qui commencent par prefix, sauf keep
+export function removeOthers(prefix, keep) {
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith(NS + prefix) && k !== NS + keep).forEach((k) => localStorage.removeItem(k));
+  } catch (e) { /* rien */ }
+}
+
 export const locKey = (loc) => `${(+loc.lat).toFixed(3)},${(+loc.lon).toFixed(3)}`;
 
 // Garde la dernière prévision brute d'un lieu (pour l'affichage hors ligne)
