@@ -1,5 +1,5 @@
 // RUIZ SKY — contrôleur de l'application (lots 1 et 2)
-import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN } from './config.js';
+import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT } from './config.js';
 import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
 import { interpolateProfile } from './wind.js';
@@ -11,8 +11,10 @@ import {
   sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME,
 } from './ui.js';
 import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
+import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation } from './obs.js';
+import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
 
-const DEFAULTS = { speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome' };
+const DEFAULTS = { speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour' };
 const CHECKS = [
   'Manche à air observée : vent régulier et dans mes limites',
   'Ciel regardé : pas de nuages bas ni d’averse qui approche',
@@ -33,6 +35,10 @@ const S = {
   data: null,
   ens: null,
   verdicts: null,
+  rawObs: null,
+  stationFc: null,
+  obs: null,
+  satTime: {},
   fetchedAt: 0,
   day: 0,
   loading: false,
@@ -114,17 +120,92 @@ function renderStatus() {
   banner(null);
 }
 
+// Mesures : stations proches, comparaison avec la prévision, majoration et mesure en direct
+function slimObsForCache(rawObs, loc) {
+  if (!rawObs) return null;
+  // On ne garde hors ligne que les stations à moins de 60 km
+  const keep = (lat, lon) => Math.abs(lat - loc.lat) < 0.8 && Math.abs(lon - loc.lon) < 1.1;
+  return {
+    errors: rawObs.errors,
+    pioupiou: rawObs.pioupiou ? { attribution: rawObs.pioupiou.attribution, data: rawObs.pioupiou.data.filter((x) => keep(x.lat, x.lon)) } : null,
+    metar: rawObs.metar ? { generated: rawObs.metar.generated, stations: (rawObs.metar.stations || []).filter((x) => keep(x.lat, x.lon)) } : null,
+  };
+}
+
+function computeObs() {
+  S.obs = null;
+  if (!S.rawObs || !S.loc) return;
+  const near = nearbyStations(normalizeStations(S.rawObs), S.loc).slice(0, 8);
+  const compared = compareStations(near, S.stationFc && S.stationFc.fc, S.stationFc && S.stationFc.ids);
+  S.obs = { compared, recal: recalage(compared), live: liveObservation(compared), errors: S.rawObs.errors || [], metarAt: S.rawObs.metar && S.rawObs.metar.generated };
+}
+
 function computeVerdicts() {
   const d = S.data;
   const map = new Map();
   const stale = isStale();
   const terr = terrain();
+  computeObs();
+  const nowIso = localNowIso(d);
+  const nowHour = nowIso.slice(0, 13);
+  const nextHour = zonedIso(Date.now() + 3600e3, tz(), d.utcOffset).slice(0, 13);
+  const today = nowIso.slice(0, 10);
   for (const t of d.times) {
     const sun = d.sun[t.slice(0, 10)];
     const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
-    map.set(t, evaluateHour(d, t, S.profile, terr, { win, stale, ens: S.ens }));
+    const h = t.slice(0, 13);
+    const opts = { win, stale, ens: S.ens };
+    if (S.obs && S.obs.recal && t.slice(0, 10) === today && h >= nowHour) opts.adjust = S.obs.recal;
+    if (S.obs && S.obs.live && (h === nowHour || h === nextHour)) opts.live = S.obs.live;
+    map.set(t, evaluateHour(d, t, S.profile, terr, opts));
   }
   S.verdicts = map;
+}
+
+function renderObs() {
+  const box = $('#obsBlock');
+  if (!S.obs) { box.hidden = !S.rawObs; if (S.rawObs) { $('#obsList').innerHTML = '<li class="empty">Mesures indisponibles.</li>'; $('#obsSummary').textContent = ''; } return; }
+  box.hidden = false;
+  const u = S.settings.speed;
+  $('#obsList').innerHTML = buildObsList(S.obs.compared, u);
+  const sum = obsSummary(S.obs.recal, S.obs.live, S.obs.compared, u);
+  const p = $('#obsSummary');
+  p.className = `obssum ${sum.cls}`;
+  p.textContent = sum.text;
+  const notes = [];
+  if (S.obs.errors.length) notes.push(S.obs.errors.join(', '));
+  if (S.obs.metarAt) {
+    const age = (Date.now() - new Date(S.obs.metarAt).getTime()) / 60000;
+    if (age > 90) notes.push(`METAR récupérés il y a ${Math.round(age / 60)} h (tâche automatique en retard)`);
+  }
+  $('#obsNote').textContent = notes.join(' · ');
+  $('#obsUnit').textContent = speedLabel(u);
+}
+
+let satSeq = 0;
+async function renderSat() {
+  if (!S.loc) return;
+  const id = SAT.layers.some((l) => l.id === S.settings.sat) ? S.settings.sat : SAT.layers[0].id;
+  const layer = SAT.layers.find((l) => l.id === id);
+  $('#satTabs').innerHTML = buildSatTabs(id);
+  $('#satHint').textContent = layer.hint;
+  const seq = ++satSeq;
+  const img = $('#satImg');
+  if (!navigator.onLine) { img.removeAttribute('src'); $('#satTime').textContent = 'Image satellite indisponible hors ligne.'; return; }
+  let time = S.satTime[id];
+  if (!time || Date.now() - time.at > 10 * 60000) {
+    const t = await satLatestTime(layer);
+    time = { t, at: Date.now() };
+    S.satTime[id] = time;
+  }
+  if (seq !== satSeq) return;
+  img.src = satUrl(id, S.loc, time.t);
+  if (time.t) {
+    const ageMin = Math.round((Date.now() - new Date(time.t).getTime()) / 60000);
+    $('#satTime').textContent = `Image du ${shortDateTime(zonedIso(new Date(time.t).getTime(), tz(), 0))} (il y a ${ageMin} min), Meteosat.`;
+  } else {
+    $('#satTime').textContent = 'Dernière image Meteosat disponible (heure inconnue).';
+  }
 }
 
 function renderAll() {
@@ -140,6 +221,8 @@ function renderAll() {
     if (alt) S.settings.model = alt;
   }
   computeVerdicts();
+  renderObs();
+  renderSat();
   renderSlots();
   renderDayTabs();
   renderModelTabs();
@@ -314,7 +397,7 @@ async function refresh({ manual = false } = {}) {
   renderStatus();
   const loc = S.loc;
   try {
-    const [raw, meta, rawEns] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null), fetchEnsembles(loc).catch(() => null)]);
+    const [raw, meta, rawEns, rawObs] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null), fetchEnsembles(loc).catch(() => null), fetchObsRaw().catch(() => null)]);
     if (loc !== S.loc) return; // lieu changé entre-temps
     const okCount = Object.values(raw).filter((r) => r.ok).length;
     if (!okCount) {
@@ -329,7 +412,14 @@ async function refresh({ manual = false } = {}) {
       S.lastError = null;
       S.data = parseAll(raw);
       S.ens = parseEnsembles(rawEns);
-      if (!store.saveForecast(loc, { raw, meta, rawEns }, S.fetchedAt)) toast('Mémoire pleine : prévision non gardée hors ligne');
+      S.rawObs = rawObs;
+      S.stationFc = null;
+      if (rawObs) {
+        const near = nearbyStations(normalizeStations(rawObs), loc).slice(0, 8);
+        const fc = await fetchStationForecasts(near).catch(() => null);
+        S.stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
+      }
+      if (!store.saveForecast(loc, { raw, meta, rawEns, rawObs: slimObsForCache(rawObs, loc), stationFc: S.stationFc }, S.fetchedAt)) toast('Mémoire pleine : prévision non gardée hors ligne');
       if (manual) toast('Prévisions à jour');
     }
   } catch (e) {
@@ -342,12 +432,14 @@ async function refresh({ manual = false } = {}) {
 }
 
 function loadCachedThenRefresh() {
-  S.data = null; S.raw = null; S.rawEns = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null;
+  S.data = null; S.raw = null; S.rawEns = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null; S.rawObs = null; S.stationFc = null; S.obs = null;
   const c = S.loc ? store.loadForecast(S.loc) : null;
   if (c && c.raw) {
     S.raw = c.raw;
     S.meta = c.meta || null;
     S.rawEns = c.rawEns || null;
+    S.rawObs = c.rawObs || null;
+    S.stationFc = c.stationFc || null;
     S.fetchedAt = c.fetchedAt || 0;
     try { S.data = parseAll(S.raw); S.ens = parseEnsembles(S.rawEns); } catch (e) { S.data = null; S.ens = null; }
   }
@@ -601,6 +693,9 @@ function clearData(btn) {
   S.raw = null;
   S.rawEns = null;
   S.ens = null;
+  S.rawObs = null;
+  S.stationFc = null;
+  S.obs = null;
   applyTheme();
   closeSheets();
   renderAll();
@@ -687,6 +782,14 @@ function bind() {
     renderModelTabs();
     renderTables();
   });
+  $('#satTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-sat]');
+    if (!b) return;
+    S.settings.sat = b.dataset.sat;
+    store.save('settings', S.settings);
+    renderSat();
+  });
+  $('#satImg').addEventListener('error', () => { $('#satTime').textContent = 'Image satellite indisponible pour le moment.'; });
   ['#surfaceTable', '#profileTable'].forEach((sel) => $(sel).addEventListener('click', onGridTap));
   $('#cellInfo').addEventListener('click', (e) => { if (e.target.closest('.infoclose')) hideInfo(); });
   $('#updateBtn').addEventListener('click', () => window.location.reload());

@@ -66,6 +66,17 @@
       <p class="fine vnote">Vert = dans tes limites selon les prévisions · orange = proche d'une limite ou incertain · rouge = hors limites. Toujours à confirmer sur place et avec ton moniteur.</p>
     </section>
 
+    <section class="block" id="obsBlock" hidden>
+      <div class="bh">
+        <h2>Mesures en direct</h2>
+        <p class="hint">Balises et aérodromes à moins de 60 km, comparés à la prévision la plus forte des modèles au même endroit et à la même heure. Vent moyen et rafales en <span id="obsUnit">km/h</span>.</p>
+      </div>
+      <p id="obsSummary" class="obssum"></p>
+      <ul id="obsList" class="obslist"></ul>
+      <p id="obsNote" class="fine obsnote"></p>
+      <p class="fine obsnote">Balises : réseau OpenWindMap / Pioupiou (© contributeurs), moyenne et maximum sur 4 min. METAR : aviationweather.gov, récupérés toutes les 20 min par la tâche automatique de l'appli.</p>
+    </section>
+
     <nav id="dayTabs" class="tabs" role="tablist" aria-label="Jour"></nav>
     <p id="sunLine" class="sunline"></p>
 
@@ -95,6 +106,17 @@
       <div class="scroll"><table id="skyTable" class="grid sky"></table></div>
     </section>
 
+    <section class="block" id="satBlock">
+      <div class="bh">
+        <h2>Satellite</h2>
+        <p class="hint" id="satTime"></p>
+      </div>
+      <nav id="satTabs" class="tabs small" role="tablist" aria-label="Type d'image"></nav>
+      <p id="satHint" class="modelnote"></p>
+      <div class="satwrap"><img id="satImg" alt="Image satellite Meteosat autour du terrain" width="640" height="640"><span class="satdot" aria-hidden="true"></span></div>
+      <p class="fine obsnote">Meteosat (EUMETSAT, service EUMETView), environ 260 km de côté, centré sur le terrain (point orange). Traits : côtes et frontières.</p>
+    </section>
+
     <details class="block check" id="checkBlock">
       <summary>Check-list avant décollage <span id="checkCount" class="count"></span></summary>
       <ul id="checklist" class="checklist"></ul>
@@ -111,6 +133,7 @@
       <div class="legbody">
         <p><b>Verdict</b> : ✓ dans tes limites, ! proche d'une limite ou incertain, ✕ hors limites, ? impossible de conclure (données trop anciennes). Chaque critère est jugé sur le modèle le plus défavorable ; à 80 % d'une limite, le verdict passe en orange.</p>
         <p><b>Scénarios</b> : part des scénarios d'ensemble (ICON-EU, 40 ; ECMWF, 51) qui dépassent ta limite de vent ou de rafales. À partir de 20 % : orange ; 50 % : rouge.</p>
+        <p><b>Mesures</b> : si une station à moins de 25 km mesure plus de 15 % au-dessus de la prévision la plus forte, toutes les prévisions de la journée sont majorées d'autant (jusqu'à 60 %). Une station à moins de 15 km juge aussi l'heure en cours. Les mesures ne servent jamais à baisser la prévision.</p>
         <p><b>Flèche</b> : elle pointe là où va l'air. « Vent du NO » veut dire que l'air vient du nord-ouest : tu décolles face au nord-ouest.</p>
         <p><b>Couleurs du vent</b> (<span id="scaleUnit">km/h</span>) :</p>
         <p id="scale" class="scale"></p>
@@ -210,7 +233,7 @@
     <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
   </div></fieldset>
   <div class="about">
-    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · lots 1 et 2 : prévision au terrain, cinq modèles, verdict Go / No-Go.</p>
+    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · lots 1 à 3 : prévision au terrain, cinq modèles, verdict Go / No-Go, mesures en direct et satellite.</p>
     <p>Tout reste sur ce téléphone : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
     <button id="ssClear" class="btn danger" type="button">Effacer mes données</button>
   </div>

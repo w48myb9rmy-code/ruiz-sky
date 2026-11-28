@@ -164,6 +164,21 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
   }
   if (vals.length < 2) add(LEVEL.ORANGE, 'Un seul modèle disponible à cette heure : prévision moins sûre.');
 
+  // Correction par les mesures du jour : uniquement à la hausse, jamais à la baisse
+  if (opts.adjust && isNum(opts.adjust.factor) && opts.adjust.factor > 1) {
+    const f = opts.adjust.factor;
+    for (const x of vals) {
+      const v = x.v;
+      v.w *= f;
+      if (isNum(v.g)) v.g *= f;
+      v.spread = isNum(v.g) ? v.g - v.w : null;
+      if (isNum(v.cross)) v.cross *= f;
+      if (isNum(v.aloft)) v.aloft *= f;
+      if (isNum(v.shear)) v.shear *= f;
+    }
+    add(LEVEL.ORANGE, opts.adjust.text);
+  }
+
   const pick = (f, wantMax = true) => {
     let best = null;
     for (const x of vals) {
@@ -250,6 +265,17 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
   if (gusts.length >= 2) {
     const spr = Math.max(...gusts) - Math.min(...gusts);
     if (spr >= MODEL_SPREAD_ORANGE) add(LEVEL.ORANGE, `Les modèles ne sont pas d'accord : ${fmt(spr)} km/h d'écart sur les rafales.`);
+  }
+
+  // Mesure en direct d'une station proche (heure en cours et suivante)
+  if (opts.live && isNum(opts.live.wind)) {
+    const o = opts.live;
+    const head = `Mesuré à ${o.name} (${Math.round(o.d)} km) il y a ${Math.max(0, Math.round(o.ageMin))} min`;
+    const g = isNum(o.gust) ? Math.max(o.gust, o.wind) : null;
+    if (o.wind > L.wind) add(LEVEL.RED, `${head} : vent ${fv(o.wind, L.wind)} km/h · ta limite ${fmt(L.wind)}`);
+    else if (isNum(g) && g > L.gust) add(LEVEL.RED, `${head} : rafales ${fv(g, L.gust)} km/h · ta limite ${fmt(L.gust)}`);
+    else if (o.wind >= ORANGE_RATIO * L.wind || (isNum(g) && g >= ORANGE_RATIO * L.gust)) add(LEVEL.ORANGE, `${head} : ${fmt(o.wind)} km/h${isNum(g) ? `, rafales ${fmt(g)}` : ''} · proche de tes limites`);
+    if (isNum(g) && g - o.wind > L.spread) add(LEVEL.ORANGE, `${head} : vent irrégulier (écart ${fmt(g - o.wind)} km/h entre moyen et maximum).`);
   }
 
   // Scénarios des prévisions d'ensemble

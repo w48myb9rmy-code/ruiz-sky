@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.3.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -86,3 +86,34 @@ export const SPREAD_STEPS = [10, 15];
 export const AERO_MARGIN_MIN = 30; // jour aéronautique : lever − 30 min / coucher + 30 min
 export const STALE_HOURS = 6;      // au-delà, la prévision gardée est jugée trop ancienne
 export const REFRESH_MIN = 30;     // actualisation automatique à l'ouverture
+
+// ------------------------------------------------------------ lot 3
+export const REPO = 'w48myb9rmy-code/ruiz-sky';
+
+// Mesures réelles : balises OpenWindMap (en direct) et METAR (récupérés par la tâche automatique du dépôt)
+export const OBS = {
+  pioupiouUrl: 'https://api.pioupiou.fr/v1/live-with-meta/all',
+  metarUrl: `https://raw.githubusercontent.com/${REPO}/data-obs/metar.json`,
+  radiusKm: 60,        // stations affichées
+  recalRadiusKm: 25,   // stations utilisées pour corriger la prévision
+  liveRadiusKm: 15,    // station assez proche pour juger « maintenant »
+  maxAgeMin: 90,       // mesure trop vieille au-delà
+  liveMaxAgeMin: 45,
+  ratioTrigger: 1.15,  // mesure > 115 % de la prévision la plus forte → majoration
+  maxFactor: 1.6,
+  minWind: 8,          // en dessous, on ne calcule pas de rapport (vent trop faible)
+  minGust: 12,
+};
+
+// Images satellite Meteosat (EUMETSAT, service EUMETView)
+export const SAT = {
+  wms: 'https://view.eumetsat.int/geoserver/ows',
+  layers: [
+    { id: 'mtg_fd:rgb_geocolour', caps: 'mtg_fd/rgb_geocolour', label: 'Vue réelle', hint: 'Couleurs réelles le jour, infrarouge la nuit.' },
+    { id: 'mtg_fd:rgb_fog', caps: 'mtg_fd/rgb_fog', label: 'Brouillard', hint: 'Composé qui fait ressortir le brouillard et les nuages bas, surtout la nuit.' },
+    { id: 'mtg_fd:ir105_hrfi', caps: 'mtg_fd/ir105_hrfi', label: 'Infrarouge', hint: 'Nuages de jour comme de nuit : plus c’est blanc, plus le sommet du nuage est froid, donc haut.' },
+  ],
+  halfLat: 1.2,
+  halfLon: 1.7,
+  size: 640,
+};

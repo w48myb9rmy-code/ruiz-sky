@@ -176,3 +176,24 @@ test('valeur juste au-dessus de la limite : affichée avec une décimale', () =>
   assert.equal(r.level, LEVEL.RED);
   assert.ok(has(r, /Rafales 20,3 km\/h \(AROME HD\) · ta limite 20/), JSON.stringify(r.reasons));
 });
+
+test('mesures : la majoration du jour rend le verdict plus prudent, jamais moins', () => {
+  const base = ev(D(md({ w: 9, g: 13 }), md({ w: 9, g: 13 })));
+  assert.equal(base.level, LEVEL.GREEN);
+  const up = ev(D(md({ w: 9, g: 13 }), md({ w: 9, g: 13 })), { adjust: { factor: 1.3, text: 'Vent mesuré plus fort que prévu' } });
+  assert.equal(up.level, LEVEL.ORANGE); // rafales 13 × 1,3 = 16,9 : au-dessus de 80 % de 20
+  assert.ok(has(up, /Vent mesuré plus fort que prévu/));
+  assert.ok(has(up, /Rafales 17 km\/h/));
+  const strong = ev(D(md({ w: 9, g: 13 }), md({ w: 9, g: 13 })), { adjust: { factor: 1.6, text: 'Vent mesuré plus fort que prévu' } });
+  assert.equal(strong.level, LEVEL.RED); // rafales 20,8 > 20
+  const down = ev(D(md({ w: 9, g: 13 }), md({ w: 9, g: 13 })), { adjust: { factor: 0.5, text: 'x' } });
+  assert.equal(down.level, LEVEL.GREEN); // un facteur < 1 est ignoré
+});
+
+test('mesure en direct d\'une balise proche', () => {
+  const r = ev(D(md(), md()), { live: { name: 'MAC17', d: 1, ageMin: 6, wind: 10, gust: 23 } });
+  assert.equal(r.level, LEVEL.RED);
+  assert.ok(has(r, /Mesuré à MAC17 \(1 km\) il y a 6 min : rafales 23 km\/h · ta limite 20/));
+  const calm = ev(D(md(), md()), { live: { name: 'MAC17', d: 1, ageMin: 6, wind: 6, gust: 9 } });
+  assert.equal(calm.level, LEVEL.GREEN);
+});

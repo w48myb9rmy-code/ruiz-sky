@@ -321,3 +321,23 @@ svg.arr.calm { width: 11px; height: 11px; margin: 2px auto 2px; opacity: .7; }
   width: 100%; min-height: 50px; padding: 0 12px; font-size: 16px; border-radius: 14px;
   border: 1px solid var(--line); background: var(--bg); color: var(--ink);
 }
+
+/* ---------- mesures et satellite (lot 3) ---------- */
+.obssum { margin: 0 14px 6px; padding: 10px 12px; border-radius: 12px; font-size: 14.5px; font-weight: 600; background: var(--bg); }
+.obssum.warn { background: var(--warnbg); color: var(--warn); }
+.obssum.ok { background: var(--okbg); color: var(--ok); }
+.obslist { list-style: none; margin: 0; padding: 0 14px; }
+.obs { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.obs:first-child { border-top: 0; }
+.obsw { display: grid; place-items: center; border-radius: 12px; padding: 5px 0; color: var(--wink); font-variant-numeric: tabular-nums; }
+.obsw b { font-size: 16px; line-height: 1.05; }
+.obsw i { font-style: normal; font-size: 12px; opacity: .9; }
+.obst { display: flex; flex-direction: column; font-size: 14.5px; }
+.obst small { color: var(--muted); font-size: 12.5px; }
+.cmp { font-size: 13px; color: var(--muted); }
+.cmp.over { color: var(--bad); font-weight: 700; }
+.obsnote { margin: 6px 14px 10px; }
+.list li.empty, .obslist li.empty { padding: 12px 0; color: var(--muted); }
+.satwrap { position: relative; margin: 4px 14px 6px; border-radius: 14px; overflow: hidden; background: #0b1420; aspect-ratio: 1 / 1; max-width: 640px; }
+.satwrap img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.satdot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px #fff, 0 0 10px rgba(0, 0, 0, .6); }
