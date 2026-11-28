@@ -679,6 +679,25 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 .falerts p.l2 { background: var(--nogo); color: #fff; font-size: 16.5px; font-weight: 700; animation: falarm 1s steps(2, start) infinite; }
 @keyframes falarm { 50% { background: #8f0f0b; } }
 @media (prefers-reduced-motion: reduce) { .falerts p.l2 { animation: none; } }
+
+/* ---------- carte en plein écran ---------- */
+body.mapfull .top, body.mapfull .bottomnav { display: none !important; }
+body.mapfull .mapview { top: 0; bottom: 0; }
+body.mapfull .mapbar { top: calc(env(safe-area-inset-top) + 8px); }
+/* l'heure et la batterie de l'iPhone restent lisibles au-dessus de la carte */
+body.mapfull .mapwrap::before {
+  content: ""; position: absolute; z-index: 999; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top) + 12px);
+  background: linear-gradient(rgba(0, 0, 0, .5), rgba(0, 0, 0, 0)); pointer-events: none;
+}
+/* bande du bas réduite : jour, heure, état du terrain (et résumé de la route en navigation) */
+body.mapfull .maptime { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+body.mapfull #mapLegend, body.mapfull #mapInfo .mmodel, body.mapfull .maptime .mapinfo:not(#mapInfo),
+body.mapfull #navLegs, body.mapfull .navbtns, body.mapfull .navpanel .navsaved, body.mapfull .navpanel .fine { display: none !important; }
+body.mapfull #mapInfo { margin-top: 4px; }
+body.mapfull .updatebar { top: env(safe-area-inset-top); }
+body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
+#mapFull .ic { color: var(--ink); }
+.mapview.vol #mapFull { display: none; }
 .fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .fcell { display: flex; flex-direction: column; padding: 6px 9px 7px; border-radius: 10px; background: var(--fill); min-width: 0; }
 .fcell small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

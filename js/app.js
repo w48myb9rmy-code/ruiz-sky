@@ -880,10 +880,13 @@ const mapCtx = {
     const el = sel && $(sel);
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
   },
+  measure: () => measureBars(),
   toast,
 };
 
 function measureBars() {
+  // Carte en plein écran : en-tête et onglets masqués, on garde leurs dernières mesures
+  if (document.body.classList.contains('mapfull')) return;
   const st = document.documentElement.style;
   st.setProperty('--hdrh', `${Math.round($('header.top').getBoundingClientRect().height)}px`);
   st.setProperty('--navh', `${Math.round($('#bottomNav').getBoundingClientRect().height)}px`);

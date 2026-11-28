@@ -64,6 +64,8 @@ const M = {
   restored: false,
   gen: 0,
   budget: null,
+  full: false, // carte en plein écran
+  fsApi: false, // plein écran du navigateur demandé (Android, ordinateur)
   t: null,
   radar: { host: '', frames: [], at: 0, error: null, anim: null },
   sat: { id: null, time: null, at: 0 },
@@ -169,6 +171,7 @@ async function show(mode = 'meteo') {
   M.visible = true;
   if (!M.map) initLeaflet();
   M.mode = mode === 'nav' || mode === 'vol' ? mode : 'meteo';
+  if (M.mode === 'vol') setFull(false); // en vol, le panneau (vitesse, retour, carburant) reste toujours visible
   $('#mapView').classList.toggle('nav', M.mode === 'nav');
   $('#mapView').classList.toggle('vol', M.mode === 'vol');
   M.nav.setActive(M.mode === 'nav');
@@ -189,6 +192,7 @@ async function show(mode = 'meteo') {
 }
 
 function hide() {
+  setFull(false);
   M.visible = false;
   stopRadarAnim();
   if (M.flight) M.flight.setActive(false); // le vol continue d'enregistrer s'il est en cours
@@ -204,6 +208,44 @@ function onLocation() {
   if (!st.loc) return;
   M.pending = { lat: st.loc.lat, lon: st.loc.lon };
   if (M.visible) applyPending(); // sinon : à la prochaine ouverture de la carte
+}
+
+// ------------------------------------------------------------- plein écran
+// La carte prend tout l'écran : en-tête et onglets masqués. Restent les couches, les hauteurs, les
+// boutons de la carte et une bande réduite avec le jour, l'heure et l'état du terrain. La carte ne
+// bouge pas pendant le passage : ce qui était sous le doigt reste au même endroit de l'écran.
+function setFull(want) {
+  const on = !!want && M.mode !== 'vol';
+  if (on === M.full) return;
+  const el = $('#mapCanvas');
+  const before = el.getBoundingClientRect();
+  M.full = on;
+  document.body.classList.toggle('mapfull', on);
+  const b = $('#mapFull');
+  b.setAttribute('aria-pressed', String(on));
+  b.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Carte en plein écran');
+  b.querySelector('use').setAttribute('href', on ? '#i-shrink' : '#i-expand');
+  if (!on) ctx.measure(); // en-tête et onglets de retour : nouvelles mesures (l'écran a pu tourner)
+  if (M.map && M.visible) {
+    M.map.invalidateSize({ pan: false });
+    const after = el.getBoundingClientRect();
+    const dx = Math.round(after.left - before.left);
+    const dy = Math.round(after.top - before.top);
+    if (dx || dy) M.map.panBy([dx, dy], { animate: false });
+  }
+  // Navigateurs qui savent masquer leurs propres barres (Android, ordinateur). Sur iPhone, l'appli
+  // installée sur l'écran d'accueil occupe déjà tout l'écran.
+  try {
+    if (on && document.fullscreenEnabled && !document.fullscreenElement && document.documentElement.requestFullscreen) {
+      M.fsApi = true;
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => { M.fsApi = false; });
+    } else if (!on && M.fsApi) {
+      M.fsApi = false;
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+  } catch (e) {
+    M.fsApi = false;
+  }
 }
 
 // Recentre la carte sur le nouveau terrain ; les vents de la vue se chargent ensuite
@@ -693,7 +735,7 @@ function renderInfo() {
     // Points pas mis à jour (hors ligne, serveur indisponible) : on dit de quand ils datent
     const old = [...M.recs.values()].filter((x) => x.lattice === v.key && !isFresh(x));
     if (old.length && (M.error || !navigator.onLine)) txt += `, téléchargé ${shortDateTime(zonedIso(Math.min(...old.map((x) => x.at)), tzOf(), offOf()))}`;
-    parts.push(`${esc(txt)}.`);
+    parts.push(`<span class="mmodel">${esc(txt)}.</span>`);
   }
   if (M.t && st.verdicts && st.verdicts.get(M.t)) {
     const v = st.verdicts.get(M.t);
@@ -1024,5 +1066,13 @@ function bindControls() {
     if (M.map && st.loc) M.map.setView([st.loc.lat, st.loc.lon], Math.max(M.map.getZoom(), MAP.zoom));
   });
   $('#mapRadarPlay').addEventListener('click', toggleRadarAnim);
+  $('#mapFull').addEventListener('click', () => setFull(!M.full));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && M.full && M.visible) setFull(false); });
+  // Sortie du plein écran par le navigateur (touche Échap, geste retour) : la carte suit
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement || !M.fsApi) return;
+    M.fsApi = false;
+    if (M.full) setFull(false);
+  });
   $('#mapCanvas').addEventListener('click', onAction);
 }

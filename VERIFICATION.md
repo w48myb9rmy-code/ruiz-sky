@@ -2,14 +2,14 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés ; v1.2.0 = onglet Windgram, avec le sondage, présenté comme sur les sites de vol libre pour comparer ; v1.2.1 = windgram plus grand, vitesse du vent écrite à côté de chaque flèche ; v1.3.0 = vents de la carte chargés tout seuls, plus de points en zoomant). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
+État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés ; v1.2.0 = onglet Windgram, avec le sondage, présenté comme sur les sites de vol libre pour comparer ; v1.2.1 = windgram plus grand, vitesse du vent écrite à côté de chaque flèche ; v1.3.0 = vents de la carte chargés tout seuls, plus de points en zoomant ; v1.3.1 = carte en plein écran). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 
 | Contrôle | Où | Ce qu'il prouve |
 |---|---|---|
 | Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage (111 tests) |
-| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, windgram et sondage, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (36 étapes, en clair et en sombre) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, windgram et sondage, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (37 étapes, en clair et en sombre) |
 | Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
 
 ## 2. Points critiques à relire, lot par lot
@@ -40,6 +40,7 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Quotas du serveur gratuit d'Open-Meteo (600 appels par minute, 5 000 par heure ; un point compte un appel par tranche de 10 variables, soit 2,2 pour AROME et 1 pour AROME HD) : la carte s'en réserve 500 par minute et 3 000 par heure, comptés sur le téléphone ; au-delà, elle attend son tour et l'écrit (« courte pause »). Erreur : nouvel essai automatique au bout d'une minute.
 - Hors ligne : les 250 points frais les plus proches du terrain sont gardés sur le téléphone (12 h au plus) ; 1 200 points au plus en mémoire.
 - La carte suit sa vraie taille (le panneau du bas change de hauteur), pour ne pas charger de points cachés.
+- Plein écran (v1.3.1) : en-tête, onglets, légende et texte du modèle masqués ; restent les couches, les hauteurs, les boutons, le jour, l'heure, l'état du terrain et l'alerte « mesuré au-dessus de la prévision ». La carte ne bouge pas pendant le passage. Interdit en mode vol (le panneau de vol reste toujours visible). Sur Android et ordinateur, les barres du navigateur sont aussi masquées ; Échap ou le geste retour en sortent.
 - Les contours orange / rouge comparent le vent de chaque point aux limites du pilote (sol : vent et rafales ; en l'air : limite « vent en l'air »).
 - La majoration par les mesures n'est pas appliquée à la carte : un avertissement s'affiche quand elle est active.
 - Radar RainViewer : images limitées au niveau de zoom 7 (≈ 1 km), agrandies au-delà.
