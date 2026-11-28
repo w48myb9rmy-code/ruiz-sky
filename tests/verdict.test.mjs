@@ -170,3 +170,9 @@ test('créneaux : plages consécutives du meilleur niveau', () => {
   const none = daySlots([{ t: '2026-11-28T08:00', level: 2 }, { t: '2026-11-28T09:00', level: 3 }]);
   assert.equal(none.bestLevel, 2);
 });
+
+test('valeur juste au-dessus de la limite : affichée avec une décimale', () => {
+  const r = ev(D(md({ w: 13, g: 20.3 }), md({ w: 13, g: 19 })));
+  assert.equal(r.level, LEVEL.RED);
+  assert.ok(has(r, /Rafales 20,3 km\/h \(AROME HD\) · ta limite 20/), JSON.stringify(r.reasons));
+});

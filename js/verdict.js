@@ -140,6 +140,8 @@ export function ensembleProba(ens, t, limits) {
 }
 
 const fmt = (v) => String(Math.round(v));
+// Valeur affichée : une décimale si l'arrondi la rendrait égale à la limite (« 20,3 » et non « 20 »)
+const fv = (v, limit) => (isNum(limit) && Math.round(v) === Math.round(limit) && v !== limit ? v.toFixed(1).replace('.', ',') : fmt(v));
 
 export function evaluateHour(d, t, profile, terrain, opts = {}) {
   const L = profile.limits;
@@ -190,15 +192,15 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
     spreadT: pick((v) => v.spreadT, false),
   };
 
-  checkMax(worst.w, L.wind, (b) => `Vent moyen ${fmt(b.val)} km/h (${b.m.label})`);
-  checkMax(worst.g, L.gust, (b) => `Rafales ${fmt(b.val)} km/h (${b.m.label})`);
-  checkMax(worst.spread, L.spread, (b) => `Écart rafales − vent moyen ${fmt(b.val)} km/h (${b.m.label})`);
-  checkMax(worst.aloft, L.aloft, (b) => `Vent en l'air ${fmt(b.val)} km/h à ${b.v.aloftH} m (${b.m.label})`);
-  checkMax(worst.shear, L.shear, (b) => `Le vent forcit de ${fmt(b.val)} km/h entre 10 et ${b.v.shearH} m (${b.m.label})`);
+  checkMax(worst.w, L.wind, (b) => `Vent moyen ${fv(b.val, L.wind)} km/h (${b.m.label})`);
+  checkMax(worst.g, L.gust, (b) => `Rafales ${fv(b.val, L.gust)} km/h (${b.m.label})`);
+  checkMax(worst.spread, L.spread, (b) => `Écart rafales − vent moyen ${fv(b.val, L.spread)} km/h (${b.m.label})`);
+  checkMax(worst.aloft, L.aloft, (b) => `Vent en l'air ${fv(b.val, L.aloft)} km/h à ${b.v.aloftH} m (${b.m.label})`);
+  checkMax(worst.shear, L.shear, (b) => `Le vent forcit de ${fv(b.val, L.shear)} km/h entre 10 et ${b.v.shearH} m (${b.m.label})`);
 
   // Vent de travers : sans axe renseigné, on ne peut pas l'exclure
   if (terrain && (terrain.anyDir || isNum(terrain.axis))) {
-    checkMax(worst.cross, L.cross, (b) => `Vent de travers ${fmt(b.val)} km/h en rafales (${b.m.label})`);
+    checkMax(worst.cross, L.cross, (b) => `Vent de travers ${fv(b.val, L.cross)} km/h en rafales (${b.m.label})`);
   } else if (worst.g && worst.g.val >= L.cross) {
     add(LEVEL.ORANGE, `Axe de décollage non renseigné : le vent de travers pourrait atteindre ${fmt(worst.g.val)} km/h · ta limite ${fmt(L.cross)}`);
   }
