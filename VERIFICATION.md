@@ -2,14 +2,14 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : lots 1 à 5 livrés (v0.5.0). Lots 6 (navigation), 7 (mode vol) et 8 (finitions, v1.0) à venir.
+État : lots 1 à 6 livrés (v0.6.0). Lots 7 (mode vol) et 8 (finitions, v1.0) à venir.
 
 ## 1. Comment vérifier
 
 | Contrôle | Où | Ce qu'il prouve |
 |---|---|---|
-| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens (63 tests) |
-| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, réglages, hors ligne (25 étapes) |
+| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation (74 tests) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, navigation, réglages, hors ligne (28 étapes) |
 | Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
 
 ## 2. Points critiques à relire, lot par lot
@@ -52,12 +52,24 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - **Lecture d'Arvert (données du 28/11/2026, à comparer à la carte OACI)** : espace libre jusqu'à 2 000 ft ; au-dessus TMA LA ROCHELLE 3, classe E, jusqu'au FL 115 (accessible sans radio en vol à vue) ; pas de zone interdite au-dessus du terrain sous le FL 115 ; à moins de 15 km : RMZ ROCHEFORT (sol → 2 000 ft, ≈ 14 km au NNE, interdite sans radio) et LF-D18A4 ATLANTIQUE BREST (sol → FL 95, ≈ 13 km à l'OSO, zone dangereuse au large).
 - Aérodromes (OpenAIP) affichés sur la carte avec leurs fréquences et l'activité de parachutage (ex. Royan-Médis).
 
+### Lot 6 — préparation de navigation (`js/nav.js`, `js/navmap.js`)
+- La route part du terrain et y revient si « Retour au terrain » est activé ; chaque toucher sur la carte ajoute un point.
+- Triangle des vitesses : vent décomposé en composantes de face et de travers ; correction de dérive = asin(travers / vitesse air) ; vitesse sol = vitesse air × cos(correction) − vent de face. Travers plus fort que la vitesse air, ou vitesse sol sous 12 km/h → rouge.
+- Vent de chaque branche : au milieu de la branche, à l'heure estimée de passage, à la hauteur de croisière ; **le pire** des cinq modèles du terrain et de la grille AROME de la carte (vitesse sol la plus faible).
+- Vent en l'air au-delà de la limite du pilote → rouge ; à 80 % → orange.
+- Carburant : consommation × temps ; réserve (30 min par défaut) entamée à l'arrivée → rouge ; carburant insuffisant → rouge.
+- Demi-tour : après chaque point, le retour direct au départ (avec le vent) doit garder la réserve, sinon rouge (« point de non-retour dépassé »).
+- Arrivée après le coucher du soleil → orange ; après la fin du jour aéronautique → rouge ; verdict météo du terrain pendant les heures du vol repris (orange / rouge).
+- Espaces aériens à l'altitude de croisière (terrain + hauteur de croisière) : traversée d'une zone interdite pour le pilote → rouge ; zone en prudence → orange ; plancher interdit à moins de 300 ft au-dessus → orange ; passage à moins de 500 m d'une zone interdite → orange. Échantillonnage tous les 200 m.
+- Valeurs de la machine par défaut (40 km/h, 4 L/h, 12 L, réserve 30 min, croisière 300 m) **à remplacer par les vraies valeurs mesurées en vol**.
+
 ## 3. Rodage sur le terrain (à faire avec le moniteur)
 
 1. Sur 10 sessions au moins, noter le verdict de l'appli et la réalité (vol fait ou non, conditions ressenties, mesure de la manche à air). Aucune décision fondée sur l'appli seule pendant ce rodage.
 2. Comparer les zones listées autour d'Arvert à la carte OACI 1/500 000 en vigueur et à ce que dit le moniteur (RMZ Rochefort, TMA La Rochelle, zones de Royan-Médis et du Médoc, réserves naturelles).
 3. Faire valider les limites du profil débutant par le moniteur, et les ajuster dans Réglages.
 4. Vérifier sur place l'heure de l'image satellite, la balise la plus proche et l'heure du radar.
+5. Mesurer en vol la vitesse air de croisière et la consommation réelles, les saisir dans « Ma machine », puis comparer le temps prévu et le temps réel sur un circuit connu.
 
 ## 4. Limites connues
 

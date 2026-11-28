@@ -7,6 +7,9 @@ import { map as createLeaflet, tileLayer, layerGroup, marker, divIcon, polyline,
 import { MAP, SAT, REFRESH_MIN, AERO_MARGIN_MIN, WIND_STEPS, AIR } from './config.js';
 import { access as airAccess, limitAmslFt, isSurface } from './airspace.js';
 import { airStackHtml, zoneStyle } from './airui.js';
+import { createNavLayer } from './navmap.js';
+import { MODELS } from './config.js';
+import { interpolateProfile } from './wind.js';
 import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt, limitLevel, decimation, nearestPoint } from './grid.js';
 import { getJson, friendlyError } from './meteo.js';
 import { distanceKm } from './obs.js';
@@ -50,6 +53,8 @@ const M = {
   sat: { id: null, time: null, at: 0 },
   visible: false,
   pending: null,
+  mode: 'meteo', // 'meteo' ou 'nav'
+  nav: null,
 };
 
 // ------------------------------------------------------------- outils
@@ -107,11 +112,39 @@ function initLeaflet() {
     renderAirports();
   });
   M.map.on('click', onMapClick);
+  M.nav = createNavLayer({ map: M.map, ctx, getTime: () => M.t, winds: navWinds, openPopup });
 }
 
-async function show() {
+// Vents candidats pour une branche de navigation : grille AROME de la carte (si le point y est)
+// et les cinq modèles du terrain, à la hauteur de croisière. Le calcul retient le pire.
+function navWinds(lat, lon, iso, h) {
+  const out = [];
+  if (M.grid) {
+    const n = nearestPoint(M.grid, lat, lon);
+    if (n && n.km <= MAP.stepKm) {
+      const w = windAt(n.point, iso, h);
+      if (w) out.push({ speed: w.speed, dir: w.dir, src: 'AROME, carte' });
+    }
+  }
+  const d = S().data;
+  if (d) {
+    for (const m of MODELS) {
+      const md = d.models[m.key];
+      const k = md ? md.idx.get(iso) : undefined;
+      if (k == null) continue;
+      const r = interpolateProfile(md.levels[k], h);
+      if (r) out.push({ speed: r.speed, dir: r.dir, src: m.label });
+    }
+  }
+  return out;
+}
+
+async function show(mode = 'meteo') {
   M.visible = true;
   if (!M.map) initLeaflet();
+  M.mode = mode === 'nav' ? 'nav' : 'meteo';
+  $('#mapView').classList.toggle('nav', M.mode === 'nav');
+  M.nav.setActive(M.mode === 'nav');
   M.map.invalidateSize();
   renderControls();
   renderTerrain();
@@ -120,6 +153,7 @@ async function show() {
   renderAirports();
   renderLegend();
   renderAll();
+  renderWind();
   const on = layersOn();
   if (on.radar) showRadar();
   if (on.sat) showSat();
@@ -163,6 +197,7 @@ function onData() {
   renderAirports();
   if (M.grid) pickTime();
   renderAll();
+  if (M.nav) M.nav.refresh();
   if (!M.visible) return;
   // Carte ouverte depuis longtemps : vents, radar et satellite remis à jour avec le reste
   if (!M.gridLoading && Date.now() - M.gridAt > REFRESH_MIN * 60e3) ensureGrid();
@@ -185,6 +220,7 @@ function reset() {
   M.map.closePopup();
   M.map.setView([FRANCE.lat, FRANCE.lon], FRANCE.zoom);
   onData();
+  if (M.nav) M.nav.refresh();
 }
 
 // ------------------------------------------------------------- fond de carte
@@ -262,6 +298,7 @@ async function ensureGrid({ center = null, force = false } = {}) {
     if (seq === M.gridSeq) {
       M.gridLoading = false;
       renderAll();
+      if (M.nav) M.nav.refresh();
     }
   }
 }
@@ -337,6 +374,7 @@ function renderTimeChange() {
   renderTime();
   renderWind();
   renderInfo();
+  if (M.nav) M.nav.refresh();
 }
 
 // ------------------------------------------------------------- affichage
@@ -379,7 +417,7 @@ function renderTime() {
   r.value = String(i);
   const m = minutesOf(M.t);
   const night = win && (m < win.start || m > win.end);
-  $('#mapHourLabel').textContent = `${Number(M.t.slice(11, 13))} h${night ? ' · nuit' : ''}`;
+  $('#mapHourLabel').textContent = `${M.mode === 'nav' ? 'Départ ' : ''}${Number(M.t.slice(11, 13))} h${night ? ' · nuit' : ''}`;
   const di = days.indexOf(cur);
   $('#mapPrev').disabled = i <= 0 && di <= 0;
   $('#mapNext').disabled = i >= list.length - 1 && di >= days.length - 1;
@@ -402,7 +440,7 @@ function renderWind() {
     const lvl = limitLevel(L, h, w.speed, g);
     const html = `<div class="wmk w${windClass(w.speed)} lim${lvl == null ? 0 : lvl}">${arrow(w.dir, w.speed)}`
       + `<span><b>${fmtSpeed(w.speed, u)}</b>${isNum(g) ? `<i>${fmtSpeed(g, u)}</i>` : ''}</span></div>`;
-    marker([p.lat, p.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false })
+    marker([p.lat, p.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, interactive: M.mode !== 'nav' })
       .on('click', (e) => openPopup(e.latlng, pointHtml(p, null)))
       .addTo(M.windLayer);
   }
@@ -418,7 +456,7 @@ function renderStations() {
     if (!isNum(s.lat) || !isNum(s.lon)) continue;
     const gust = isNum(s.gust) ? Math.max(s.gust, s.wind) : null;
     const html = `<div class="smk w${windClass(s.wind)}">${arrow(s.dir, s.wind)}<span><b>${fmtSpeed(s.wind, u)}</b>${isNum(gust) ? `<i>${fmtSpeed(gust, u)}</i>` : ''}</span></div>`;
-    marker([s.lat, s.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, zIndexOffset: 500 })
+    marker([s.lat, s.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, zIndexOffset: 500, interactive: M.mode !== 'nav' })
       .on('click', (e) => openPopup(e.latlng, stationHtml(s)))
       .addTo(M.stationLayer);
   }
@@ -490,7 +528,7 @@ function renderAirports() {
     const cls = heli ? 'heli' : ap.t === 6 ? 'ulm' : '';
     const label = heli ? 'H' : esc(ap.icao || (ap.t === 6 ? 'ULM' : ap.n.split(/[\s-]/)[0].slice(0, 8)));
     const html = `<div class="amk ${cls}">${label}${ap.sk ? '<span class="sk">PARA</span>' : ''}</div>`;
-    marker([lat, lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, zIndexOffset: 300 })
+    marker([lat, lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, zIndexOffset: 300, interactive: M.mode !== 'nav' })
       .on('click', (ev) => openPopup(ev.latlng, airportHtml(ap)))
       .addTo(M.airportLayer);
   }
@@ -530,7 +568,7 @@ function renderTerrain() {
   const st = S();
   (st.favs || []).forEach((f, i) => {
     if (st.loc && Math.abs(f.lat - st.loc.lat) < 0.0005 && Math.abs(f.lon - st.loc.lon) < 0.0005) return;
-    marker([f.lat, f.lon], { icon: divIcon({ className: 'mk', html: '<div class="fmk"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></div>', iconSize: null }), keyboard: false, zIndexOffset: 800 })
+    marker([f.lat, f.lon], { icon: divIcon({ className: 'mk', html: '<div class="fmk"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></div>', iconSize: null }), keyboard: false, zIndexOffset: 800, interactive: M.mode !== 'nav' })
       .on('click', (e) => openPopup(e.latlng, favHtml(f, i)))
       .addTo(M.terrainLayer);
   });
@@ -538,7 +576,7 @@ function renderTerrain() {
   if (isNum(st.loc.axis) && !st.loc.anyDir) {
     polyline(axisEnds(st.loc, st.loc.axis, 0.9), { color: '#ff7a1a', weight: 6, opacity: 0.95, dashArray: '12 8', interactive: false }).addTo(M.terrainLayer);
   }
-  marker([st.loc.lat, st.loc.lon], { icon: divIcon({ className: 'mk', html: '<div class="tmk"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></div>', iconSize: null }), keyboard: false, zIndexOffset: 1000 })
+  marker([st.loc.lat, st.loc.lon], { icon: divIcon({ className: 'mk', html: '<div class="tmk"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></div>', iconSize: null }), keyboard: false, zIndexOffset: 1000, interactive: M.mode !== 'nav' })
     .on('click', (e) => openPopup(e.latlng, terrainHtml()))
     .addTo(M.terrainLayer);
 }
@@ -603,6 +641,7 @@ function renderMsg() {
   else if (M.gridError && !M.grid) txt = `Vents de la carte indisponibles : ${M.gridError}.`;
   else if (M.grid && !M.t) txt = 'Plus de prévision AROME à venir dans ces données : actualise la carte.';
   else if (M.gridLoading) txt = 'Mise à jour des vents…';
+  if (M.mode === 'nav' && st.loc && !(M.gridLoading && !M.grid)) txt = '';
   box.textContent = txt;
   box.hidden = !txt;
   box.classList.toggle('small', !!M.grid && !!M.t);
@@ -708,6 +747,7 @@ function terrainHtml() {
 
 function onMapClick(e) {
   const ll = e.latlng;
+  if (M.mode === 'nav') { M.nav.onMapClick(ll); return; }
   const n = M.grid && M.t ? nearestPoint(M.grid, ll.lat, ll.lng) : null;
   if (n && n.km <= MAP.stepKm * 0.75) {
     openPopup(ll, pointHtml(n.point, { lat: ll.lat, lng: ll.lng, km: n.km }));

@@ -357,9 +357,10 @@ svg.arr.calm { width: 11px; height: 11px; margin: 2px auto 2px; opacity: .7; }
 :root[data-theme=dark] .bottomnav button[aria-current=page] { color: #cfe0ff; background: var(--c2); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .bottomnav button[aria-current=page] { color: #cfe0ff; background: var(--c2); } }
 
-body[data-view=map] { overflow: hidden; }
-body[data-view=map] main, body[data-view=map] .foot, body[data-view=map] .banner { display: none !important; }
-body[data-view=map] .updatebar { position: fixed; z-index: 30; left: 0; right: 0; top: var(--hdrh, 70px); }
+body[data-view=map], body[data-view=nav] { overflow: hidden; }
+body[data-view=map] main, body[data-view=map] .foot, body[data-view=map] .banner,
+body[data-view=nav] main, body[data-view=nav] .foot, body[data-view=nav] .banner { display: none !important; }
+body[data-view=map] .updatebar, body[data-view=nav] .updatebar { position: fixed; z-index: 30; left: 0; right: 0; top: var(--hdrh, 70px); }
 
 /* ---------- carte ---------- */
 .mapview {
@@ -463,7 +464,7 @@ body[data-view=map] .updatebar { position: fixed; z-index: 30; left: 0; right: 0
 .btn.small { min-height: 42px; padding: 0 14px; font-size: 14.5px; margin-top: 10px; width: 100%; }
 .leaflet-container { background: #dde6ee; }
 .leaflet-control-attribution { font-size: 10px; }
-body[data-view=map] .toast { top: calc(var(--hdrh, 70px) + 96px); }
+body[data-view=map] .toast, body[data-view=nav] .toast { top: calc(var(--hdrh, 70px) + 96px); }
 
 /* ---------- espace aérien (lot 5) ---------- */
 :root { --air-no: #c4161c; --air-care: #b35c00; --air-free: #19703f; }
@@ -517,3 +518,32 @@ p.ppair { margin: 6px 0 0; padding: 5px 8px; border-left: 4px solid var(--go); b
 .mlring i.zc { border-radius: 2px; border-color: #e67700; border-style: dashed; }
 .pp .mwarn { color: var(--warn); }
 .airbands li small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+
+/* ---------- navigation (lot 6) ---------- */
+.mapview.nav .maptime { max-height: 55%; }
+.mapview.nav #mapInfo, .mapview.nav #mapLegend, .mapview.nav #mapLive, .mapview.nav #mapRadarPlay { display: none !important; }
+.navpanel { padding: 4px 12px 8px; }
+.navsum p { margin: 6px 0 0; font-size: 14.5px; }
+.navhint { color: var(--muted); }
+.navverdict { display: inline-block; padding: 3px 10px; border-radius: 10px; font-weight: 800; }
+.navverdict.v0 { background: var(--go); color: #fff; } .navverdict.v1 { background: var(--care); color: var(--care-ink); } .navverdict.v2 { background: var(--nogo); color: #fff; }
+.navtot { font-variant-numeric: tabular-nums; }
+.navissues { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
+.navissues li { padding: 7px 10px; border-radius: 10px; font-size: 13.5px; line-height: 1.35; background: var(--bg); border-left: 4px solid var(--go); }
+.navissues li.l1 { border-color: var(--care); }
+.navissues li.l2 { border-color: var(--nogo); color: var(--air-no); font-weight: 650; }
+.navlegs { margin: 8px 0 0; padding: 0 0 0 4px; list-style: none; counter-reset: leg; }
+.navlegs li { display: flex; flex-direction: column; gap: 1px; padding: 7px 0 7px 10px; border-left: 4px solid var(--go); margin-bottom: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.navlegs li.l1 { border-color: var(--care); } .navlegs li.l2 { border-color: var(--nogo); }
+.navlegs li span { color: var(--muted); }
+.navbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.navbtns .btn { min-height: 46px; font-size: 14.5px; padding: 0 10px; }
+.navbtns .btn[aria-pressed=true] { background: var(--sel); border-color: var(--sel); color: #fff; }
+.navbtns .btn:disabled { opacity: .45; }
+.navbtns #navShare { grid-column: 1 / -1; }
+.navsaved { margin-top: 10px; }
+.navsaved summary { font-weight: 700; padding: 8px 0; cursor: pointer; }
+.navsaved .list .del.confirm { color: #fff; background: var(--bad); border-radius: 12px; }
+.navmach { margin-top: 8px; }
+.wpt { position: absolute; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: #0a2f66; color: #fff; font-weight: 800; font-size: 14px; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }

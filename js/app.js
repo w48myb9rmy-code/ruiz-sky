@@ -16,6 +16,7 @@ import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from '.
 import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
 import { loadAirData } from './airdata.js';
+import { normalizeMachine, MACHINE_FIELDS, DEFAULT_MACHINE } from './nav.js';
 
 const DEFAULTS = {
   speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour',
@@ -35,6 +36,9 @@ const S = {
   profile: normalizeProfile(store.load('profile', null)),
   favs: store.load('favs', []),
   loc: store.load('loc', null),
+  machine: normalizeMachine(store.load('machine', null)),
+  nav: store.load('nav', null) || { points: [], loop: true },
+  navs: store.load('navs', []),
   raw: null,
   rawEns: null,
   meta: null,
@@ -546,6 +550,13 @@ const mapCtx = {
   state: () => S,
   setLocation: (loc) => { setLocation(loc); setView('forecast'); },
   saveSettings: (patch) => { Object.assign(S.settings, patch); store.save('settings', S.settings); },
+  saveNav: (n) => { S.nav = { points: n.points || [], loop: !!n.loop }; store.save('nav', S.nav); },
+  saveNavs: (list) => { S.navs = list; store.save('navs', list); },
+  openSettings: (sel) => {
+    openSheet('#sheetSettings');
+    const el = sel && $(sel);
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
+  },
   toast,
 };
 
@@ -556,20 +567,20 @@ function measureBars() {
 }
 
 async function setView(v) {
-  const view = v === 'map' ? 'map' : 'forecast';
+  const view = v === 'map' || v === 'nav' ? v : 'forecast';
   S.view = view;
   document.body.dataset.view = view;
   document.querySelectorAll('#bottomNav button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'));
-  $('#mapView').hidden = view !== 'map';
+  $('#mapView').hidden = view === 'forecast';
   hideInfo();
   measureBars();
-  if (view !== 'map') { if (mapApi) mapApi.hide(); return; }
+  if (view === 'forecast') { if (mapApi) mapApi.hide(); return; }
   try {
     if (!mapApi) {
       mapPromise = mapPromise || import('./map.js').then((m) => m.createMap(mapCtx));
       mapApi = await mapPromise;
     }
-    if (S.view === 'map') await mapApi.show();
+    if (S.view === view) await mapApi.show(view === 'nav' ? 'nav' : 'meteo');
   } catch (e) {
     mapPromise = null;
     const box = $('#mapMsg');
@@ -746,6 +757,11 @@ function renderSettings() {
     return `<label class="lim${changed ? ' changed' : ''}"><span>${esc(f.label)}</span><span class="limin"><input type="number" inputmode="decimal" min="0" step="${f.step}" data-lim="${f.key}" value="${v}"><em>${esc(f.unit)}</em></span></label>`;
   }).join('');
   $('#ssVersion').textContent = `v${APP_VERSION}`;
+  $('#machineFields').innerHTML = MACHINE_FIELDS.map((f) => {
+    const v = S.machine[f.key];
+    const changed = v !== DEFAULT_MACHINE[f.key];
+    return `<label class="lim${changed ? ' changed' : ''}"><span>${esc(f.label)}</span><span class="limin"><input type="number" inputmode="decimal" min="${f.min}" max="${f.max}" step="${f.step}" data-mach="${f.key}" value="${v}"><em>${esc(f.unit)}</em></span></label>`;
+  }).join('');
 }
 
 function saveProfile() {
@@ -756,6 +772,20 @@ function saveProfile() {
 
 function onSettingChange(e) {
   const inp = e.target;
+  if (inp.dataset.mach) {
+    const f = MACHINE_FIELDS.find((x) => x.key === inp.dataset.mach);
+    const v = Number(String(inp.value).replace(',', '.'));
+    if (f && Number.isFinite(v) && v >= f.min && v <= f.max) {
+      S.machine = normalizeMachine({ ...S.machine, [f.key]: v });
+      store.save('machine', S.machine);
+      inp.closest('.lim').classList.toggle('changed', v !== DEFAULT_MACHINE[f.key]);
+      if (mapApi) mapApi.onData();
+    } else {
+      inp.value = S.machine[inp.dataset.mach];
+      toast(f ? `Valeur entre ${f.min} et ${f.max} ${f.unit}` : 'Valeur refusée');
+    }
+    return;
+  }
   if (inp.dataset.lim) {
     const v = Number(String(inp.value).replace(',', '.'));
     if (Number.isFinite(v) && v >= 0) {
@@ -806,6 +836,9 @@ function clearData(btn) {
   if (mapApi) mapApi.reset();
   S.settings = { ...DEFAULTS };
   S.profile = normalizeProfile(null);
+  S.machine = normalizeMachine(null);
+  S.nav = { points: [], loop: true };
+  S.navs = [];
   S.favs = [];
   S.loc = null;
   S.data = null;
