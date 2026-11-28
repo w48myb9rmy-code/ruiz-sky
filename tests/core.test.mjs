@@ -229,3 +229,12 @@ test('sécurité de l\'affichage et libellés', () => {
   assert.equal(dayLabel('2026-11-29', '2026-11-28'), 'Demain');
   assert.equal(dayLabel('2026-11-30', '2026-11-28'), 'lun. 30');
 });
+
+test('le plus fort : une rafale sous le vent moyen compte comme le vent moyen', () => {
+  const m = MODELS.find((x) => x.key === 'arome');
+  const json = fake(m.sources[0], true);
+  json.hourly.wind_gusts_10m = json.hourly.wind_gusts_10m.map(() => 5); // rafales absurdes
+  const d = parseAll({ arome: { ok: true, jsons: [json] } });
+  const s = statsAt(d, '2026-11-28T10:00');
+  assert.ok(near(s.maxG, s.maxW, 1e-9), `rafale ${s.maxG} / moyen ${s.maxW}`);
+});

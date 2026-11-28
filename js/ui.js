@@ -73,7 +73,8 @@ export function statsAt(d, t) {
     const k = at(md, t);
     if (k == null) continue;
     const w = md.w10[k];
-    const g = md.gust[k];
+    // Prudence : une rafale annoncée sous le vent moyen (rare) compte comme le vent moyen
+    const g = isNum(md.gust[k]) ? Math.max(md.gust[k], isNum(w) ? w : md.gust[k]) : null;
     if (isNum(w)) { n++; maxW = maxW == null ? w : Math.max(maxW, w); }
     if (isNum(g)) { nG++; maxG = maxG == null ? g : Math.max(maxG, g); minG = minG == null ? g : Math.min(minG, g); }
   }
