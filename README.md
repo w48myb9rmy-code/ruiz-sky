@@ -17,6 +17,7 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 - **Satellite** : image Meteosat centrée sur le terrain.
 - **Carte** : vent AROME 2,5 km du sol à 1 000 m sur une grille de 9 × 9 points (± 16 km), contour orange ou rouge quand tes limites sont approchées ou dépassées, radar de pluie des 2 dernières heures, satellite, balises, zones aériennes, aérodromes, terrain et axe de décollage. Toucher un point donne les zones aériennes à cet endroit, son profil de vent et la prévision complète.
 - **Navigation** (onglet « Nav ») : route tracée au doigt depuis le terrain, cap et vitesse sol de chaque branche au pire des modèles, temps, carburant, réserve, demi-tour possible, coucher du soleil, zones aériennes traversées ; briefing à partager et fichier GPX ; routes enregistrées.
+- **Vol** (onglet « Vol ») : position GPS sur la carte, vitesse sol, hauteur, plafond aérien à l'endroit, distance et temps de retour au terrain au pire vent, carburant estimé, fin du jour aéronautique ; alarmes visuelles et sonores (zone interdite proche ou traversée, plancher trop proche, carburant, nuit, GPS perdu) ; trace enregistrée et exportable en GPX.
 - **Espace aérien** : au-dessus du terrain, jusqu'où l'espace est libre, ce qui demande de la prudence et ce qui est interdit pour toi (selon que tu as une radio et un transpondeur), et les zones basses à moins de 15 km. Un terrain dans une zone interdite ou sous un plafond trop bas fait passer le verdict au rouge.
 
 ## Avertissement
@@ -35,5 +36,5 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 
 Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, navigation).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

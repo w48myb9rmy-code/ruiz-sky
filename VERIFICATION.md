@@ -2,14 +2,14 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : lots 1 à 6 livrés (v0.6.0). Lots 7 (mode vol) et 8 (finitions, v1.0) à venir.
+État : lots 1 à 7 livrés (v0.7.0). Lot 8 (finitions, v1.0) à venir.
 
 ## 1. Comment vérifier
 
 | Contrôle | Où | Ce qu'il prouve |
 |---|---|---|
-| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation (74 tests) |
-| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, navigation, réglages, hors ligne (28 étapes) |
+| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol (79 tests) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, navigation, vol simulé, réglages, hors ligne (29 étapes) |
 | Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
 
 ## 2. Points critiques à relire, lot par lot
@@ -63,6 +63,17 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Espaces aériens à l'altitude de croisière (terrain + hauteur de croisière) : traversée d'une zone interdite pour le pilote → rouge ; zone en prudence → orange ; plancher interdit à moins de 300 ft au-dessus → orange ; passage à moins de 500 m d'une zone interdite → orange. Échantillonnage tous les 200 m.
 - Valeurs de la machine par défaut (40 km/h, 4 L/h, 12 L, réserve 30 min, croisière 300 m) **à remplacer par les vraies valeurs mesurées en vol**.
 
+### Lot 7 — mode vol (`js/flight.js`, `js/flightui.js`)
+- GPS du téléphone (haute précision) ; vitesse sol et route lissées ; valeurs aberrantes (plus de 250 km/h) ignorées.
+- Altitude : altitude GPS **calée sur l'altitude du terrain** au démarrage si l'on décolle à moins de 1,5 km du terrain (moyenne des dernières positions au sol) ; hauteur = altitude − altitude du terrain de départ (terrain supposé plat).
+- Alertes d'espace aérien (zones interdites pour le pilote, à son altitude) : dans une zone → alarme ; bord à moins de 300 m → alarme ; à moins de 1 km → avertissement ; plancher interdit à moins de 200 ft au-dessus → avertissement. Zones examinées dans un rayon de 6 km, rafraîchies tous les 2 km ou chaque minute.
+- Retour au terrain : temps et carburant au pire vent connu ; carburant estimé = réservoir − consommation × temps de vol ; réserve entamée au retour → alarme ; marge inférieure à la moitié de la réserve → avertissement ; vent trop fort pour revenir → alarme.
+- Fin du jour aéronautique (coucher + 30 min) moins le temps de retour : moins de 20 min → avertissement, dépassée → alarme.
+- GPS perdu depuis 10 s → alarme ; précision au-delà de 50 m → avertissement.
+- Son : trois bips aigus à chaque alarme (répétés toutes les 10 s), un bip pour un avertissement ; débloqué par le bouton « Démarrer le vol ». Pas de vibration sur iPhone (non prise en charge par Safari).
+- Écran maintenu allumé pendant le vol quand le téléphone le permet ; **un iPhone coupe le GPS des applis web écran verrouillé ou appli en arrière-plan** : l'écran doit rester allumé et l'appli au premier plan.
+- Trace enregistrée (un point tous les 8 m ou 5 s), sauvegardée toutes les 30 s ; un vol interrompu est récupéré au redémarrage ; 10 derniers vols gardés, exportables en GPX.
+
 ## 3. Rodage sur le terrain (à faire avec le moniteur)
 
 1. Sur 10 sessions au moins, noter le verdict de l'appli et la réalité (vol fait ou non, conditions ressenties, mesure de la manche à air). Aucune décision fondée sur l'appli seule pendant ce rodage.
@@ -70,6 +81,7 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 3. Faire valider les limites du profil débutant par le moniteur, et les ajuster dans Réglages.
 4. Vérifier sur place l'heure de l'image satellite, la balise la plus proche et l'heure du radar.
 5. Mesurer en vol la vitesse air de croisière et la consommation réelles, les saisir dans « Ma machine », puis comparer le temps prévu et le temps réel sur un circuit connu.
+6. Mode vol : d'abord au sol puis en voiture, vérifier la vitesse, la hauteur et les alertes (approcher à pied le bord d'une zone simulée n'est pas possible : vérifier au moins l'alerte « GPS perdu » en coupant la localisation). En vol, comparer la hauteur affichée à l'altimètre ; garder l'écran allumé (batterie externe conseillée).
 
 ## 4. Limites connues
 
@@ -78,6 +90,7 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Les zones de sensibilité (oiseaux, réserves sans arrêté de survol) peuvent manquer : la carte OACI fait foi.
 - La carte des vents n'utilise qu'un modèle ; les tableaux et le verdict en utilisent cinq.
 - Les prévisions viennent d'Open-Meteo (gratuit, non commercial) : en cas de panne, l'appli garde la dernière prévision et le signale.
+- Mode vol : pas de relief connu (la hauteur suppose un terrain plat), pas d'alerte écran verrouillé, altitude GPS moins précise qu'un altimètre.
 
 ## 5. Questions pour la revue finale
 

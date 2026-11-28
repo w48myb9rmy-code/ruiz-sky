@@ -8,6 +8,7 @@ import { MAP, SAT, REFRESH_MIN, AERO_MARGIN_MIN, WIND_STEPS, AIR } from './confi
 import { access as airAccess, limitAmslFt, isSurface } from './airspace.js';
 import { airStackHtml, zoneStyle } from './airui.js';
 import { createNavLayer } from './navmap.js';
+import { createFlight } from './flightui.js';
 import { MODELS } from './config.js';
 import { interpolateProfile } from './wind.js';
 import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt, limitLevel, decimation, nearestPoint } from './grid.js';
@@ -53,8 +54,9 @@ const M = {
   sat: { id: null, time: null, at: 0 },
   visible: false,
   pending: null,
-  mode: 'meteo', // 'meteo' ou 'nav'
+  mode: 'meteo', // 'meteo', 'nav' ou 'vol'
   nav: null,
+  flight: null,
 };
 
 // ------------------------------------------------------------- outils
@@ -80,7 +82,7 @@ function ageText(min) {
 export function createMap(context) {
   ctx = context;
   bindControls();
-  return { show, hide, onLocation, onData, reset };
+  return { show, hide, onLocation, onData, reset, get flying() { return !!(M.flight && M.flight.flying); } };
 }
 
 function initLeaflet() {
@@ -113,6 +115,7 @@ function initLeaflet() {
   });
   M.map.on('click', onMapClick);
   M.nav = createNavLayer({ map: M.map, ctx, getTime: () => M.t, winds: navWinds, openPopup });
+  M.flight = createFlight({ map: M.map, ctx, winds: navWinds });
 }
 
 // Vents candidats pour une branche de navigation : grille AROME de la carte (si le point y est)
@@ -142,9 +145,11 @@ function navWinds(lat, lon, iso, h) {
 async function show(mode = 'meteo') {
   M.visible = true;
   if (!M.map) initLeaflet();
-  M.mode = mode === 'nav' ? 'nav' : 'meteo';
+  M.mode = mode === 'nav' || mode === 'vol' ? mode : 'meteo';
   $('#mapView').classList.toggle('nav', M.mode === 'nav');
+  $('#mapView').classList.toggle('vol', M.mode === 'vol');
   M.nav.setActive(M.mode === 'nav');
+  M.flight.setActive(M.mode === 'vol');
   M.map.invalidateSize();
   renderControls();
   renderTerrain();
@@ -163,6 +168,7 @@ async function show(mode = 'meteo') {
 function hide() {
   M.visible = false;
   stopRadarAnim();
+  if (M.flight) M.flight.setActive(false); // le vol continue d'enregistrer s'il est en cours
 }
 
 // Nouveau terrain choisi dans l'appli
@@ -198,6 +204,7 @@ function onData() {
   if (M.grid) pickTime();
   renderAll();
   if (M.nav) M.nav.refresh();
+  if (M.flight) M.flight.refresh();
   if (!M.visible) return;
   // Carte ouverte depuis longtemps : vents, radar et satellite remis à jour avec le reste
   if (!M.gridLoading && Date.now() - M.gridAt > REFRESH_MIN * 60e3) ensureGrid();
@@ -641,7 +648,7 @@ function renderMsg() {
   else if (M.gridError && !M.grid) txt = `Vents de la carte indisponibles : ${M.gridError}.`;
   else if (M.grid && !M.t) txt = 'Plus de prévision AROME à venir dans ces données : actualise la carte.';
   else if (M.gridLoading) txt = 'Mise à jour des vents…';
-  if (M.mode === 'nav' && st.loc && !(M.gridLoading && !M.grid)) txt = '';
+  if ((M.mode === 'nav' && st.loc && !(M.gridLoading && !M.grid)) || M.mode === 'vol') txt = '';
   box.textContent = txt;
   box.hidden = !txt;
   box.classList.toggle('small', !!M.grid && !!M.t);

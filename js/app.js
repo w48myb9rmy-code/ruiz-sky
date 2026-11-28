@@ -552,6 +552,11 @@ const mapCtx = {
   saveSettings: (patch) => { Object.assign(S.settings, patch); store.save('settings', S.settings); },
   saveNav: (n) => { S.nav = { points: n.points || [], loop: !!n.loop }; store.save('nav', S.nav); },
   saveNavs: (list) => { S.navs = list; store.save('navs', list); },
+  onFlightChange: (flying) => {
+    const b = $('#bottomNav button[data-view="vol"]');
+    b.classList.toggle('flying', flying);
+    b.lastChild.textContent = flying ? 'En vol' : 'Vol';
+  },
   openSettings: (sel) => {
     openSheet('#sheetSettings');
     const el = sel && $(sel);
@@ -567,7 +572,7 @@ function measureBars() {
 }
 
 async function setView(v) {
-  const view = v === 'map' || v === 'nav' ? v : 'forecast';
+  const view = ['map', 'nav', 'vol'].includes(v) ? v : 'forecast';
   S.view = view;
   document.body.dataset.view = view;
   document.querySelectorAll('#bottomNav button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'));
@@ -580,7 +585,7 @@ async function setView(v) {
       mapPromise = mapPromise || import('./map.js').then((m) => m.createMap(mapCtx));
       mapApi = await mapPromise;
     }
-    if (S.view === view) await mapApi.show(view === 'nav' ? 'nav' : 'meteo');
+    if (S.view === view) await mapApi.show(view === 'map' ? 'meteo' : view);
   } catch (e) {
     mapPromise = null;
     const box = $('#mapMsg');
@@ -955,6 +960,9 @@ function bind() {
     if (b) setView(b.dataset.view);
   });
   window.addEventListener('resize', measureBars);
+  window.addEventListener('beforeunload', (e) => {
+    if (mapApi && mapApi.flying) { e.preventDefault(); e.returnValue = ''; }
+  });
   window.addEventListener('online', () => { S.offline = false; refresh(); });
   window.addEventListener('offline', () => { S.offline = true; renderStatus(); });
   document.addEventListener('visibilitychange', () => {
