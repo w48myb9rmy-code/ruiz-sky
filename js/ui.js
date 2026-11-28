@@ -57,10 +57,11 @@ function headRow(cols, corner) {
   }).join('')}</tr></thead>`;
 }
 
-export function arrow(dir, speed) {
+// sym : dessin de la flèche ('ar' pleine dans les tableaux, 'arm' fine sur la carte)
+export function arrow(dir, speed, sym = 'ar') {
   if (!isNum(dir) || !isNum(speed) || speed < 1) return '<svg class="arr calm" aria-hidden="true"><use href="#calm"/></svg>';
   const r = Math.round((dir + 180) % 360);
-  return `<svg class="arr" style="transform:rotate(${r}deg)" aria-hidden="true"><use href="#ar"/></svg>`;
+  return `<svg class="arr" style="transform:rotate(${r}deg)" aria-hidden="true"><use href="#${sym}"/></svg>`;
 }
 
 const at = (md, t) => (md ? md.idx.get(t) : undefined);

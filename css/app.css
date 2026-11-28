@@ -16,8 +16,9 @@
   --pop: #0f1a2a; --on-pop: #f3f5f8; --edge: transparent;
   --float: 0 1px 2px rgba(15, 26, 42, .1), 0 4px 14px rgba(15, 26, 42, .12);
   --chip-shadow: 0 1px 2px rgba(15, 26, 42, .16), 0 1px 5px rgba(15, 26, 42, .08);
-  --mapbg: #e4e9ef; --lim1: #ff8c00; --lim2: #e0001b; --halo: rgba(255, 255, 255, .8);
-  --a0: #8c99a8; --a1: #3f8fe8; --a2: #1fa85f; --a3: #8dbb1c; --a4: #f0bf0f; --a5: #ff8a26; --a6: #f04d32; --a7: #d92662; --a8: #9b4fd6; --arr-edge: rgba(10, 18, 30, .75);
+  --mapbg: #e4e9ef;
+  --a0: #8c99a8; --a1: #3f8fe8; --a2: #1fa85f; --a3: #8dbb1c; --a4: #f0bf0f; --a5: #ff8a26; --a6: #f04d32; --a7: #d92662; --a8: #9b4fd6; --arr-edge: rgba(15, 26, 42, .6);
+  --map-ink: #0f1a2a; --map-halo: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; --lim1-ink: #c45a00; --lim2-ink: #d0001b;
   --amk: #0b3d91; --amk-ulm: #6a3d9a; --amk-heli: #555; --amk-bg: #fff;
   --w0: #f0f3f7; --w1: #d2e8fb; --w2: #c8efd2; --w3: #e3f3ab; --w4: #ffee9c; --w5: #ffcc8f; --w6: #ffa797; --w7: #f27a91; --w8: #c27edb; --wink: #0f1a2a;
   --c1: #e8ecf0; --c2: #d3dae2; --c3: #b8c2cd; --c4: #9aa6b3;
@@ -38,8 +39,9 @@
   --pop: #232b35; --on-pop: #e6ebf1; --edge: rgba(255, 255, 255, .08);
   --float: 0 1px 2px rgba(0, 0, 0, .45), 0 6px 18px rgba(0, 0, 0, .4);
   --chip-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 6px rgba(0, 0, 0, .3);
-  --mapbg: #10151b; --lim1: #ffa31a; --lim2: #ff4545; --halo: rgba(0, 0, 0, .5);
+  --mapbg: #10151b;
   --a0: #a3afbd; --a1: #5ea7f5; --a2: #3cc57c; --a3: #a9d63a; --a4: #ffd23a; --a5: #ff9e47; --a6: #ff6a4f; --a7: #f04a80; --a8: #b878ec; --arr-edge: rgba(0, 0, 0, .7);
+  --map-ink: #eef2f6; --map-halo: 0 0 2px #0b0f14, 0 0 2px #0b0f14, 0 0 3px #0b0f14; --lim1-ink: #ffad33; --lim2-ink: #ff5c5c;
   --map-filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.6); --photo-filter: brightness(.8);
   --amk: #9cc3ff; --amk-ulm: #cfa8f5; --amk-heli: #aeb8c3; --amk-bg: #141a21;
   --w0: #1c232b; --w1: #1b3452; --w2: #183f30; --w3: #34421f; --w4: #504620; --w5: #583a20; --w6: #67302a; --w7: #6a2442; --w8: #4f2e74; --wink: #e6ebf1;
@@ -62,8 +64,9 @@
     --pop: #232b35; --on-pop: #e6ebf1; --edge: rgba(255, 255, 255, .08);
     --float: 0 1px 2px rgba(0, 0, 0, .45), 0 6px 18px rgba(0, 0, 0, .4);
     --chip-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 6px rgba(0, 0, 0, .3);
-    --mapbg: #10151b; --lim1: #ffa31a; --lim2: #ff4545; --halo: rgba(0, 0, 0, .5);
+    --mapbg: #10151b;
     --a0: #a3afbd; --a1: #5ea7f5; --a2: #3cc57c; --a3: #a9d63a; --a4: #ffd23a; --a5: #ff9e47; --a6: #ff6a4f; --a7: #f04a80; --a8: #b878ec; --arr-edge: rgba(0, 0, 0, .7);
+    --map-ink: #eef2f6; --map-halo: 0 0 2px #0b0f14, 0 0 2px #0b0f14, 0 0 3px #0b0f14; --lim1-ink: #ffad33; --lim2-ink: #ff5c5c;
     --map-filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.6); --photo-filter: brightness(.8);
     --amk: #9cc3ff; --amk-ulm: #cfa8f5; --amk-heli: #aeb8c3; --amk-bg: #141a21;
     --w0: #1c232b; --w1: #1b3452; --w2: #183f30; --w3: #34421f; --w4: #504620; --w5: #583a20; --w6: #67302a; --w7: #6a2442; --w8: #4f2e74; --wink: #e6ebf1;
@@ -503,32 +506,38 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
 .mlscale .w6 { background: var(--a6); } .mlscale .w7 { background: var(--a7); } .mlscale .w8 { background: var(--a8); }
 .mlring { display: inline-flex; align-items: center; gap: 4px; }
 .mlring i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid; }
-.mlring i.lim1 { border-color: var(--lim1); } .mlring i.lim2 { border-color: var(--lim2); margin-left: 4px; }
-.mlring i.sq { border-radius: 4px; border-color: var(--ink); background: var(--glass); }
+.mlring i.lim1, .mlring i.lim2 { width: auto; height: auto; border: 0; border-radius: 0; font-style: normal; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mlring i.lim1::before { content: "15"; color: var(--lim1-ink); } .mlring i.lim2::before { content: "15"; color: var(--lim2-ink); }
+.mlring i.lim2 { margin-left: 6px; }
+.mlring i.sq {
+  width: 10px; height: 14px; border: 0; border-radius: 0; background: var(--map-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 2 14 21'%3E%3Cpath d='M12 21.5V3.6M6.6 9 12 3.4 17.4 9' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 2 14 21'%3E%3Cpath d='M12 21.5V3.6M6.6 9 12 3.4 17.4 9' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
-/* marqueurs du vent : une flèche de la couleur du vent, rien d'autre ;
-   un anneau orange (proche de tes limites) ou rouge (au-delà) quand il y a quelque chose à signaler.
-   Les chiffres restent dans la bulle qui s'ouvre au toucher. */
+/* marqueurs du vent : une flèche fine de la couleur du vent et ses chiffres, sans cadre.
+   Chiffres en orange : proche de tes limites ; en rouge : au-delà.
+   Balises et METAR : la même flèche, à l'encre (mesure réelle). */
 .leaflet-marker-icon.mk { background: none; border: 0; }
 .wmk, .smk {
   position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
-  width: 36px; height: 36px; border-radius: 50%; border: 2.5px solid transparent; background: transparent;
+  width: 26px; height: 26px; background: transparent; border: 0;
 }
-.wmk span, .smk span { display: none; }
-.wmk svg.arr, .smk svg.arr {
-  width: 26px; height: 26px; margin: 0; overflow: visible;
-  stroke: var(--arr-edge); stroke-width: 1.6px; stroke-linejoin: round; paint-order: stroke fill;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .3));
+.wmk svg.arr, .smk svg.arr { width: 26px; height: 26px; margin: 0; overflow: visible; stroke: var(--arr-edge); }
+.wmk svg.arr.calm, .smk svg.arr.calm { width: 12px; height: 12px; }
+.wmk span, .smk span {
+  position: absolute; left: calc(100% + 1px); top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: flex-start; line-height: 1; white-space: nowrap;
+  color: var(--map-ink); font-variant-numeric: tabular-nums; text-shadow: var(--map-halo);
 }
-.wmk svg.arr.calm, .smk svg.arr.calm { width: 16px; height: 16px; }
-.wmk.w0, .smk.w0 { color: var(--a0); } .wmk.w1, .smk.w1 { color: var(--a1); } .wmk.w2, .smk.w2 { color: var(--a2); }
-.wmk.w3, .smk.w3 { color: var(--a3); } .wmk.w4, .smk.w4 { color: var(--a4); } .wmk.w5, .smk.w5 { color: var(--a5); }
-.wmk.w6, .smk.w6 { color: var(--a6); } .wmk.w7, .smk.w7 { color: var(--a7); } .wmk.w8, .smk.w8 { color: var(--a8); }
-.wmk.lim1 { border-color: var(--lim1); box-shadow: 0 0 0 1.5px var(--halo), inset 0 0 0 1px var(--halo); }
-.wmk.lim2 { border-color: var(--lim2); box-shadow: 0 0 0 1.5px var(--halo), inset 0 0 0 1px var(--halo); }
-/* balise ou METAR : la même flèche dans un petit carré (mesure réelle) */
-.smk { width: 32px; height: 32px; border-width: 2px; border-radius: 8px; border-color: var(--ink); background: var(--glass); box-shadow: var(--chip-shadow); }
-.smk svg.arr { width: 22px; height: 22px; }
+.wmk b, .smk b { font-size: 14px; font-weight: 700; }
+.wmk i, .smk i { font-style: normal; font-size: 11px; font-weight: 600; margin-top: 1px; }
+.wmk.w0 { color: var(--a0); } .wmk.w1 { color: var(--a1); } .wmk.w2 { color: var(--a2); }
+.wmk.w3 { color: var(--a3); } .wmk.w4 { color: var(--a4); } .wmk.w5 { color: var(--a5); }
+.wmk.w6 { color: var(--a6); } .wmk.w7 { color: var(--a7); } .wmk.w8 { color: var(--a8); }
+.wmk.lim1 span { color: var(--lim1-ink); }
+.wmk.lim2 span { color: var(--lim2-ink); }
+.smk { color: var(--map-ink); }
 .tmk { position: absolute; transform: translate(-50%, -94%); color: var(--accent); filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
 .tmk .ic { width: 38px; height: 38px; display: block; }
 .fmk { position: absolute; transform: translate(-50%, -50%); color: #f5b400; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
@@ -676,7 +685,7 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
   --bg: #fff; --panel: #fff; --sheet: #fff; --fill: #f0f1f3; --ink: #000; --muted: #1b2430; --line: #000; --sep: #000;
   --hdr: #002a6b; --hdr-line: #002a6b; --brand: #002a6b; --brand2: #002a6b; --wing: #002a6b;
   --sel: #002a6b; --on-sel: #fff; --thumb: #002a6b; --on-thumb: #fff; --link: #002a6b; --onbg: #cfe3ff; --onink: #002a6b;
-  --glass: #fff; --bar: #fff; --pop: #000; --on-pop: #fff; --edge: #000; --arr-edge: #000; --halo: #fff;
+  --glass: #fff; --bar: #fff; --pop: #000; --on-pop: #fff; --edge: #000; --arr-edge: #000; --map-ink: #000; --map-halo: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; --lim1-ink: #a64a00; --lim2-ink: #c00000;
   --w0: #f2f6fa; --w1: #b9dcfb; --w2: #a9e8b9; --w3: #d6f07c; --w4: #ffe36b; --w5: #ffb25c; --w6: #ff8a73; --w7: #f2547a; --w8: #b25ad4; --wink: #000;
   --warn: #5c3200; --warnbg: #ffd98a; --bad: #7d0a05; --badbg: #ffc7bf; --ok: #064d25; --okbg: #bdf0cf; --info: #002a6b; --infobg: #cfe3ff;
   --go: #0c7a3e; --care: #f0a000; --nogo: #c41d14; --unk: #4b5563;
@@ -698,9 +707,9 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 :root[data-theme=sun] .fcell b { font-size: 27px; font-weight: 800; }
 :root[data-theme=sun] .fcell small, :root[data-theme=sun] .fcell i { color: #000; font-weight: 700; }
 :root[data-theme=sun] .falerts p { border: 3px solid #000; font-size: 17px; }
-:root[data-theme=sun] .wmk { width: 40px; height: 40px; border-width: 3px; }
-:root[data-theme=sun] .wmk svg.arr { width: 30px; height: 30px; stroke-width: 2px; }
-:root[data-theme=sun] .smk { border-width: 3px; }
+:root[data-theme=sun] .wmk, :root[data-theme=sun] .smk, :root[data-theme=sun] .wmk svg.arr, :root[data-theme=sun] .smk svg.arr { width: 30px; height: 30px; }
+:root[data-theme=sun] .wmk b, :root[data-theme=sun] .smk b { font-size: 16px; font-weight: 800; }
+:root[data-theme=sun] .wmk i, :root[data-theme=sun] .smk i { font-size: 12.5px; font-weight: 700; }
 :root[data-theme=sun] #mapHeights { border: 2px solid #000; box-shadow: none; }
 :root[data-theme=sun] #mapHeights button { border: 0; }
 :root[data-theme=sun] .bottomnav { border-top: 2px solid #000; -webkit-backdrop-filter: none; backdrop-filter: none; }

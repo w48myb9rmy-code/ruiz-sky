@@ -446,7 +446,7 @@ function renderWind() {
     const s = h <= 10 ? surfaceAt(p, M.t) : null;
     const g = s ? s.gust : null;
     const lvl = limitLevel(L, h, w.speed, g);
-    const html = `<div class="wmk w${windClass(w.speed)} lim${lvl == null ? 0 : lvl}">${arrow(w.dir, w.speed)}`
+    const html = `<div class="wmk w${windClass(w.speed)} lim${lvl == null ? 0 : lvl}">${arrow(w.dir, w.speed, 'arm')}`
       + `<span><b>${fmtSpeed(w.speed, u)}</b>${isNum(g) ? `<i>${fmtSpeed(g, u)}</i>` : ''}</span></div>`;
     marker([p.lat, p.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, interactive: M.mode !== 'nav' })
       .on('click', (e) => openPopup(e.latlng, pointHtml(p, null)))
@@ -463,7 +463,7 @@ function renderStations() {
   for (const s of st.obs.compared) {
     if (!isNum(s.lat) || !isNum(s.lon)) continue;
     const gust = isNum(s.gust) ? Math.max(s.gust, s.wind) : null;
-    const html = `<div class="smk w${windClass(s.wind)}">${arrow(s.dir, s.wind)}<span><b>${fmtSpeed(s.wind, u)}</b>${isNum(gust) ? `<i>${fmtSpeed(gust, u)}</i>` : ''}</span></div>`;
+    const html = `<div class="smk w${windClass(s.wind)}">${arrow(s.dir, s.wind, 'arm')}<span><b>${fmtSpeed(s.wind, u)}</b>${isNum(gust) ? `<i>${fmtSpeed(gust, u)}</i>` : ''}</span></div>`;
     marker([s.lat, s.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, zIndexOffset: 500, interactive: M.mode !== 'nav' })
       .on('click', (e) => openPopup(e.latlng, stationHtml(s)))
       .addTo(M.stationLayer);
