@@ -1,0 +1,42 @@
+name: Espaces aériens
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/explore-airspace.mjs'
+      - 'tools/fetch-airspace.mjs'
+      - '.github/workflows/airspace.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: airspace
+  cancel-in-progress: true
+
+jobs:
+  airspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Explorer les sources
+        run: node tools/explore-airspace.mjs out
+      - name: Publier sur la branche data-airspace
+        run: |
+          cd out
+          git init -q -b data-airspace
+          git config user.name "ruiz-sky-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Espaces aériens $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-airspace
