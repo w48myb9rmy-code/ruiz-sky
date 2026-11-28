@@ -29,8 +29,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Explorer les sources
-        run: node tools/explore-airspace.mjs out
+      - name: Récupérer et préparer les espaces aériens
+        run: node tools/fetch-airspace.mjs out
       - name: Publier sur la branche data-airspace
         run: |
           cd out
