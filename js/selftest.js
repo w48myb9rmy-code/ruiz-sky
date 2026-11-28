@@ -9,7 +9,7 @@ import { fmtSpeed } from './units.js';
 import { isNum, esc } from './util.js';
 import { MAP } from './config.js';
 import { getJson } from './meteo.js';
-import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt } from './grid.js';
+import { latticePoints, buildFieldUrl, parseFieldBatch, levelsAt, windAt, surfaceAt, recordTimes, lattice } from './grid.js';
 import { distanceKm } from './obs.js';
 import { AIR } from './config.js';
 import { analyse, limitAmslFt, limitText, heightText, dataAgeDays, ACCESS_NAME } from './airspace.js';
@@ -181,41 +181,58 @@ async function checkPoint(p) {
   return { res, summary, d };
 }
 
-// Carte : chaque flèche de la grille doit reprendre exactement la valeur brute d'AROME
+// Carte : les points demandés tombent bien sur la maille du modèle (pas de doublon), et chaque flèche
+// reprend la valeur brute (à la précision de stockage près, 0,001 km/h)
 async function checkGrid(center) {
   const res = { pass: 0, fail: 0, notes: [] };
   const ok = (cond, msg) => { if (cond) res.pass++; else { res.fail++; if (res.notes.length < 25) res.notes.push(msg); } };
-  const points = gridPoints(center);
-  const raw = slimGrid(await getJson(buildGridUrl(points), { timeout: MAP.timeoutMs }));
-  const g = parseGrid(raw, points, center);
-  ok(g.points.length === MAP.n * MAP.n, `nombre de points ${g.points.length}`);
-  let far = 0;
-  g.points.forEach((p, i) => {
-    const H = raw[i].hourly;
-    const d = distanceKm(p, { lat: raw[i].latitude, lon: raw[i].longitude });
-    if (d > 2.5) far++;
-    H.time.forEach((t, k) => {
-      for (const z of MAP.windHeights) {
-        const sp = H[`wind_speed_${z}m`][k];
-        const dir = H[`wind_direction_${z}m`][k];
-        if (!isNum(sp) || !isNum(dir)) continue;
-        const w = windAt(p, t, z);
-        ok(w && Math.abs(w.speed - sp) < 1e-6 && (sp < 0.5 || angDiff(w.dir, dir) < 1e-6), `point ${i} ${t} ${z} m : brut ${sp}/${dir}, carte ${w && w.speed.toFixed(2)}/${w && w.dir.toFixed(1)}`);
-      }
-      for (const pl of MAP.pressure) {
-        const gp = H[`geopotential_height_${pl}hPa`][k];
-        const lvl = p.md.levels[p.md.idx.get(t)].find((L) => L.p === pl);
-        if (!lvl || !isNum(gp)) continue;
-        ok(Math.abs(lvl.h - (gp - p.elev)) < 1e-6, `point ${i} ${t} ${pl} hPa : hauteur ${lvl.h} au lieu de ${gp - p.elev}`);
-      }
-      const w10 = H.wind_speed_10m[k];
-      const gu = H.wind_gusts_10m[k];
-      if (isNum(w10) && isNum(gu)) ok(surfaceAt(p, t).gust === Math.max(gu, w10), `point ${i} ${t} : rafale`);
-      if (isNum(w10)) ok(windAt(p, t, 6000) === null, `point ${i} ${t} : valeur inventée à 6000 m`);
+  const lines = [];
+  const sets = [
+    { key: 'arome', stride: 2, half: 0.12 },
+    { key: 'aromehd', stride: 1, half: 0.03 },
+  ];
+  for (const set of sets) {
+    const L = lattice(set.key);
+    const b = { south: center.lat - set.half, north: center.lat + set.half, west: center.lon - set.half, east: center.lon + set.half };
+    const points = latticePoints(set.key, set.stride, set.stride, b).points.slice(0, 49);
+    const json = await getJson(buildFieldUrl(set.key, points), { timeout: MAP.timeoutMs });
+    const arr = Array.isArray(json) ? json : [json];
+    const recs = parseFieldBatch(set.key, arr, points);
+    ok(recs.length === points.length, `${L.label} : ${recs.length} points lisibles sur ${points.length}`);
+    let maxOff = 0;
+    const cells = new Set();
+    recs.forEach((r, n) => {
+      const j = arr[n];
+      maxOff = Math.max(maxOff, Math.abs(j.latitude - r.lat), Math.abs(j.longitude - r.lon));
+      cells.add(`${j.latitude}|${j.longitude}`);
+      const H = j.hourly;
+      H.time.forEach((t, k) => {
+        for (const z of L.windHeights) {
+          const sp = H[`wind_speed_${z}m`][k];
+          const dir = H[`wind_direction_${z}m`][k];
+          if (!isNum(sp) || !isNum(dir)) continue;
+          const w = windAt(r, t, z);
+          ok(w && Math.abs(w.speed - sp) < 1e-3 && (sp < 0.5 || angDiff(w.dir, dir) < 1e-2), `${L.label} point ${n} ${t} ${z} m : brut ${sp}/${dir}, carte ${w && w.speed.toFixed(2)}/${w && w.dir.toFixed(1)}`);
+        }
+        for (const pl of L.pressure) {
+          const gp = H[`geopotential_height_${pl}hPa`][k];
+          const lvl = levelsAt(r, k).find((x) => x.p === pl);
+          if (!lvl || !isNum(gp)) continue;
+          ok(Math.abs(lvl.h - (gp - r.elev)) < 0.1, `${L.label} point ${n} ${t} ${pl} hPa : hauteur ${lvl.h} au lieu de ${gp - r.elev}`);
+        }
+        const w10 = H.wind_speed_10m[k];
+        const gu = H.wind_gusts_10m[k];
+        if (isNum(w10) && isNum(gu)) ok(Math.abs(surfaceAt(r, t).gust - Math.max(gu, w10)) < 1e-3, `${L.label} point ${n} ${t} : rafale`);
+        if (isNum(w10)) ok(windAt(r, t, 6000) === null, `${L.label} point ${n} ${t} : valeur inventée à 6000 m`);
+        if (isNum(w10) && set.key === 'aromehd') ok(windAt(r, t, 150) === null, `${L.label} point ${n} ${t} : valeur au-dessus de 100 m`);
+      });
     });
-  });
-  ok(far === 0, `${far} point(s) à plus de 2,5 km de la maille AROME`);
-  return { res, g };
+    ok(maxOff <= L.cell / 2 + 1e-6, `${L.label} : un point tombe à ${maxOff.toFixed(4)}° de sa maille`);
+    ok(cells.size === recs.length, `${L.label} : ${recs.length - cells.size} point(s) en double sur la même maille`);
+    const times = recordTimes(recs);
+    lines.push(`${L.label} : ${recs.length} points, écart à la maille ${(maxOff * 111.32).toFixed(2)} km au plus, ${cells.size} mailles différentes, vent calculé sur ${times.length} h (jusqu'à ${times.length ? times[times.length - 1].replace('T', ' ') : '—'})`);
+  }
+  return { res, lines };
 }
 
 // Windgram : complément téléchargé pour chaque modèle (quels niveaux existent vraiment sur l'API),
@@ -335,11 +352,11 @@ async function main() {
   }
   try {
     const center = { lat: 45.6281, lon: -1.0315 };
-    const { res, g } = await checkGrid(center);
+    const { res, lines } = await checkGrid(center);
     total += res.pass + res.fail;
     fails += res.fail;
-    log(`<section><h2>Carte : grille AROME autour de Royan — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
-      <p>${g.points.length} points, ${g.times.length} heures avec du vent calculé.</p>
+    log(`<section><h2>Carte : points AROME et AROME HD autour de Royan — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
+      <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
       ${res.notes.length ? `<ul class="notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`);
   } catch (e) {
     fails++;

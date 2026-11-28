@@ -1,6 +1,7 @@
 // RUIZ SKY — carte (lot 4)
-// Fond IGN ou OpenStreetMap ; vent AROME par hauteur sur une grille de 9 × 9 points ;
-// radar de pluie ; satellite ; balises et aérodromes ; terrain, axe et favoris.
+// Fond IGN ou OpenStreetMap ; vent AROME par hauteur, chargé tout seul pour la partie visible, avec
+// d'autant plus de points que l'on zoome (jusqu'à la maille du modèle) ; radar de pluie ; satellite ;
+// balises et aérodromes ; terrain, axe et favoris.
 // Tout ce que la carte montre vient d'un seul modèle (AROME) : le verdict du terrain,
 // calculé avec cinq modèles et les scénarios d'ensemble, reste la référence.
 import { map as createLeaflet, tileLayer, layerGroup, marker, divIcon, polyline, polygon, popup, canvas } from '../vendor/leaflet/leaflet.js';
@@ -11,7 +12,11 @@ import { createNavLayer } from './navmap.js';
 import { createFlight } from './flightui.js';
 import { MODELS } from './config.js';
 import { interpolateProfile } from './wind.js';
-import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt, limitLevel, decimation, nearestPoint } from './grid.js';
+import {
+  lattice, chooseLattice, latticePoints, expandBounds, spacingKm, spacingText, fieldWeight, buildFieldUrl, parseFieldBatch,
+  windAt, surfaceAt, hasWindAt, recordTimes, nearestRecord, limitLevel, createBudget, serializeRecords, restoreRecords,
+} from './grid.js';
+import * as store from './store.js';
 import { getJson, friendlyError } from './meteo.js';
 import { distanceKm } from './obs.js';
 import { satLatestTime } from './obsui.js';
@@ -22,7 +27,8 @@ import { aeroWindow, minutesOf } from './sun.js';
 import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec } from './util.js';
 
 const DATA_CACHE = 'ruizsky-data';
-const GRID_KEY = './__grille-carte.json';
+const FIELD_KEY = './__vents-carte-2.json';
+const OLD_GRID_KEY = './__grille-carte.json'; // ancienne grille fixe (avant v1.3.0)
 const FRANCE = { lat: 46.6, lon: 2.4, zoom: 5 };
 const RADAR_OPACITY = 0.7;
 const BASES = ['plan', 'photo', 'osm'];
@@ -42,14 +48,23 @@ const M = {
   zoneCache: new Map(),
   radarLayer: null,
   satLayer: null,
-  grid: null,
-  gridAt: 0,
-  gridLoading: false,
-  gridError: null,
-  gridSeq: 0,
-  gridStored: false,
+  // Vents : points chargés (clé → point), du moins récemment utilisé au plus récent
+  recs: new Map(),
+  times: [], // heures où le vent est calculé
+  tz: null,
+  off: 0,
+  hdEnd: '', // dernière heure calculée par AROME HD (il s'arrête plus tôt qu'AROME)
+  view: null, // maille et pas affichés : { key, si, sj }
+  loading: false,
+  error: null,
+  errorAt: 0,
+  waitUntil: 0,
+  timer: null,
+  storeTimer: null,
+  restored: false,
+  gen: 0,
+  budget: null,
   t: null,
-  step: 1,
   radar: { host: '', frames: [], at: 0, error: null, anim: null },
   sat: { id: null, time: null, at: 0 },
   visible: false,
@@ -66,8 +81,8 @@ const heights = () => MAP.heights[S().settings.height === 'ft' ? 'ft' : 'm'];
 const layersOn = () => ({ wind: true, radar: false, sat: false, stations: true, zones: true, airports: true, ...(S().settings.mapLayers || {}) });
 const hIdx = () => Math.min(Math.max(Number(S().settings.mapH) || 0, 0), heights().length - 1);
 const pad3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0');
-const tzOf = () => (M.grid && M.grid.timezone) || (S().data && S().data.timezone) || 'Europe/Paris';
-const offOf = () => (M.grid ? M.grid.utcOffset : (S().data && S().data.utcOffset) || 0);
+const tzOf = () => M.tz || (S().data && S().data.timezone) || 'Europe/Paris';
+const offOf = () => (M.tz ? M.off : (S().data && S().data.utcOffset) || 0);
 const localHHMM = (ms) => zonedIso(ms, tzOf(), offOf()).slice(11, 16);
 const ageMin = (ms) => Math.max(0, Math.round((Date.now() - ms) / 60000));
 const coordsText = (lat, lon) => `${(+lat).toFixed(4)}, ${(+lon).toFixed(4)}`;
@@ -104,30 +119,38 @@ function initLeaflet() {
   M.stationLayer = layerGroup().addTo(M.map);
   M.terrainLayer = layerGroup().addTo(M.map);
   setBase(st.settings.mapBase || 'plan');
-  M.map.on('zoomend', () => {
-    const s = computeStep();
-    if (s !== M.step) { M.step = s; renderWind(); }
-  });
+  // Après chaque geste : les points déjà chargés s'affichent tout de suite, les autres se chargent
+  // quand la carte ne bouge plus
   M.map.on('moveend', () => {
-    updateReloadButton();
+    renderWind();
     renderZones();
     renderAirports();
+    renderInfo();
+    renderMsg();
+    scheduleField();
   });
   M.map.on('click', onMapClick);
+  // La carte change de hauteur quand le panneau du bas change (heures, informations) : Leaflet doit le
+  // savoir, sinon la partie « visible » qu'il calcule déborde de l'écran (et on chargerait des points cachés)
+  if (window.ResizeObserver) {
+    let rt = null;
+    new ResizeObserver(() => {
+      clearTimeout(rt);
+      rt = setTimeout(() => { if (M.map && M.visible) M.map.invalidateSize({ pan: false }); }, 100);
+    }).observe($('#mapCanvas'));
+  }
   M.nav = createNavLayer({ map: M.map, ctx, getTime: () => M.t, winds: navWinds, openPopup });
   M.flight = createFlight({ map: M.map, ctx, winds: navWinds });
 }
 
-// Vents candidats pour une branche de navigation : grille AROME de la carte (si le point y est)
+// Vents candidats pour une branche de navigation : point AROME de la carte le plus proche (s'il est chargé)
 // et les cinq modèles du terrain, à la hauteur de croisière. Le calcul retient le pire.
 function navWinds(lat, lon, iso, h) {
   const out = [];
-  if (M.grid) {
-    const n = nearestPoint(M.grid, lat, lon);
-    if (n && n.km <= MAP.stepKm) {
-      const w = windAt(n.point, iso, h);
-      if (w) out.push({ speed: w.speed, dir: w.dir, src: 'AROME, carte' });
-    }
+  const n = nearestRecord(M.recs.values(), lat, lon, (r) => r.lattice === 'arome' && hasWindAt(r, iso));
+  if (n && n.km <= 3) {
+    const w = windAt(n.rec, iso, h);
+    if (w) out.push({ speed: w.speed, dir: w.dir, src: 'AROME, carte' });
   }
   const d = S().data;
   if (d) {
@@ -157,12 +180,12 @@ async function show(mode = 'meteo') {
   renderZones();
   renderAirports();
   renderLegend();
+  if (!M.restored) await restoreField(); // les derniers vents gardés s'affichent pendant le chargement
   renderAll();
-  renderWind();
   const on = layersOn();
   if (on.radar) showRadar();
   if (on.sat) showSat();
-  await applyPending();
+  applyPending();
 }
 
 function hide() {
@@ -183,13 +206,12 @@ function onLocation() {
   if (M.visible) applyPending(); // sinon : à la prochaine ouverture de la carte
 }
 
-// Recentre la carte et charge les vents du nouveau terrain
+// Recentre la carte sur le nouveau terrain ; les vents de la vue se chargent ensuite
 function applyPending() {
   const c = M.pending;
   M.pending = null;
-  if (!c) return ensureGrid();
-  M.map.setView([c.lat, c.lon], Math.max(M.map.getZoom(), MAP.zoom));
-  return ensureGrid({ center: c });
+  if (c) M.map.setView([c.lat, c.lon], Math.max(M.map.getZoom(), MAP.zoom));
+  scheduleField(0);
 }
 
 // Prévision du terrain mise à jour (verdicts, mesures, lever / coucher du soleil),
@@ -201,13 +223,13 @@ function onData() {
   renderStations();
   renderZones();
   renderAirports();
-  if (M.grid) pickTime();
+  if (M.times.length) pickTime();
   renderAll();
   if (M.nav) M.nav.refresh();
   if (M.flight) M.flight.refresh();
   if (!M.visible) return;
-  // Carte ouverte depuis longtemps : vents, radar et satellite remis à jour avec le reste
-  if (!M.gridLoading && Date.now() - M.gridAt > REFRESH_MIN * 60e3) ensureGrid();
+  // Carte ouverte depuis longtemps : vents (points de plus de 30 min), radar et satellite remis à jour
+  scheduleField(0);
   const on = layersOn();
   if (on.radar && !M.radar.anim && Date.now() - M.radar.at > 5 * 60e3) showRadar();
   if (on.sat && Date.now() - M.sat.at > 5 * 60e3) showSat();
@@ -215,14 +237,22 @@ function onData() {
 
 // « Effacer mes données »
 function reset() {
-  M.grid = null;
-  M.gridAt = 0;
-  M.gridStored = false;
-  M.gridError = null;
+  M.gen += 1; // un chargement en cours sera ignoré
+  M.recs.clear();
+  M.times = [];
+  M.tz = null;
+  M.off = 0;
+  M.hdEnd = '';
+  M.view = null;
+  M.loading = false;
+  M.error = null;
+  M.errorAt = 0;
+  M.waitUntil = 0;
   M.t = null;
   M.pending = null;
-  M.gridSeq += 1;
-  M.gridLoading = false;
+  clearTimeout(M.timer);
+  clearTimeout(M.storeTimer);
+  caches.open(DATA_CACHE).then((c) => c.delete(FIELD_KEY)).catch(() => {});
   if (!M.map) return;
   M.map.closePopup();
   M.map.setView([FRANCE.lat, FRANCE.lon], FRANCE.zoom);
@@ -241,94 +271,146 @@ function setBase(key) {
   $('#mapBase').setAttribute('aria-label', `Changer le fond de carte (actuel : ${def.label})`);
 }
 
-// ------------------------------------------------------------- grille de vent
-async function storeGrid(obj) {
-  try {
-    const c = await caches.open(DATA_CACHE);
-    await c.put(GRID_KEY, new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json' } }));
-  } catch (e) { /* pas de stockage : tant pis, la carte marche en ligne */ }
+// ------------------------------------------------------------- vents de la carte
+// Chargés tout seuls pour la partie visible (avec une marge), par lots, quand la carte ne bouge plus.
+// Un point déjà chargé et frais n'est jamais redemandé. La carte tient un budget d'appels pour ne pas
+// saturer le serveur gratuit d'Open-Meteo : quand il est atteint, elle attend son tour.
+const isFresh = (r) => Date.now() - r.at < REFRESH_MIN * 60e3;
+
+function budget() {
+  if (!M.budget) M.budget = createBudget(MAP.field.perMin, MAP.field.perHour, store.load('mapUse', []));
+  return M.budget;
 }
 
-async function restoreGrid(center) {
-  try {
-    const c = await caches.open(DATA_CACHE);
-    const r = await c.match(GRID_KEY);
-    if (!r) return false;
-    const o = await r.json();
-    if (!o || !o.center || !Array.isArray(o.raw) || distanceKm(o.center, center) > 30) return false;
-    M.grid = parseGrid(o.raw, o.points, o.center);
-    M.gridAt = o.at || 0;
-    M.gridStored = true;
-    M.step = computeStep();
-    pickTime();
-    return true;
-  } catch (e) {
-    return false;
-  }
+function boundsOf(f = 0) {
+  const b = M.map.getBounds();
+  return expandBounds({ south: b.getSouth(), north: b.getNorth(), west: b.getWest(), east: b.getEast() }, f);
 }
 
-// Charge (ou recharge) la grille. Sans centre imposé : celle déjà affichée, sinon le terrain.
-async function ensureGrid({ center = null, force = false } = {}) {
-  const st = S();
-  const c = center || (M.grid ? M.grid.center : st.loc ? { lat: st.loc.lat, lon: st.loc.lon } : null);
-  if (!c) { renderAll(); return; }
-  const sameSpot = M.grid && distanceKm(M.grid.center, c) < 0.5;
-  const fresh = sameSpot && !M.gridStored && Date.now() - M.gridAt < REFRESH_MIN * 60e3;
-  if (fresh && !force) { renderAll(); return; }
-  if (!M.grid) {
-    await restoreGrid(c); // la dernière grille gardée s'affiche pendant le téléchargement
-    renderAll();
-  }
+// Maille et pas à montrer à ce zoom, pour la hauteur et l'heure choisies. null : zoom trop large.
+function currentView() {
+  if (!M.map) return null;
+  const c = M.map.getCenter();
+  const hdOk = !M.t || !M.hdEnd || M.t <= M.hdEnd;
+  const v = chooseLattice(M.map.getZoom(), c.lat, heights()[hIdx()].m, { hdOk });
+  if (!v) return null;
+  // Très grand écran : plus de points que le maximum → plus espacés
+  const lp = latticePoints(v.key, v.si, v.sj, boundsOf(MAP.field.margin));
+  return { key: v.key, si: lp.si, sj: lp.sj };
+}
+
+function remember(recs) {
+  for (const r of recs) { M.recs.delete(r.key); M.recs.set(r.key, r); }
+  // Mémoire limitée : on oublie les points les moins récemment chargés
+  while (M.recs.size > MAP.field.keep) M.recs.delete(M.recs.keys().next().value);
+  const all = [...M.recs.values()];
+  const arome = all.filter((r) => r.lattice === 'arome');
+  M.times = recordTimes(arome.length ? arome : all);
+  const hd = recordTimes(all.filter((r) => r.lattice === 'aromehd'));
+  M.hdEnd = hd.length ? hd[hd.length - 1] : '';
+  const first = all.find((r) => r.tz);
+  if (first) { M.tz = first.tz; M.off = first.off; }
+}
+
+function scheduleField(delay = MAP.field.waitMs) {
+  clearTimeout(M.timer);
+  M.timer = null;
+  if (!M.visible || !M.map) return;
+  M.timer = setTimeout(loadField, Math.max(0, delay));
+}
+
+// Charge un lot des points manquants de la vue, puis recommence tant qu'il en manque
+async function loadField() {
+  M.timer = null;
+  if (!M.visible || !M.map || M.loading) return;
+  const v = currentView();
+  if (!v || (!layersOn().wind && M.mode === 'meteo')) { renderMsg(); return; }
+  const want = latticePoints(v.key, v.si, v.sj, boundsOf(MAP.field.margin)).points;
+  const missing = want.filter((p) => { const r = M.recs.get(p.key); return !r || !isFresh(r); });
+  if (!missing.length) return;
   if (!navigator.onLine) {
-    M.gridError = 'pas de réseau';
-    renderAll();
+    M.error = 'pas de réseau';
+    M.errorAt = Date.now();
+    renderMsg();
     return;
   }
-  const seq = ++M.gridSeq;
-  M.gridLoading = true;
-  M.gridError = null;
-  renderAll();
+  const since = Date.now() - M.errorAt;
+  if (M.error && since < MAP.field.retryMs) { scheduleField(MAP.field.retryMs - since); return; }
+  const batch = missing.slice(0, MAP.field.maxBatch);
+  const w = fieldWeight(v.key, batch.length);
+  const wait = budget().wait(w);
+  if (wait > 0) {
+    // Budget atteint : on attend son tour (la vue peut changer d'ici là)
+    M.waitUntil = Date.now() + wait;
+    renderMsg();
+    scheduleField(Math.min(wait, 15000) + 50);
+    return;
+  }
+  M.waitUntil = 0;
+  M.loading = true;
+  const gen = M.gen;
+  renderMsg();
+  budget().spend(w);
+  store.save('mapUse', budget().log());
   try {
-    const points = gridPoints(c);
-    const json = await getJson(buildGridUrl(points), { timeout: MAP.timeoutMs, prio: 2 });
-    if (seq !== M.gridSeq) return;
-    const raw = slimGrid(json);
-    M.grid = parseGrid(raw, points, c);
-    M.gridAt = Date.now();
-    M.gridStored = false;
-    M.step = computeStep();
+    const json = await getJson(buildFieldUrl(v.key, batch), { timeout: MAP.timeoutMs, prio: 2 });
+    if (gen !== M.gen) return;
+    remember(parseFieldBatch(v.key, json, batch));
+    M.error = null;
+    M.errorAt = 0;
     pickTime();
-    storeGrid({ center: c, at: M.gridAt, points, raw });
+    persistSoon();
   } catch (e) {
-    if (seq !== M.gridSeq) return;
-    M.gridError = friendlyError(e);
+    if (gen !== M.gen) return;
+    M.error = friendlyError(e);
+    M.errorAt = Date.now();
   } finally {
-    if (seq === M.gridSeq) {
-      M.gridLoading = false;
+    if (gen === M.gen) {
+      M.loading = false;
       renderAll();
       if (M.nav) M.nav.refresh();
+      scheduleField(M.error ? MAP.field.retryMs : 60);
     }
   }
 }
 
-// Écart en pixels entre deux points voisins de la grille → combien en montrer
-function computeStep() {
-  if (!M.grid || !M.map) return 1;
-  const mid = (MAP.n - 1) / 2;
-  const a = M.grid.points.find((p) => p.r === mid && p.c === mid);
-  const b = M.grid.points.find((p) => p.r === mid && p.c === mid + 1);
-  if (!a || !b) return 1;
-  const pa = M.map.latLngToContainerPoint([a.lat, a.lon]);
-  const pb = M.map.latLngToContainerPoint([b.lat, b.lon]);
-  return decimation(Math.hypot(pb.x - pa.x, pb.y - pa.y));
+// Garde hors ligne : les points les plus proches du terrain (ou du centre de la carte)
+function persistSoon() {
+  clearTimeout(M.storeTimer);
+  M.storeTimer = setTimeout(persistField, 4000);
+}
+
+async function persistField() {
+  try {
+    const st = S();
+    const c = M.map ? M.map.getCenter() : null;
+    const ref = st.loc ? { lat: st.loc.lat, lon: st.loc.lon } : c ? { lat: c.lat, lon: c.lng } : null;
+    let recs = [...M.recs.values()].filter((r) => Date.now() - r.at < 12 * 3600e3);
+    if (ref) recs = recs.map((r) => ({ r, d: distanceKm(ref, r) })).sort((a, b) => a.d - b.d).map((x) => x.r);
+    const obj = serializeRecords(recs.slice(0, MAP.field.store));
+    const cache = await caches.open(DATA_CACHE);
+    await cache.put(FIELD_KEY, new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json' } }));
+  } catch (e) { /* pas de stockage : tant pis, la carte marche en ligne */ }
+}
+
+async function restoreField() {
+  M.restored = true;
+  try {
+    const cache = await caches.open(DATA_CACHE);
+    cache.delete(OLD_GRID_KEY).catch(() => {});
+    const r = await cache.match(FIELD_KEY);
+    if (!r) return;
+    const recs = restoreRecords(await r.json()).filter((x) => Date.now() - x.at < 12 * 3600e3);
+    if (recs.length && !M.recs.size) { remember(recs); pickTime(); }
+  } catch (e) { /* rien de gardé */ }
 }
 
 // ------------------------------------------------------------- heures
-const gridNow = () => zonedIso(Date.now(), M.grid.timezone, M.grid.utcOffset);
+const gridNow = () => zonedIso(Date.now(), tzOf(), offOf());
 
 function dayHours(date) {
   const st = S();
-  let list = M.grid.times.filter((t) => t.startsWith(date));
+  let list = M.times.filter((t) => t.startsWith(date));
   const sun = st.data && st.data.sun && st.data.sun[date];
   const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
   if (st.settings.hours === 'aero' && win) {
@@ -344,9 +426,9 @@ function dayHours(date) {
 }
 
 function gridDays() {
-  if (!M.grid) return [];
+  if (!M.times.length) return [];
   const today = gridNow().slice(0, 10);
-  return [...new Set(M.grid.times.map((t) => t.slice(0, 10)))].filter((d) => d >= today && dayHours(d).list.length);
+  return [...new Set(M.times.map((t) => t.slice(0, 10)))].filter((d) => d >= today && dayHours(d).list.length);
 }
 
 const firstGoodHour = (list) => list.find((t) => t.slice(11, 13) >= '10') || list[0];
@@ -382,7 +464,9 @@ function renderTimeChange() {
   renderTime();
   renderWind();
   renderInfo();
+  renderMsg();
   if (M.nav) M.nav.refresh();
+  scheduleField(); // au-delà de l'échéance d'AROME HD, la carte repasse sur AROME
 }
 
 // ------------------------------------------------------------- affichage
@@ -393,7 +477,6 @@ function renderAll() {
   renderInfo();
   renderLive();
   renderMsg();
-  updateReloadButton();
 }
 
 function renderControls() {
@@ -431,16 +514,24 @@ function renderTime() {
   $('#mapNext').disabled = i >= list.length - 1 && di >= days.length - 1;
 }
 
+// Flèches des points chargés de la vue. Tant qu'AROME HD n'est pas arrivé, AROME le remplace.
 function renderWind() {
   if (!M.windLayer) return;
   M.windLayer.clearLayers();
-  if (!M.grid || !M.t || !layersOn().wind) return;
+  let v = currentView();
+  M.view = v;
+  if (!v || !M.t || !layersOn().wind) return;
   const h = heights()[hIdx()].m;
   const L = S().profile && S().profile.limits;
   const u = unit();
-  const mid = (MAP.n - 1) / 2;
-  for (const p of M.grid.points) {
-    if (M.step > 1 && ((p.r - mid) % M.step || (p.c - mid) % M.step)) continue;
+  const b = boundsOf(0.04);
+  let pts = latticePoints(v.key, v.si, v.sj, b).points.map((p) => M.recs.get(p.key)).filter((r) => r && hasWindAt(r, M.t));
+  if (!pts.length && v.key === 'aromehd') {
+    const a = { key: 'arome', si: 1, sj: 1 };
+    const alt = latticePoints(a.key, a.si, a.sj, b).points.map((p) => M.recs.get(p.key)).filter((r) => r && hasWindAt(r, M.t));
+    if (alt.length) { v = a; M.view = a; pts = alt; }
+  }
+  for (const p of pts) {
     const w = windAt(p, M.t, h);
     if (!w) continue;
     const s = h <= 10 ? surfaceAt(p, M.t) : null;
@@ -592,11 +683,16 @@ function renderTerrain() {
 function renderInfo() {
   const st = S();
   const parts = [];
-  if (M.grid) {
-    const r = st.meta && st.meta[MAP.meta];
+  const v = M.view;
+  if (v && M.windLayer && M.windLayer.getLayers().length) {
+    const Lt = lattice(v.key);
+    const r = st.meta && st.meta[Lt.meta];
     const run = r && isNum(r.init) ? `, calcul de ${zonedIso(r.init * 1000, 'UTC', 0).slice(11, 13)} h UTC` : '';
-    let txt = `Vent prévu ${MAP.label}${run}`;
-    if (M.gridStored || M.gridError) txt += `, téléchargé ${shortDateTime(zonedIso(M.gridAt, tzOf(), offOf()))}`;
+    let txt = `Vent prévu ${Lt.label}${run}, un point tous les ${spacingText(v.key, v.si, v.sj, M.map.getCenter().lat)}`;
+    if (v.si === 1 && v.sj === 1) txt += ' (maille du modèle)';
+    // Points pas mis à jour (hors ligne, serveur indisponible) : on dit de quand ils datent
+    const old = [...M.recs.values()].filter((x) => x.lattice === v.key && !isFresh(x));
+    if (old.length && (M.error || !navigator.onLine)) txt += `, téléchargé ${shortDateTime(zonedIso(Math.min(...old.map((x) => x.at)), tzOf(), offOf()))}`;
     parts.push(`${esc(txt)}.`);
   }
   if (M.t && st.verdicts && st.verdicts.get(M.t)) {
@@ -643,24 +739,22 @@ function renderLegend() {
 function renderMsg() {
   const st = S();
   const box = $('#mapMsg');
+  const shown = !!(M.windLayer && M.windLayer.getLayers().length);
+  const windOn = layersOn().wind;
   let txt = '';
-  if (!st.loc) txt = 'Choisis un terrain, ou touche la carte pour voir la prévision d’un endroit.';
-  else if (M.gridLoading && !M.grid) txt = 'Chargement des vents AROME…';
-  else if (M.gridError && !M.grid) txt = `Vents de la carte indisponibles : ${M.gridError}.`;
-  else if (M.grid && !M.t) txt = 'Plus de prévision AROME à venir dans ces données : actualise la carte.';
-  else if (M.gridLoading) txt = 'Mise à jour des vents…';
-  if ((M.mode === 'nav' && st.loc && !(M.gridLoading && !M.grid)) || M.mode === 'vol') txt = '';
+  let small = true;
+  if (!st.loc && !shown) { txt = 'Choisis un terrain, ou touche la carte pour voir la prévision d’un endroit.'; small = false; }
+  if (windOn && M.map && !currentView()) txt = txt || 'Zoome pour voir les vents.';
+  else if (windOn && M.waitUntil > Date.now()) txt = 'Vents : courte pause pour ménager le serveur météo gratuit…';
+  else if (windOn && M.loading) { txt = shown ? 'Chargement des vents…' : 'Chargement des vents AROME…'; small = shown; }
+  else if (windOn && M.error) {
+    txt = shown ? `Vents non mis à jour (${M.error}) : nouvel essai dans une minute.` : `Vents de la carte indisponibles : ${M.error}.`;
+    small = shown;
+  } else if (windOn && M.recs.size && !M.t) { txt = 'Plus de prévision AROME à venir dans ces données.'; small = false; }
+  if ((M.mode === 'nav' && st.loc && !(M.loading && !shown)) || M.mode === 'vol') txt = '';
   box.textContent = txt;
   box.hidden = !txt;
-  box.classList.toggle('small', !!M.grid && !!M.t);
-}
-
-function updateReloadButton() {
-  const btn = $('#mapReload');
-  if (!M.map || M.gridLoading || (!S().loc && !M.grid)) { btn.hidden = true; return; }
-  const c = M.map.getCenter();
-  const ref = M.grid ? M.grid.center : S().loc;
-  btn.hidden = distanceKm(ref, { lat: c.lat, lon: c.lng }) <= MAP.reloadKm;
+  box.classList.toggle('small', small);
 }
 
 // ------------------------------------------------------------- bulles d'information
@@ -675,7 +769,7 @@ function openPopup(latlng, html) {
 }
 
 function whenText() {
-  if (!M.t || !M.grid) return '';
+  if (!M.t || !M.times.length) return '';
   return `${dayLabel(M.t.slice(0, 10), gridNow().slice(0, 10))} à ${Number(M.t.slice(11, 13))} h`;
 }
 
@@ -702,7 +796,7 @@ function pointHtml(p, touched) {
   if (s && isNum(s.precip)) extra.push(`pluie ${fmtDec(s.precip, 1)} mm`);
   if (s && isNum(s.clow)) extra.push(`nuages bas ${Math.round(s.clow)} %`);
   const dist = st.loc ? distanceKm(st.loc, p) : null;
-  const meta = [MAP.label, whenText()];
+  const meta = [lattice(p.lattice).label, whenText()];
   if (isNum(p.elev)) meta.push(`sol à ${Math.round(p.elev)} m`);
   if (isNum(dist)) meta.push(`à ${fmtDec(dist, 1)} km de ton terrain`);
   const title = touched ? `Point touché · ${esc(coordsText(touched.lat, touched.lng))}` : 'Vent prévu à ce point';
@@ -756,9 +850,11 @@ function terrainHtml() {
 function onMapClick(e) {
   const ll = e.latlng;
   if (M.mode === 'nav') { M.nav.onMapClick(ll); return; }
-  const n = M.grid && M.t ? nearestPoint(M.grid, ll.lat, ll.lng) : null;
-  if (n && n.km <= MAP.stepKm * 0.75) {
-    openPopup(ll, pointHtml(n.point, { lat: ll.lat, lng: ll.lng, km: n.km }));
+  const v = M.view;
+  const n = v && M.t ? nearestRecord(M.recs.values(), ll.lat, ll.lng, (r) => r.lattice === v.key && hasWindAt(r, M.t)) : null;
+  const sp = v ? spacingKm(v.key, v.si, v.sj, ll.lat) : null;
+  if (n && n.km <= Math.max(sp.ns, sp.ew) * 0.6) {
+    openPopup(ll, pointHtml(n.rec, { lat: ll.lat, lng: ll.lng, km: n.km }));
     return;
   }
   const st = S();
@@ -873,7 +969,7 @@ function onLayerToggle(k) {
   on[k] = !on[k];
   ctx.saveSettings({ mapLayers: on });
   renderControls();
-  if (k === 'wind') renderWind();
+  if (k === 'wind') { renderWind(); renderInfo(); renderMsg(); if (on.wind) scheduleField(0); }
   if (k === 'stations') renderStations();
   if (k === 'zones') { renderZones(); renderLegend(); }
   if (k === 'airports') renderAirports();
@@ -901,10 +997,13 @@ function bindControls() {
     if (M.map) M.map.closePopup();
     renderControls();
     renderWind();
+    renderInfo();
+    renderMsg();
+    scheduleField(0); // au sol et à 100 m, les zooms serrés passent sur AROME HD
   });
   $('#mapDays').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-mday]');
-    if (!b || !M.grid) return;
+    if (!b || !M.times.length) return;
     const { list } = dayHours(b.dataset.mday);
     if (!list.length) return;
     M.t = b.dataset.mday === gridNow().slice(0, 10) ? list[0] : firstGoodHour(list);
@@ -923,11 +1022,6 @@ function bindControls() {
   $('#mapHome').addEventListener('click', () => {
     const st = S();
     if (M.map && st.loc) M.map.setView([st.loc.lat, st.loc.lon], Math.max(M.map.getZoom(), MAP.zoom));
-  });
-  $('#mapReload').addEventListener('click', () => {
-    if (!M.map) return;
-    const c = M.map.getCenter();
-    ensureGrid({ center: { lat: +c.lat.toFixed(4), lon: +c.lng.toFixed(4) }, force: true });
   });
   $('#mapRadarPlay').addEventListener('click', toggleRadarAnim);
   $('#mapCanvas').addEventListener('click', onAction);

@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.3.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -119,25 +119,47 @@ export const SAT = {
 };
 
 // ------------------------------------------------------------ lot 4 : carte
-// Grille de vent de la carte : AROME 2,5 km (Météo-France), 9 × 9 points espacés de 4 km
-// autour du centre choisi (± 16 km). Hauteurs proposées : sol à 1 000 m au-dessus du sol.
+// Vents de la carte : chaque flèche est un point de la maille du modèle (aucune valeur entre deux points).
+// Deux mailles du même modèle Météo-France (vérifiées sur l'API, comme les autres modèles) :
+//  - AROME 2,5 km (maille de 0,025°) : toutes les hauteurs de la carte ;
+//  - AROME HD 1,5 km (maille de 0,01°) : vent jusqu'à 100 m seulement, pour les zooms serrés.
+// Les points de la partie visible se chargent seuls, par lots, sous une part des quotas gratuits
+// d'Open-Meteo (600 appels par minute, 5 000 par heure ; un point coûte un appel par tranche de
+// 10 variables).
 export const MAP = {
-  api: 'meteofrance_arome_france',
-  meta: 'meteofrance_arome_france0025',
-  label: 'AROME 2,5 km',
-  windHeights: [10, 50, 100, 150, 200],
-  pressure: [1000, 950, 925, 900, 850],
-  extra: ['wind_gusts_10m', 'precipitation', 'cloud_cover_low'],
-  n: 9,
-  stepKm: 4,
-  days: 3,
+  lattices: {
+    arome: {
+      key: 'arome', api: 'meteofrance_arome_france', meta: 'meteofrance_arome_france0025', label: 'AROME 2,5 km', cell: 0.025,
+      // Hauteurs de la carte exactes (10, 100, 200 m) ; au-dessus, mêmes niveaux de pression que les tableaux
+      windHeights: [10, 100, 200], pressure: [1000, 950, 925, 900, 850], maxH: Infinity,
+    },
+    aromehd: {
+      key: 'aromehd', api: 'meteofrance_arome_france_hd', meta: 'meteofrance_arome_france_hd', label: 'AROME HD 1,5 km', cell: 0.01,
+      windHeights: [10, 20, 50, 100], pressure: [], maxH: 100,
+    },
+  },
+  extra: ['wind_gusts_10m'], // rafales au sol (limites du pilote) ; la pluie est sur le radar
+  field: {
+    minPx: 56,        // écart minimal entre deux flèches côte à côte (la flèche et ses chiffres)
+    minPxY: 40,       // et l'une au-dessus de l'autre (une flèche est moins haute que large)
+    minZoom: 8,       // plus large : pas de vents (la France entière ferait trop de points)
+    margin: 0.08,     // marge chargée autour de l'écran, pour suivre un petit déplacement
+    maxBatch: 80,     // points par demande au plus
+    maxView: 400,     // points d'une vue au plus (sinon on espace davantage)
+    perMin: 500,      // appels Open-Meteo par minute réservés à la carte (sur 600)
+    perHour: 3000,    // et par heure (sur 5 000)
+    keep: 1200,       // points gardés en mémoire
+    store: 250,       // points gardés sur le téléphone pour le hors ligne
+    hours: 54,        // heures de prévision demandées (AROME s'arrête vers +51 h)
+    waitMs: 450,      // délai après le dernier geste avant de charger
+    retryMs: 60000,   // après une erreur, nouvel essai automatique
+  },
+  zoom: 11,
+  timeoutMs: 45000,
   heights: {
     m: [{ m: 10, label: 'Sol' }, { m: 100, label: '100 m' }, { m: 200, label: '200 m' }, { m: 300, label: '300 m' }, { m: 500, label: '500 m' }, { m: 1000, label: '1 000 m' }],
     ft: [{ m: 10, label: 'Sol' }, { m: 91.44, label: '300 ft' }, { m: 213.36, label: '700 ft' }, { m: 304.8, label: '1 000 ft' }, { m: 457.2, label: '1 500 ft' }, { m: 914.4, label: '3 000 ft' }],
   },
-  zoom: 11,
-  reloadKm: 10,     // au-delà, on propose de charger les vents du nouvel endroit
-  timeoutMs: 45000,
   tiles: {
     plan: {
       label: 'Plan IGN',

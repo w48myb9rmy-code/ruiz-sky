@@ -2,14 +2,14 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés ; v1.2.0 = onglet Windgram, avec le sondage, présenté comme sur les sites de vol libre pour comparer ; v1.2.1 = windgram plus grand, vitesse du vent écrite à côté de chaque flèche). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
+État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés ; v1.2.0 = onglet Windgram, avec le sondage, présenté comme sur les sites de vol libre pour comparer ; v1.2.1 = windgram plus grand, vitesse du vent écrite à côté de chaque flèche ; v1.3.0 = vents de la carte chargés tout seuls, plus de points en zoomant). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 
 | Contrôle | Où | Ce qu'il prouve |
 |---|---|---|
-| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage (108 tests) |
-| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, windgram et sondage, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (34 étapes, en clair et en sombre) |
+| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage (111 tests) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, windgram et sondage, carte, zones, navigation, vol simulé, aide, plein soleil, réglages, hors ligne (36 étapes, en clair et en sombre) |
 | Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
 
 ## 2. Points critiques à relire, lot par lot
@@ -33,8 +33,13 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Mesure à moins de 15 km et de moins de 45 min → jugée directement pour l'heure en cours et la suivante.
 - METAR convertis des nœuds en km/h (× 1,852).
 
-### Lot 4 — carte (`js/grid.js`, `js/map.js`)
-- La grille utilise exactement le même calcul que les tableaux (mêmes fonctions), sur AROME 2,5 km seul : c'est écrit sur la carte et dans chaque bulle.
+### Lot 4 — carte (`js/grid.js`, `js/map.js`), revu en v1.3.0
+- Chaque flèche est un point de la maille du modèle : rien n'est calculé entre deux points. Les points sont demandés aux coordonnées exactes de la maille (multiples de 0,025° pour AROME, de 0,01° pour AROME HD) ; l'autocontrôle vérifie sur la vraie API qu'ils tombent bien sur leur maille, sans doublon.
+- Densité : à chaque zoom, le plus petit pas (1, 2, 4… mailles) qui laisse au moins 56 px entre deux flèches côte à côte et 40 px l'une au-dessus de l'autre. Au sol et à 100 m, quand AROME est déjà à sa maille et que ses points sont à plus de 112 px, la carte passe sur AROME HD (vent calculé jusqu'à 100 m seulement ; au-delà de son échéance, retour sur AROME). En dessous du zoom 8, pas de vents. La maille et l'écart des points sont écrits sous la carte.
+- Chargement automatique : quand la carte ne bouge plus (0,45 s), les points manquants de la vue et d'une marge de 8 % sont demandés par lots de 80 au plus, du centre vers les bords ; un point déjà chargé sert à tous les zooms et n'est redemandé qu'après 30 min. Le niveau du vent est le même calcul que les tableaux (mêmes niveaux de pression ; à 10, 100 et 200 m, valeurs exactes ; un test le vérifie).
+- Quotas du serveur gratuit d'Open-Meteo (600 appels par minute, 5 000 par heure ; un point compte un appel par tranche de 10 variables, soit 2,2 pour AROME et 1 pour AROME HD) : la carte s'en réserve 500 par minute et 3 000 par heure, comptés sur le téléphone ; au-delà, elle attend son tour et l'écrit (« courte pause »). Erreur : nouvel essai automatique au bout d'une minute.
+- Hors ligne : les 250 points frais les plus proches du terrain sont gardés sur le téléphone (12 h au plus) ; 1 200 points au plus en mémoire.
+- La carte suit sa vraie taille (le panneau du bas change de hauteur), pour ne pas charger de points cachés.
 - Les contours orange / rouge comparent le vent de chaque point aux limites du pilote (sol : vent et rafales ; en l'air : limite « vent en l'air »).
 - La majoration par les mesures n'est pas appliquée à la carte : un avertissement s'affiche quand elle est active.
 - Radar RainViewer : images limitées au niveau de zoom 7 (≈ 1 km), agrandies au-delà.
@@ -55,7 +60,7 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 ### Lot 6 — préparation de navigation (`js/nav.js`, `js/navmap.js`)
 - La route part du terrain et y revient si « Retour au terrain » est activé ; chaque toucher sur la carte ajoute un point.
 - Triangle des vitesses : vent décomposé en composantes de face et de travers ; correction de dérive = asin(travers / vitesse air) ; vitesse sol = vitesse air × cos(correction) − vent de face. Travers plus fort que la vitesse air, ou vitesse sol sous 12 km/h → rouge.
-- Vent de chaque branche : au milieu de la branche, à l'heure estimée de passage, à la hauteur de croisière ; **le pire** des cinq modèles du terrain et de la grille AROME de la carte (vitesse sol la plus faible).
+- Vent de chaque branche : au milieu de la branche, à l'heure estimée de passage, à la hauteur de croisière ; **le pire** des cinq modèles du terrain et du point AROME de la carte le plus proche, s'il est chargé à moins de 3 km (vitesse sol la plus faible).
 - Vent en l'air au-delà de la limite du pilote → rouge ; à 80 % → orange.
 - Carburant : consommation × temps ; réserve (30 min par défaut) entamée à l'arrivée → rouge ; carburant insuffisant → rouge.
 - Demi-tour : après chaque point, le retour direct au départ (avec le vent) doit garder la réserve, sinon rouge (« point de non-retour dépassé »).
