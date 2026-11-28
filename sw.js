@@ -1,7 +1,7 @@
 // RUIZ SKY — service worker : garde l'appli sur le téléphone pour l'ouvrir sans réseau.
 // Les prévisions ne passent pas par ici : elles vont toujours chercher le réseau,
 // et l'appli garde elle-même la dernière prévision de chaque lieu.
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const CACHE = `ruizsky-${VERSION}`;
 const SHELL = [
   './',
@@ -9,6 +9,8 @@ const SHELL = [
   './css/app.css',
   './js/app.js',
   './js/config.js',
+  './js/grid.js',
+  './js/map.js',
   './js/meteo.js',
   './js/obs.js',
   './js/obsui.js',
@@ -19,6 +21,8 @@ const SHELL = [
   './js/util.js',
   './js/verdict.js',
   './js/wind.js',
+  './vendor/leaflet/leaflet.js',
+  './vendor/leaflet/leaflet.css',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
@@ -37,7 +41,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('ruizsky-') && k !== CACHE).map((k) => caches.delete(k))))
+      // Seules les anciennes versions de l'appli sont effacées (ruizsky-0.3.0…), pas les données (ruizsky-data)
+      .then((keys) => Promise.all(keys.filter((k) => /^ruizsky-\d/.test(k) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

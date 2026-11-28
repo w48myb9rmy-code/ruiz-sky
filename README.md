@@ -1,8 +1,8 @@
 # RUIZ SKY
 
-Météo dédiée au paramoteur : le vent du sol à 1 500 m, heure par heure, avec cinq modèles comparés (AROME HD, AROME, ARPEGE, ICON-EU, ECMWF).
+Météo dédiée au paramoteur : le vent du sol à 1 500 m, heure par heure, avec cinq modèles comparés (AROME HD, AROME, ARPEGE, ICON-EU, ECMWF), un verdict selon tes limites, les mesures réelles des balises et une carte des vents.
 
-Application web autonome : pas de serveur, pas de compte. Le téléphone interroge directement [Open-Meteo](https://open-meteo.com/). Les terrains, réglages et la dernière prévision de chaque lieu restent sur le téléphone.
+Application web autonome : pas de serveur, pas de compte. Le téléphone interroge directement les services de données. Les terrains, réglages et la dernière prévision de chaque lieu restent sur le téléphone.
 
 ## Installer sur iPhone
 
@@ -10,15 +10,25 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 2. Bouton **Partager** → **Sur l'écran d'accueil**.
 3. Lancer RUIZ SKY depuis son icône : elle s'ouvre en plein écran et reste consultable sans réseau (dernière prévision gardée).
 
+## Ce que fait l'appli
+
+- **Prévision** : verdict heure par heure (au pire des cinq modèles et des scénarios d'ensemble), créneaux dans tes limites, tableaux du vent au sol et en altitude, ciel, fraîcheur des données, check-list avant décollage.
+- **Mesures réelles** : balises OpenWindMap / Pioupiou et METAR des aérodromes, comparées à la prévision ; si le vent mesuré près du terrain dépasse la prévision, la prévision du jour est majorée (jamais diminuée).
+- **Satellite** : image Meteosat centrée sur le terrain.
+- **Carte** : vent AROME 2,5 km du sol à 1 000 m sur une grille de 9 × 9 points (± 16 km), contour orange ou rouge quand tes limites sont approchées ou dépassées, radar de pluie des 2 dernières heures, satellite, balises, terrain et axe de décollage. Toucher un point donne son profil de vent et la prévision complète à cet endroit.
+
 ## Avertissement
 
-RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote sur place, ni la météo aéronautique officielle, ni les NOTAM. Une prévision peut se tromper.
+RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote sur place, ni la météo aéronautique officielle, ni les NOTAM. Une prévision peut se tromper. La carte n'utilise qu'un modèle (AROME) : le verdict du terrain reste la référence.
 
 ## Données
 
-Prévisions : Open-Meteo.com, licence CC BY 4.0, à partir des modèles de Météo-France (AROME, ARPEGE), du DWD (ICON-EU) et de l'ECMWF. Usage non commercial.
+- Prévisions : Open-Meteo.com, licence CC BY 4.0, à partir des modèles de Météo-France (AROME, ARPEGE), du DWD (ICON-EU) et de l'ECMWF. Usage non commercial.
+- Mesures : réseau OpenWindMap / Pioupiou ; METAR d'aviationweather.gov, récupérés toutes les 20 min par la tâche automatique du dépôt (branche `data-obs`).
+- Satellite : EUMETSAT (EUMETView). Radar de pluie : RainViewer (images jusqu'au niveau de zoom 7, agrandies au-delà).
+- Fonds de carte : IGN (Géoplateforme) et contributeurs OpenStreetMap. Affichage : Leaflet 1.9.4 (licence BSD, copie dans `vendor/leaflet`).
 
 ## Contrôles
 
-- `node --test tests/core.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

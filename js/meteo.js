@@ -27,7 +27,7 @@ export function buildUrl(loc, src, primary) {
   return `${API_FORECAST}?${p}`;
 }
 
-async function getJson(url, { signal, timeout = 20000 } = {}) {
+export async function getJson(url, { signal, timeout = 20000 } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   const onAbort = () => ctl.abort();

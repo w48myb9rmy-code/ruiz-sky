@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -116,4 +116,51 @@ export const SAT = {
   halfLat: 1.2,
   halfLon: 1.7,
   size: 640,
+};
+
+// ------------------------------------------------------------ lot 4 : carte
+// Grille de vent de la carte : AROME 2,5 km (Météo-France), 9 × 9 points espacés de 4 km
+// autour du centre choisi (± 16 km). Hauteurs proposées : sol à 1 000 m au-dessus du sol.
+export const MAP = {
+  api: 'meteofrance_arome_france',
+  meta: 'meteofrance_arome_france0025',
+  label: 'AROME 2,5 km',
+  windHeights: [10, 50, 100, 150, 200],
+  pressure: [1000, 950, 925, 900, 850],
+  extra: ['wind_gusts_10m', 'precipitation', 'cloud_cover_low'],
+  n: 9,
+  stepKm: 4,
+  days: 3,
+  heights: {
+    m: [{ m: 10, label: 'Sol' }, { m: 100, label: '100 m' }, { m: 200, label: '200 m' }, { m: 300, label: '300 m' }, { m: 500, label: '500 m' }, { m: 1000, label: '1 000 m' }],
+    ft: [{ m: 10, label: 'Sol' }, { m: 91.44, label: '300 ft' }, { m: 213.36, label: '700 ft' }, { m: 304.8, label: '1 000 ft' }, { m: 457.2, label: '1 500 ft' }, { m: 914.4, label: '3 000 ft' }],
+  },
+  zoom: 11,
+  reloadKm: 10,     // au-delà, on propose de charger les vents du nouvel endroit
+  timeoutMs: 45000,
+  tiles: {
+    plan: {
+      label: 'Plan IGN',
+      url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+      attribution: '© <a href="https://www.ign.fr/">IGN</a>',
+      maxNativeZoom: 18,
+    },
+    photo: {
+      label: 'Photo IGN',
+      url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+      attribution: '© <a href="https://www.ign.fr/">IGN</a>',
+      maxNativeZoom: 19,
+    },
+    osm: {
+      label: 'OpenStreetMap',
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
+      maxNativeZoom: 19,
+    },
+  },
+  // Radar de pluie (RainViewer) : 2 dernières heures, une image toutes les 10 min.
+  // Le service gratuit ne fournit les images que jusqu'au niveau de zoom 7 (≈ 1 km par point) :
+  // elles sont agrandies au-delà.
+  radarApi: 'https://api.rainviewer.com/public/weather-maps.json',
+  radarColor: 2,
 };

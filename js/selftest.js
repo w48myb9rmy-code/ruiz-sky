@@ -7,6 +7,10 @@ import { interpolateProfile, fromUV } from './wind.js';
 import { buildColumns, buildSurfaceTable, buildProfileTable } from './ui.js';
 import { fmtSpeed } from './units.js';
 import { isNum, esc } from './util.js';
+import { MAP } from './config.js';
+import { getJson } from './meteo.js';
+import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt } from './grid.js';
+import { distanceKm } from './obs.js';
 
 const POINTS = [
   { name: 'La Rochelle (côte)', lat: 46.1603, lon: -1.1511 },
@@ -174,6 +178,43 @@ async function checkPoint(p) {
   return { res, summary, d };
 }
 
+// Carte : chaque flèche de la grille doit reprendre exactement la valeur brute d'AROME
+async function checkGrid(center) {
+  const res = { pass: 0, fail: 0, notes: [] };
+  const ok = (cond, msg) => { if (cond) res.pass++; else { res.fail++; if (res.notes.length < 25) res.notes.push(msg); } };
+  const points = gridPoints(center);
+  const raw = slimGrid(await getJson(buildGridUrl(points), { timeout: MAP.timeoutMs }));
+  const g = parseGrid(raw, points, center);
+  ok(g.points.length === MAP.n * MAP.n, `nombre de points ${g.points.length}`);
+  let far = 0;
+  g.points.forEach((p, i) => {
+    const H = raw[i].hourly;
+    const d = distanceKm(p, { lat: raw[i].latitude, lon: raw[i].longitude });
+    if (d > 2.5) far++;
+    H.time.forEach((t, k) => {
+      for (const z of MAP.windHeights) {
+        const sp = H[`wind_speed_${z}m`][k];
+        const dir = H[`wind_direction_${z}m`][k];
+        if (!isNum(sp) || !isNum(dir)) continue;
+        const w = windAt(p, t, z);
+        ok(w && Math.abs(w.speed - sp) < 1e-6 && (sp < 0.5 || angDiff(w.dir, dir) < 1e-6), `point ${i} ${t} ${z} m : brut ${sp}/${dir}, carte ${w && w.speed.toFixed(2)}/${w && w.dir.toFixed(1)}`);
+      }
+      for (const pl of MAP.pressure) {
+        const gp = H[`geopotential_height_${pl}hPa`][k];
+        const lvl = p.md.levels[p.md.idx.get(t)].find((L) => L.p === pl);
+        if (!lvl || !isNum(gp)) continue;
+        ok(Math.abs(lvl.h - (gp - p.elev)) < 1e-6, `point ${i} ${t} ${pl} hPa : hauteur ${lvl.h} au lieu de ${gp - p.elev}`);
+      }
+      const w10 = H.wind_speed_10m[k];
+      const gu = H.wind_gusts_10m[k];
+      if (isNum(w10) && isNum(gu)) ok(surfaceAt(p, t).gust === Math.max(gu, w10), `point ${i} ${t} : rafale`);
+      if (isNum(w10)) ok(windAt(p, t, 6000) === null, `point ${i} ${t} : valeur inventée à 6000 m`);
+    });
+  });
+  ok(far === 0, `${far} point(s) à plus de 2,5 km de la maille AROME`);
+  return { res, g };
+}
+
 async function main() {
   log(`<p>Démarré à ${new Date().toLocaleTimeString('fr-FR')}</p>`);
   let total = 0;
@@ -191,6 +232,18 @@ async function main() {
       fails++;
       log(`<section><h2>${esc(p.name)} — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
     }
+  }
+  try {
+    const center = { lat: 45.6281, lon: -1.0315 };
+    const { res, g } = await checkGrid(center);
+    total += res.pass + res.fail;
+    fails += res.fail;
+    log(`<section><h2>Carte : grille AROME autour de Royan — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
+      <p>${g.points.length} points, ${g.times.length} heures avec du vent calculé.</p>
+      ${res.notes.length ? `<ul class="notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`);
+  } catch (e) {
+    fails++;
+    log(`<section><h2>Carte : grille AROME — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
   }
   const meta = await fetchMeta();
   const metaLines = Object.entries(meta).map(([id, r]) => (r ? `${id} : calcul ${new Date(r.init * 1000).toISOString().slice(0, 16)}Z, publié ${new Date(r.avail * 1000).toISOString().slice(11, 16)}Z, toutes les ${r.interval / 3600} h` : `${id} : <b>inconnu</b>`));

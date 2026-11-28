@@ -1,4 +1,4 @@
-// RUIZ SKY — contrôleur de l'application (lots 1 et 2)
+// RUIZ SKY — contrôleur de l'application (lots 1 à 4)
 import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT } from './config.js';
 import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
@@ -14,7 +14,10 @@ import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_F
 import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
 
-const DEFAULTS = { speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour' };
+const DEFAULTS = {
+  speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour',
+  mapBase: 'plan', mapLayers: { wind: true, radar: false, sat: false, stations: true }, mapH: 0,
+};
 const CHECKS = [
   'Manche à air observée : vent régulier et dans mes limites',
   'Ciel regardé : pas de nuages bas ni d’averse qui approche',
@@ -39,6 +42,7 @@ const S = {
   stationFc: null,
   obs: null,
   satTime: {},
+  view: 'forecast',
   fetchedAt: 0,
   day: 0,
   loading: false,
@@ -214,7 +218,7 @@ function renderAll() {
   const has = !!(S.data && S.data.times.length);
   $('#onboarding').hidden = !!S.loc;
   $('#forecast').hidden = !S.loc || !has;
-  if (!has) return;
+  if (!has) { if (mapApi) mapApi.onData(); return; }
   if (S.day >= S.data.dates.length) S.day = 0;
   if (!S.data.models[S.settings.model]) {
     const alt = MODEL_ORDER_FOR_PROFILE.find((k) => S.data.models[k]);
@@ -231,6 +235,7 @@ function renderAll() {
   $('#runs').innerHTML = buildRuns(S.data, S.meta, S.fetchedAt, Date.now());
   $('#scale').innerHTML = buildScale(S.settings.speed);
   $('#scaleUnit').textContent = speedLabel(S.settings.speed);
+  if (mapApi) mapApi.onData();
 }
 
 function renderSlots() {
@@ -458,7 +463,48 @@ function setLocation(loc) {
   S.day = 0;
   closeSheets();
   loadCachedThenRefresh();
+  if (mapApi) mapApi.onLocation();
   window.scrollTo(0, 0);
+}
+
+// ------------------------------------------------------------------ vues
+// La carte (et la bibliothèque Leaflet) ne se charge qu'à la première ouverture.
+let mapApi = null;
+let mapPromise = null;
+const mapCtx = {
+  state: () => S,
+  setLocation: (loc) => { setLocation(loc); setView('forecast'); },
+  saveSettings: (patch) => { Object.assign(S.settings, patch); store.save('settings', S.settings); },
+  toast,
+};
+
+function measureBars() {
+  const st = document.documentElement.style;
+  st.setProperty('--hdrh', `${Math.round($('header.top').getBoundingClientRect().height)}px`);
+  st.setProperty('--navh', `${Math.round($('#bottomNav').getBoundingClientRect().height)}px`);
+}
+
+async function setView(v) {
+  const view = v === 'map' ? 'map' : 'forecast';
+  S.view = view;
+  document.body.dataset.view = view;
+  document.querySelectorAll('#bottomNav button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'));
+  $('#mapView').hidden = view !== 'map';
+  hideInfo();
+  measureBars();
+  if (view !== 'map') { if (mapApi) mapApi.hide(); return; }
+  try {
+    if (!mapApi) {
+      mapPromise = mapPromise || import('./map.js').then((m) => m.createMap(mapCtx));
+      mapApi = await mapPromise;
+    }
+    if (S.view === 'map') await mapApi.show();
+  } catch (e) {
+    mapPromise = null;
+    const box = $('#mapMsg');
+    box.hidden = false;
+    box.textContent = navigator.onLine ? `Carte indisponible : ${(e && e.message) || e}` : 'Carte indisponible : ouvre-la une première fois avec du réseau.';
+  }
 }
 
 // --------------------------------------------------------------- feuilles
@@ -685,6 +731,8 @@ function clearData(btn) {
     return;
   }
   store.clearAll();
+  if ('caches' in window) caches.delete('ruizsky-data').catch(() => {});
+  if (mapApi) mapApi.reset();
   S.settings = { ...DEFAULTS };
   S.profile = normalizeProfile(null);
   S.favs = [];
@@ -793,6 +841,11 @@ function bind() {
   ['#surfaceTable', '#profileTable'].forEach((sel) => $(sel).addEventListener('click', onGridTap));
   $('#cellInfo').addEventListener('click', (e) => { if (e.target.closest('.infoclose')) hideInfo(); });
   $('#updateBtn').addEventListener('click', () => window.location.reload());
+  $('#bottomNav').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-view]');
+    if (b) setView(b.dataset.view);
+  });
+  window.addEventListener('resize', measureBars);
   window.addEventListener('online', () => { S.offline = false; refresh(); });
   window.addEventListener('offline', () => { S.offline = true; renderStatus(); });
   document.addEventListener('visibilitychange', () => {
@@ -806,6 +859,8 @@ function bind() {
 function init() {
   applyTheme();
   $('#version').textContent = `${APP_NAME} v${APP_VERSION}`;
+  document.body.dataset.view = 'forecast';
+  measureBars();
   bind();
   registerSW();
   if (S.loc) loadCachedThenRefresh();
