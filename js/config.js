@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.0.5';
+export const APP_VERSION = '1.1.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -14,7 +14,7 @@ export const apiMeta = (id) => `https://api.open-meteo.com/data/${id}/static/met
 export const SURFACE_VARS = [
   'wind_gusts_10m', 'temperature_2m', 'dew_point_2m',
   'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high',
-  'precipitation', 'cape', 'visibility', 'pressure_msl',
+  'precipitation', 'cape', 'visibility', 'pressure_msl', 'shortwave_radiation',
 ];
 
 // Modèles. On ne demande que les hauteurs que chaque modèle calcule vraiment

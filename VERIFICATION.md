@@ -2,7 +2,7 @@
 
 Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
 
-État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
+État : les 8 lots sont livrés (v1.0.0 ; v1.0.1 = esthétique épurée et mode sombre retravaillé ; v1.0.2-1.0.3 = carte allégée : flèches fines de la couleur du vent avec leurs chiffres, chiffres orange ou rouges près ou au-delà des limites ; v1.0.4 = nouveau logo, un paramotoriste ; v1.0.5 = demandes à Open-Meteo en file d'attente (3 à la fois) avec nouvel essai si le serveur est saturé ; v1.1.0 = thermiques estimés). Reste à faire : la relecture finale (section 6) et le rodage sur le terrain (section 3).
 
 ## 1. Comment vérifier
 
@@ -78,6 +78,14 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 - Fiabilité locale : chaque comparaison mesure / prévision la plus forte (stations à moins de 25 km) est gardée 30 jours par terrain ; à partir de 5 comparaisons, l'appli affiche combien de fois la mesure a dépassé la prévision de plus de 15 % et l'écart médian ; au-delà de 30 % de dépassements, elle conseille de garder de la marge. **C'est une information : elle ne modifie pas le verdict** (seule la majoration du jour, lot 3, le fait).
 - Thème « plein soleil » (contraste maximal), aide intégrée, zones dangereuses signalées en vol, zones de classe G retirées de la liste des zones proches.
 
+### Thermiques estimés, v1.1.0 (`js/thermal.js`, `js/verdict.js`, `js/ui.js`)
+- Aucun modèle d'Open-Meteo ne fournit la force des thermiques ni la hauteur de couche limite pour AROME et ARPEGE : l'appli les **estime** pour chaque modèle.
+- Plafond : bulle partie du sol à la température à 2 m + 0,5 °C, refroidie de 9,8 °C/km ; arrêt où elle devient plus froide que le profil du modèle, ou à la base des cumulus (125 m par °C d'écart T − Td) si elle est plus basse. AROME HD n'a pas de profil de température : pas d'estimation pour lui.
+- Force : W* = (g / T × flux × plafond)^(1/3), flux = 25 % du rayonnement solaire reçu au sol / 1 206 J/(m³·K). Classes : moins de 0,6 m/s calmes, 0,6 faibles, 1,2 modérés, 2,0 forts.
+- Verdict (pire modèle) : débutant prudence dès 1,2 m/s, rouge dès 2,0 ; confirmé 1,8 / 2,8 ; expérimenté 2,5 / 3,5 ; modifiables dans « Mes limites ». **Seuils à valider avec le moniteur.**
+- Affichage : ligne « Thermiques » sous le verdict (le plus fort des modèles), ligne du modèle et plafond en pointillé dans le tableau Vent / Alti, détail au toucher.
+- Points à relire : la part de 25 % (surestime sur sol humide et près de la mer, sous-estime sur sol très sec), la surchauffe de 0,5 °C, l'interpolation linéaire entre niveaux espacés de 200 à 500 m.
+
 ## 3. Rodage sur le terrain (à faire avec le moniteur)
 
 1. Sur 10 sessions au moins, noter le verdict de l'appli et la réalité (vol fait ou non, conditions ressenties, mesure de la manche à air). Aucune décision fondée sur l'appli seule pendant ce rodage.
@@ -85,7 +93,8 @@ Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain av
 3. Faire valider les limites du profil débutant par le moniteur, et les ajuster dans Réglages.
 4. Vérifier sur place l'heure de l'image satellite, la balise la plus proche et l'heure du radar.
 5. Mesurer en vol la vitesse air de croisière et la consommation réelles, les saisir dans « Ma machine », puis comparer le temps prévu et le temps réel sur un circuit connu.
-6. Mode vol : d'abord au sol puis en voiture, vérifier la vitesse, la hauteur et les alertes (approcher à pied le bord d'une zone simulée n'est pas possible : vérifier au moins l'alerte « GPS perdu » en coupant la localisation). En vol, comparer la hauteur affichée à l'altimètre ; garder l'écran allumé (batterie externe conseillée).
+6. Thermiques : sur plusieurs journées ensoleillées, noter l'heure où l'air devient turbulent et l'heure où il se calme, la hauteur des cumulus s'il y en a, et comparer à la ligne « Thermiques » ; ajuster les seuils avec le moniteur.
+7. Mode vol : d'abord au sol puis en voiture, vérifier la vitesse, la hauteur et les alertes (approcher à pied le bord d'une zone simulée n'est pas possible : vérifier au moins l'alerte « GPS perdu » en coupant la localisation). En vol, comparer la hauteur affichée à l'altimètre ; garder l'écran allumé (batterie externe conseillée).
 
 ## 4. Limites connues
 

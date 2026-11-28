@@ -23,7 +23,7 @@
   --w0: #f0f3f7; --w1: #d2e8fb; --w2: #c8efd2; --w3: #e3f3ab; --w4: #ffee9c; --w5: #ffcc8f; --w6: #ffa797; --w7: #f27a91; --w8: #c27edb; --wink: #0f1a2a;
   --c1: #e8ecf0; --c2: #d3dae2; --c3: #b8c2cd; --c4: #9aa6b3;
   --warn: #8a5300; --warnbg: #fff1d6; --bad: #b42318; --badbg: #fde5e2; --ok: #146c3c; --okbg: #dff4e7; --info: #164a8a; --infobg: #e3edfb;
-  --rain: #d3e5ff; --inv: #efe5ff;
+  --rain: #d3e5ff; --inv: #efe5ff; --therm: #b54708;
   --go: #178a4c; --care: #f2a20c; --care-ink: #2a1a00; --nogo: #cc2f26; --unk: #748291;
   --air-no: #c4161c; --air-care: #a65400; --air-free: #19703f;
   --night: .4;
@@ -48,7 +48,7 @@
   --wk0: #b8c3cf; --wk1: #98c4ff; --wk2: #8de0b2; --wk3: #cfe98a; --wk4: #ffe486; --wk5: #ffc58a; --wk6: #ffaa9c; --wk7: #ff9cbf; --wk8: #dcb2ff;
   --c1: #1c232b; --c2: #27303a; --c3: #343f4b; --c4: #46525f;
   --warn: #f4c06a; --warnbg: #30250f; --bad: #ff9a8f; --badbg: #3b1916; --ok: #86dfa9; --okbg: #12301f; --info: #9cc6ff; --infobg: #142a44;
-  --rain: #17304d; --inv: #2c2241;
+  --rain: #17304d; --inv: #2c2241; --therm: #ffb454;
   --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
   --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6;
   --night: .45;
@@ -73,7 +73,7 @@
     --wk0: #b8c3cf; --wk1: #98c4ff; --wk2: #8de0b2; --wk3: #cfe98a; --wk4: #ffe486; --wk5: #ffc58a; --wk6: #ffaa9c; --wk7: #ff9cbf; --wk8: #dcb2ff;
     --c1: #1c232b; --c2: #27303a; --c3: #343f4b; --c4: #46525f;
     --warn: #f4c06a; --warnbg: #30250f; --bad: #ff9a8f; --badbg: #3b1916; --ok: #86dfa9; --okbg: #12301f; --info: #9cc6ff; --infobg: #142a44;
-    --rain: #17304d; --inv: #2c2241;
+    --rain: #17304d; --inv: #2c2241; --therm: #ffb454;
     --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
     --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6;
     --night: .45;
@@ -227,6 +227,14 @@ svg.arr.calm { width: 11px; height: 11px; margin: 2px auto 2px; opacity: .7; }
 .grid tr.sep > * { border-top: 2px solid var(--sep); }
 .grid td[data-x] { cursor: pointer; }
 .grid td.sel { outline: 3px solid var(--ink); outline-offset: -3px; }
+
+/* thermiques estimés : force par couleur, plafond en pointillé dans le tableau Vent / Alti */
+.grid td.th0 { color: var(--muted); }
+.grid td.th1, .chip.th1 { background: var(--fill); color: var(--ink); }
+.grid td.th2, .chip.th2 { background: var(--warnbg); color: var(--warn); }
+.grid td.th3, .chip.th3 { background: var(--badbg); color: var(--bad); }
+.grid td.ttop { position: relative; }
+.grid td.ttop::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; border-top: 2px dashed var(--therm); pointer-events: none; }
 
 /* ---------- détail d'une case ---------- */
 .cellinfo {
@@ -690,7 +698,7 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
   --glass: #fff; --bar: #fff; --pop: #000; --on-pop: #fff; --edge: #000; --arr-edge: #000; --map-ink: #000; --map-halo: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; --lim1-ink: #a64a00; --lim2-ink: #c00000;
   --w0: #f2f6fa; --w1: #b9dcfb; --w2: #a9e8b9; --w3: #d6f07c; --w4: #ffe36b; --w5: #ffb25c; --w6: #ff8a73; --w7: #f2547a; --w8: #b25ad4; --wink: #000;
   --warn: #5c3200; --warnbg: #ffd98a; --bad: #7d0a05; --badbg: #ffc7bf; --ok: #064d25; --okbg: #bdf0cf; --info: #002a6b; --infobg: #cfe3ff;
-  --go: #0c7a3e; --care: #f0a000; --nogo: #c41d14; --unk: #4b5563;
+  --go: #0c7a3e; --care: #f0a000; --nogo: #c41d14; --unk: #4b5563; --therm: #7a3a00;
   --air-no: #9b0f08; --air-care: #7a4100; --air-free: #064d25;
   color-scheme: light;
 }

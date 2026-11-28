@@ -8,6 +8,7 @@ import { MODELS } from './config.js';
 import { interpolateProfile, toUV, condensationHeight } from './wind.js';
 import { isAeroDay } from './sun.js';
 import { isNum } from './util.js';
+import { thermalAt, TH_NAMES, thermalClass } from './thermal.js';
 
 export const LEVEL = { GREEN: 0, ORANGE: 1, RED: 2, UNKNOWN: 3 };
 export const ORANGE_RATIO = 0.8;
@@ -17,9 +18,9 @@ export const PROBA_RED = 0.5;
 
 // Préréglages prudents, à faire valider par le moniteur.
 export const PRESETS = {
-  debutant: { wind: 15, gust: 20, spread: 8, cross: 5, aloft: 25, shear: 12, base: 500, vis: 5, capeWarn: 100, capeMax: 300 },
-  confirme: { wind: 20, gust: 28, spread: 12, cross: 10, aloft: 35, shear: 18, base: 300, vis: 3, capeWarn: 300, capeMax: 800 },
-  expert: { wind: 25, gust: 35, spread: 15, cross: 12, aloft: 40, shear: 22, base: 300, vis: 1.5, capeWarn: 500, capeMax: 1200 },
+  debutant: { wind: 15, gust: 20, spread: 8, cross: 5, aloft: 25, shear: 12, base: 500, vis: 5, capeWarn: 100, capeMax: 300, thermWarn: 1.2, thermMax: 2 },
+  confirme: { wind: 20, gust: 28, spread: 12, cross: 10, aloft: 35, shear: 18, base: 300, vis: 3, capeWarn: 300, capeMax: 800, thermWarn: 1.8, thermMax: 2.8 },
+  expert: { wind: 25, gust: 35, spread: 15, cross: 12, aloft: 40, shear: 22, base: 300, vis: 1.5, capeWarn: 500, capeMax: 1200, thermWarn: 2.5, thermMax: 3.5 },
 };
 export const LEVEL_NAMES = { debutant: 'Débutant', confirme: 'Confirmé', expert: 'Expérimenté' };
 
@@ -34,6 +35,8 @@ export const LIMIT_FIELDS = [
   { key: 'vis', label: 'Visibilité, minimum', unit: 'km', step: 0.5 },
   { key: 'capeWarn', label: 'Instabilité (CAPE) : prudence à partir de', unit: 'J/kg', step: 50 },
   { key: 'capeMax', label: 'Instabilité (CAPE) : non au-delà de', unit: 'J/kg', step: 50 },
+  { key: 'thermWarn', label: 'Thermiques estimés : prudence à partir de', unit: 'm/s', step: 0.1 },
+  { key: 'thermMax', label: 'Thermiques estimés : non au-delà de', unit: 'm/s', step: 0.1 },
 ];
 
 export function defaultProfile() {
@@ -101,6 +104,7 @@ export function modelValues(md, k, terrain) {
     vis: md.vis ? md.vis[k] : null,
     precip: md.precip[k],
     cape: md.cape[k],
+    therm: thermalAt(md, k),
   };
 }
 
@@ -205,6 +209,7 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
     cross: pick((v) => v.cross),
     precip: pick((v) => v.precip),
     cape: pick((v) => v.cape),
+    therm: pick((v) => (v.therm ? v.therm.w : null)),
     vis: pick((v) => v.vis, false),
     spreadT: pick((v) => v.spreadT, false),
   };
@@ -261,6 +266,15 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
   // Instabilité
   if (worst.cape && worst.cape.val >= L.capeMax) add(LEVEL.RED, `Air instable (CAPE ${fmt(worst.cape.val)} J/kg, ${worst.cape.m.label}) : thermiques forts, averses possibles.`);
   else if (worst.cape && worst.cape.val >= L.capeWarn) add(LEVEL.ORANGE, `Air un peu instable (CAPE ${fmt(worst.cape.val)} J/kg, ${worst.cape.m.label}) : turbulences thermiques possibles.`);
+
+  // Thermiques estimés (soleil + profil de température) : turbulences
+  if (worst.therm) {
+    const th = worst.therm.v.therm;
+    const f1 = (v) => v.toFixed(1).replace('.', ',');
+    const what = `≈ ${f1(worst.therm.val)} m/s jusqu'à ${Math.round(th.top / 50) * 50} m sol, ${worst.therm.m.label}`;
+    if (isNum(L.thermMax) && worst.therm.val >= L.thermMax) add(LEVEL.RED, `Thermiques forts estimés (${what}) : air turbulent · ta limite ${f1(L.thermMax)} m/s`);
+    else if (isNum(L.thermWarn) && worst.therm.val >= L.thermWarn) add(LEVEL.ORANGE, `Thermiques ${TH_NAMES[thermalClass(worst.therm.val)]} estimés (${what}) : turbulences · prudence dès ${f1(L.thermWarn)} m/s`);
+  }
 
   // Désaccord entre modèles sur les rafales
   const gusts = vals.map((x) => x.v.g).filter(isNum);

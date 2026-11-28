@@ -13,6 +13,7 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 ## Ce que fait l'appli
 
 - **Prévision** : verdict heure par heure (au pire des cinq modèles et des scénarios d'ensemble), créneaux dans tes limites, tableaux du vent au sol et en altitude, ciel, fraîcheur des données, check-list avant décollage.
+- **Thermiques** (estimés) : force et plafond heure par heure sous le verdict, plafond en pointillé dans le tableau Vent / Alti ; en paramoteur ce sont des turbulences, prises en compte dans le verdict selon ton niveau.
 - **Mesures réelles** : balises OpenWindMap / Pioupiou et METAR des aérodromes, comparées à la prévision ; si le vent mesuré près du terrain dépasse la prévision, la prévision du jour est majorée (jamais diminuée).
 - **Satellite** : image Meteosat centrée sur le terrain.
 - **Carte** : vent AROME 2,5 km du sol à 1 000 m sur une grille de 9 × 9 points (± 16 km), contour orange ou rouge quand tes limites sont approchées ou dépassées, radar de pluie des 2 dernières heures, satellite, balises, zones aériennes, aérodromes, terrain et axe de décollage. Toucher un point donne les zones aériennes à cet endroit, son profil de vent et la prévision complète.

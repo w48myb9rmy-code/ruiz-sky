@@ -197,3 +197,42 @@ test('mesure en direct d\'une balise proche', () => {
   const calm = ev(D(md(), md()), { live: { name: 'MAC17', d: 1, ageMin: 6, wind: 6, gust: 9 } });
   assert.equal(calm.level, LEVEL.GREEN);
 });
+
+// Thermiques estimés : profil « couche mélangée » jusqu'à zi puis inversion, soleil swr
+function thermMd(swr, zi, t2 = 22) {
+  const m = md({ t2, td: t2 - 12 });
+  const L = [{ h: 2, t: t2 }];
+  for (const h of [100, 300, 500, 750, 1000, 1500, 2000, 3000]) {
+    L.push({ h, t: h <= zi ? t2 - 0.0098 * (h - 2) : t2 - 0.0098 * (zi - 2) + 3 - 0.0065 * (h - zi) });
+  }
+  m.temps = [L];
+  m.swr = [swr];
+  return m;
+}
+
+test('thermiques forts estimés (été, plein soleil) → rouge pour un débutant', () => {
+  const r = ev(D(thermMd(850, 1500), thermMd(800, 1500)));
+  assert.equal(r.level, LEVEL.RED, JSON.stringify(r.reasons));
+  assert.ok(has(r, /Thermiques forts estimés \(≈ \d,\d m\/s jusqu'à \d+ m sol, AROME HD\) : air turbulent/));
+});
+
+test('thermiques modérés → orange ; pour un pilote expérimenté → plus rien', () => {
+  const d = D(thermMd(420, 800, 15), thermMd(400, 800, 15));
+  const r = ev(d);
+  assert.equal(r.level, LEVEL.ORANGE, JSON.stringify(r.reasons));
+  assert.ok(has(r, /Thermiques modérés estimés/));
+  const exp = normalizeProfile({ level: 'expert' });
+  assert.ok(!has(ev(d, {}, exp), /Thermiques/));
+});
+
+test('sans soleil (nuit, ciel couvert) : pas de thermiques', () => {
+  const r = ev(D(thermMd(0, 1500), thermMd(10, 1500)));
+  assert.ok(!has(r, /Thermiques/));
+});
+
+test('les anciens profils enregistrés reçoivent les seuils de thermiques', () => {
+  const p = normalizeProfile({ level: 'debutant', limits: { wind: 14 } });
+  assert.equal(p.limits.thermWarn, PRESETS.debutant.thermWarn);
+  assert.equal(p.limits.thermMax, PRESETS.debutant.thermMax);
+  assert.equal(p.limits.wind, 14);
+});

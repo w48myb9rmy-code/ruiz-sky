@@ -3,13 +3,14 @@ import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, RE
 import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
 import { interpolateProfile } from './wind.js';
-import { fmtSpeed, speedLabel, cardinal } from './units.js';
+import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
 import { aeroWindow, isAeroDay } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso } from './util.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec } from './util.js';
 import {
   buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale, buildSlots,
-  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME,
+  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, thermalsAt,
 } from './ui.js';
+import { thermalAt, TH_NAMES } from './thermal.js';
 import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
 import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
@@ -445,6 +446,29 @@ function describe(x) {
       ? `Valeur calculée par le modèle${r.level.p ? ` (niveau ${r.level.p} hPa)` : ''}.`
       : `Interpolé entre ${Math.round(r.below.h)} m et ${Math.round(r.above.h)} m sol, les deux niveaux calculés les plus proches.`;
     return `${head}<br>${windTxt(r.speed, r.dir)}<br><small>${how}</small>`;
+  }
+  if (kind === 't' || kind === 'h') {
+    // t|heure : tous modèles · h|modèle|heure : un modèle
+    const t = kind === 't' ? a : b;
+    let list = [];
+    if (kind === 't') list = (thermalsAt(d, t) || { per: [] }).per;
+    else {
+      const md = d.models[a];
+      const k = md ? md.idx.get(b) : undefined;
+      const r = k != null ? thermalAt(md, k) : null;
+      if (r) list = [{ m: modelByKey(a), ...r }];
+    }
+    if (!list.length) return null;
+    const hu = S.settings.height;
+    const line = (r) => {
+      if (!r.cls) return `${esc(r.m.label)} : calmes`;
+      const top = r.capped ? `au-delà de ${fmtHeight(r.top, hu)}` : `jusqu'à ${fmtHeight(r.top, hu)} sol`;
+      return `${esc(r.m.label)} : ${TH_NAMES[r.cls]}, ≈ ${fmtDec(r.w, 1)} m/s, ${top}${r.cu != null ? ` (cumulus vers ${fmtHeight(r.cu, hu)})` : ''}`;
+    };
+    const title = kind === 't' ? 'Thermiques estimés, tous modèles' : `Thermiques estimés · ${esc(labelOf(a))}`;
+    return `<b>${title}</b> · ${esc(when(t))}<br>${list.map(line).join('<br>')}`
+      + '<br><small>Estimés à partir du soleil reçu au sol et du profil de température : vitesse verticale typique et hauteur où ils s\'arrêtent. '
+      + 'En paramoteur, ce sont surtout des turbulences : modérés ou forts, vole plutôt tôt le matin ou en fin de journée. Près de la mer, souvent surestimés.</small>';
   }
   if (kind === 'x' || kind === 'e') {
     const rows = MODELS.map((m) => {

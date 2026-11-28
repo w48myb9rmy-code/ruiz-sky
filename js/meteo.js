@@ -168,6 +168,7 @@ export function parseModel(model, jsons) {
     chigh: col('cloud_cover_high'),
     precip: col('precipitation'),
     cape: col('cape'),
+    swr: col('shortwave_radiation'),
     vis: col('visibility'),
     pmsl: col('pressure_msl'),
     levels: new Array(n),

@@ -1,7 +1,7 @@
 // RUIZ SKY — service worker : garde l'appli sur le téléphone pour l'ouvrir sans réseau.
 // Les prévisions ne passent pas par ici : elles vont toujours chercher le réseau,
 // et l'appli garde elle-même la dernière prévision de chaque lieu.
-const VERSION = '1.0.5';
+const VERSION = '1.1.0';
 const CACHE = `ruizsky-${VERSION}`;
 const SHELL = [
   './',
@@ -24,6 +24,7 @@ const SHELL = [
   './js/obsui.js',
   './js/store.js',
   './js/sun.js',
+  './js/thermal.js',
   './js/ui.js',
   './js/units.js',
   './js/util.js',

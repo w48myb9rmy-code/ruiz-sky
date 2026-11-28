@@ -4,6 +4,7 @@ import { fmtSpeed, speedLabel, fmtHeight, speedFromKmh } from './units.js';
 import { interpolateProfile, windClass, spreadClass, findInversion, condensationHeight } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
 import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel } from './util.js';
+import { thermalAt } from './thermal.js';
 
 export const modelByKey = (k) => MODELS.find((m) => m.key === k);
 export const labelOf = (k) => (modelByKey(k) ? modelByKey(k).label : k);
@@ -82,6 +83,31 @@ export function statsAt(d, t) {
   return { maxW, maxG, minG, n, nG };
 }
 
+// Thermiques estimés les plus forts à une heure, tous modèles : { m, w, top, cu, cls, per } ou null
+export function thermalsAt(d, t) {
+  let best = null;
+  const per = [];
+  for (const m of MODELS) {
+    const md = d.models[m.key];
+    const k = at(md, t);
+    if (k == null) continue;
+    const r = thermalAt(md, k);
+    if (!r || !isNum(r.w)) continue;
+    per.push({ m, ...r });
+    if (!best || r.w > best.w) best = { m, ...r };
+  }
+  return best ? { ...best, per } : null;
+}
+
+const topTxt = (top, unit) => fmtHeight(top, unit).replace(/ (m|ft)$/, '');
+
+// Case « Thermiques » : force (m/s) et plafond ; « – » quand l'air est calme
+function thermCell(r, c, unit, x) {
+  if (!r) return `<td class="na${colCls(c)}">—</td>`;
+  if (!r.cls) return `<td class="th0${colCls(c)}" data-x="${x}"><b>–</b></td>`;
+  return `<td class="th${r.cls}${colCls(c)}" data-x="${x}"><b>${fmtDec(r.w, 1)}</b><i>${esc(topTxt(r.top, unit))}</i></td>`;
+}
+
 export const VERDICT_SYM = ['✓', '!', '✕', '?'];
 export const VERDICT_NAME = ['Dans tes limites', 'Limite', 'Hors de tes limites', 'Impossible de conclure'];
 
@@ -99,6 +125,9 @@ export function buildSurfaceTable(d, cols, st, extra = {}) {
     }
     html += '</tr>';
   }
+  html += '<tr class="throw"><th class="rh" scope="row">Thermiques<small>m/s · plafond</small></th>';
+  for (const c of cols.list) html += thermCell(thermalsAt(d, c.t), c, st.height, `t|${c.t}`);
+  html += '</tr>';
   for (const m of MODELS) {
     const md = d.models[m.key];
     html += `<tr><th class="rh" scope="row">${esc(m.label)}<small>${esc(m.res)}</small></th>`;
@@ -177,18 +206,35 @@ export function buildProfileTable(d, cols, st, modelKey) {
   const model = modelByKey(modelKey);
   let html = headRow(cols, speedLabel(u));
   html += '<tbody>';
+  // Plafond des thermiques : un trait pointillé au-dessus de la plus haute ligne qu'ils atteignent
+  const asc = rows.map((r) => r.m).sort((a, b) => a - b);
+  const therm = new Map();
+  const ttop = new Map();
+  for (const c of cols.list) {
+    const k = at(md, c.t);
+    const th = k != null ? thermalAt(md, k) : null;
+    therm.set(c.t, th);
+    if (!th || !th.cls) continue;
+    let rm = null;
+    for (const m of asc) if (m <= th.top) rm = m;
+    if (rm != null) ttop.set(c.t, rm);
+  }
   for (const row of [...rows].reverse()) {
     html += `<tr><th class="rh" scope="row">${esc(row.label)}</th>`;
     for (const c of cols.list) {
       const k = at(md, c.t);
       const r = k != null ? interpolateProfile(md.levels[k], row.m) : null;
-      if (!r) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
-      html += `<td class="w${windClass(r.speed)}${r.exact ? '' : ' itp'}${colCls(c)}" data-x="p|${modelKey}|${c.t}|${row.m}">`
+      const tt = ttop.get(c.t) === row.m ? ' ttop' : '';
+      if (!r) { html += `<td class="na${tt}${colCls(c)}">—</td>`; continue; }
+      html += `<td class="w${windClass(r.speed)}${r.exact ? '' : ' itp'}${tt}${colCls(c)}" data-x="p|${modelKey}|${c.t}|${row.m}">`
         + `${arrow(r.dir, r.speed)}<b>${fmtSpeed(r.speed, u)}</b></td>`;
     }
     html += '</tr>';
   }
-  html += `<tr class="sep"><th class="rh" scope="row">Rafales sol<small>${esc(model ? model.gustShort : '')}</small></th>`;
+  html += '<tr class="sep throw"><th class="rh" scope="row">Thermiques<small>m/s · plafond</small></th>';
+  for (const c of cols.list) html += thermCell(therm.get(c.t), c, st.height, `h|${modelKey}|${c.t}`);
+  html += '</tr>';
+  html += `<tr><th class="rh" scope="row">Rafales sol<small>${esc(model ? model.gustShort : '')}</small></th>`;
   for (const c of cols.list) {
     const k = at(md, c.t);
     const g = k != null ? md.gust[k] : null;
