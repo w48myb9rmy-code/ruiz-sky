@@ -179,7 +179,7 @@
     <section class="block">
       <div class="bh">
         <h2>Windgram</h2>
-        <p class="hint">Altitude au-dessus de la mer, heure par heure : nuages en haut, vent en flèches, thermiques estimés en jaune, sol du modèle en gris, pluie en bas. Touche une heure pour son sondage.</p>
+        <p class="hint">Altitude au-dessus de la mer, heure par heure : nuages en haut, vent en flèches avec sa vitesse, thermiques estimés en jaune, sol du modèle en gris, pluie en bas. Fais glisser pour voir toutes les heures ; touche une heure pour son sondage.</p>
       </div>
       <nav id="wgModels" class="tabs small" role="tablist" aria-label="Modèle"></nav>
       <div class="wgopts">
@@ -189,7 +189,8 @@
         </div>
       </div>
       <p id="wgNote" class="modelnote"></p>
-      <div id="wgChart" class="wgchart"></div>
+      <div id="wgChart" class="wgchart"><div id="wgAxis" class="wgaxis"></div><div id="wgScroll" class="wgscroll"></div></div>
+      <p id="wgEmpty" class="modelnote" hidden></p>
       <div class="maphour wghour">
         <button id="wgPrev" class="mapbtn" type="button" aria-label="Heure précédente">‹</button>
         <input id="wgHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure du sondage">
@@ -204,7 +205,7 @@
         <h2>Sondage</h2>
         <p class="hint" id="sdWhen"></p>
       </div>
-      <div id="sdChart" class="wgchart"></div>
+      <div id="sdChart" class="sdchart"></div>
       <p id="sdSum" class="sdsum"></p>
     </section>
 
@@ -212,7 +213,7 @@
       <summary>Comment lire le windgram et le sondage</summary>
       <div class="legbody">
         <p><b>Altitude</b> : en mètres au-dessus de la mer, de 0 au haut du graphique. Le gris du bas est le sol tel que le modèle le voit ; il peut différer de l'altitude réelle du terrain.</p>
-        <p><b>Flèches</b> : elles pointent là où va l'air, comme dans Prévision. Plus le vent est fort, plus elles sont épaisses, et leur couleur passe du vert au violet (<span id="wgScaleUnit">km/h</span>) :</p>
+        <p><b>Flèches</b> : elles pointent là où va l'air, comme dans Prévision, et le chiffre à côté est la vitesse du vent. Plus le vent est fort, plus elles sont épaisses, et leur couleur passe du vert au violet (<span id="wgScaleUnit">km/h</span>) :</p>
         <p id="wgScale" class="scale"></p>
         <p>La ligne du bas, marquée « sol », est le vent à 10&nbsp;m. Hachures : au-dessus du dernier niveau calculé par le modèle, pas de donnée.</p>
         <p><b>Jaune</b> : thermiques estimés, du sol jusqu'à leur plafond (pointillé). Plus c'est foncé, plus ils sont forts : <span class="chip wgthk th1">faibles</span> <span class="chip wgthk th2">modérés</span> <span class="chip wgthk th3">forts</span>. Petit nuage sur le pointillé : les thermiques s'arrêtent à la base des cumulus. Ce sont les mêmes estimations que dans Prévision.</p>

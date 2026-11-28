@@ -703,15 +703,19 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 /* ---------- windgram et sondage : même lecture que les outils de vol libre ---------- */
 .wgopts { padding: 6px 14px 0; }
 .wgopts .segs span { min-height: 36px; font-size: 14px; }
-.wgchart { padding: 4px 6px 0; overflow: hidden; }
-.wgchart:empty { display: none; }
-.wgchart svg { display: block; max-width: 100%; height: auto; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-.wgsvg text { font-size: 10px; fill: var(--muted); }
-.wgsvg .wglab { font-size: 9.5px; }
-.wgsvg .wghr { font-size: 10.5px; }
+.wgchart { display: flex; align-items: flex-start; padding: 6px 2px 0 2px; }
+.wgaxis { flex: none; }
+.wgscroll { flex: 1; min-width: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.sdchart { padding: 4px 6px 0; }
+.wgchart svg, .sdchart svg { display: block; font-variant-numeric: tabular-nums; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.sdchart svg { max-width: 100%; height: auto; }
+.wgsvg text { font-size: 11px; fill: var(--muted); }
+.wgsvg .wglab { font-size: 10px; }
+.wgsvg .wghr { font-size: 12px; }
 .wgsvg .wghr.now { fill: var(--accent); font-weight: 600; }
-.wgsvg .wghr.on { fill: var(--ink); font-weight: 800; font-size: 11.5px; }
-.wgsvg .wgrain { font-size: 9px; font-weight: 600; fill: var(--info); }
+.wgsvg .wghr.on { fill: var(--ink); font-weight: 800; font-size: 13px; }
+.wgsvg .wgrain { font-size: 10px; font-weight: 600; fill: var(--info); }
+.wgsvg .wgsp { font-size: 10.5px; font-weight: 600; fill: var(--ink); stroke: var(--panel); stroke-width: 2.6px; stroke-linejoin: round; paint-order: stroke; }
 .wgband { fill: var(--wg-band); }
 .wgcl { fill: var(--wg-cloud); }
 .wgth.th1 { fill: var(--wg-th1); }
@@ -748,9 +752,9 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 .sdd { fill: none; stroke: var(--wg-dew); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .sddot { fill: var(--wg-dew); }
 .sdceil { stroke: var(--therm); stroke-width: 1.6; stroke-dasharray: 5 3; }
-.wgsvg .sdceilt { font-size: 10px; font-weight: 600; fill: var(--therm); }
-.wgsvg .sdws { font-size: 10px; fill: var(--ink); }
-.wgsvg .sdlab { font-size: 9.5px; }
+.wgsvg .sdceilt { font-size: 11px; font-weight: 600; fill: var(--therm); }
+.wgsvg .sdws { font-size: 11px; font-weight: 600; fill: var(--ink); }
+.wgsvg .sdlab { font-size: 10.5px; }
 .wghour { padding: 8px 10px 0; }
 .wgstatus { margin: 6px 14px 12px; }
 .wgstatus:empty { display: none; }
@@ -824,3 +828,4 @@ p.ppair { --lvl: var(--go); margin: 6px 0 0; padding: 5px 8px; border-left: 3px 
 :root[data-theme=sun] .wgframe { stroke: #000; }
 :root[data-theme=sun] .wgsel { stroke: #000; stroke-opacity: 1; stroke-width: 2; }
 :root[data-theme=sun] .sdt { stroke-width: 3; }
+:root[data-theme=sun] .wgsvg .wgsp { font-weight: 800; }

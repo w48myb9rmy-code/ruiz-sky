@@ -58,7 +58,7 @@ const S = {
   airAn: null,
   view: 'forecast',
   // Windgram : heure choisie (garde la même heure d'un jour à l'autre) et données complémentaires par modèle
-  wg: { hour: null, raw: {}, parsed: {}, err: {}, loading: {} },
+  wg: { hour: null, raw: {}, parsed: {}, err: {}, loading: {}, reveal: true },
   scroll: {},
   fetchedAt: 0,
   day: 0,
@@ -741,8 +741,10 @@ function renderWg() {
   $('#wgSun').innerHTML = sunLine(cols);
   const box = $('#wgChart');
   const sdBox = $('#sdChart');
+  const empty = $('#wgEmpty');
   if (!mk) {
-    box.innerHTML = '';
+    box.hidden = true;
+    empty.hidden = true;
     sdBox.innerHTML = '';
     $('#wgNote').textContent = 'Aucun modèle ne donne le vent en altitude pour l’instant.';
     $('#sdWhen').textContent = '';
@@ -754,9 +756,30 @@ function renderWg() {
   const m = modelByKey(mk);
   const ext = wgExt(mk);
   const sel = wgSelTime(cols);
-  const width = (el) => Math.min(900, (el.clientWidth || 372) - 12);
-  const wg = renderWindgram({ md, ext, cols, st: S.settings, top, sel, width: width(box), label: m.label });
-  box.innerHTML = wg.hasData ? wg.svg : `<p class="modelnote">${esc(m.label)} ne prévoit pas ce jour-là : choisis un autre modèle.</p>`;
+  const wg = renderWindgram({ md, ext, cols, st: S.settings, top, sel, width: Math.min(1100, (box.clientWidth || $('#wgView').clientWidth || 366) - 4), label: m.label });
+  box.hidden = !wg.hasData;
+  empty.hidden = wg.hasData;
+  empty.textContent = wg.hasData ? '' : `${m.label} ne prévoit pas ce jour-là : choisis un autre modèle.`;
+  if (wg.hasData) {
+    // Le graphique défile sur le côté : on garde la position, et l'heure choisie reste visible
+    const sc = $('#wgScroll');
+    const keep = sc.scrollLeft;
+    $('#wgAxis').innerHTML = wg.axis;
+    sc.innerHTML = wg.body;
+    const si = cols.list.findIndex((c) => c.t === sel);
+    const vis = sc.clientWidth;
+    const max = Math.max(0, wg.bodyWidth - vis);
+    let left = keep;
+    if (si >= 0 && vis > 0) {
+      // calé sur le bord d'une colonne : pas de chiffre coupé à gauche
+      const x0 = si * wg.cw;
+      if (S.wg.reveal) left = Math.round((x0 + wg.cw / 2 - vis / 2) / wg.cw) * wg.cw;
+      else if (x0 < keep) left = x0;
+      else if (x0 + wg.cw > keep + vis) left = Math.ceil((x0 + wg.cw - vis) / wg.cw) * wg.cw;
+    }
+    sc.scrollLeft = Math.min(max, Math.max(0, left));
+    if (vis > 0) S.wg.reveal = false;
+  }
   $('#wgNote').textContent = `${m.label} · ${m.org} · maille ${m.res} · sol du modèle à ${Math.round(md.elevation)} m${mk === 'ecmwf' ? ' · en altitude : grille de 25 km' : ''}`;
   // Curseur des heures (comme le curseur temporel des sites de vol libre)
   const idx = cols.list.findIndex((c) => c.t === sel);
@@ -769,7 +792,7 @@ function renderWg() {
   // Sondage de l'heure choisie (axe des températures fixe pour la journée)
   const k = sel ? md.idx.get(sel) : undefined;
   const ks = cols.list.map((c) => md.idx.get(c.t)).filter((x) => x != null);
-  const sd = renderSounding({ md, ext, k, st: S.settings, top, width: width(sdBox), xr: soundingRange(md, ext, ks, top) });
+  const sd = renderSounding({ md, ext, k, st: S.settings, top, width: Math.min(900, (sdBox.clientWidth || 372) - 12), xr: soundingRange(md, ext, ks, top) });
   sdBox.innerHTML = sd.ok ? sd.svg : '';
   $('#sdWhen').textContent = sel ? `${m.label} · ${dayLabel(sel.slice(0, 10), today)} à ${Number(sel.slice(11, 13))} h` : '';
   $('#sdSum').innerHTML = sd.ok ? soundingSummary(md, k, sd) : 'Pas de donnée à cette heure pour ce modèle.';
@@ -886,6 +909,7 @@ async function setView(v) {
     if (mapApi) mapApi.hide();
     if (view === 'windgram') {
       if (!S.settings.wgSeen) { S.settings.wgSeen = true; store.save('settings', S.settings); }
+      S.wg.reveal = true;
       renderWg();
     }
     if (swap) window.scrollTo(0, S.scroll[view] || 0);
@@ -1275,6 +1299,7 @@ function bind() {
     const b = e.target.closest('button[data-day]');
     if (!b) return;
     selectDay(Number(b.dataset.day));
+    S.wg.reveal = true;
     renderWg();
   });
   $('#wgModels').addEventListener('click', (e) => {
@@ -1283,12 +1308,14 @@ function bind() {
     S.settings.wgModel = b.dataset.model;
     store.save('settings', S.settings);
     hideInfo();
+    S.wg.reveal = true;
     renderWg();
   });
   document.querySelectorAll('input[name="wgtop"]').forEach((r) => r.addEventListener('change', () => {
     S.settings.wgTop = Number(r.value);
     store.save('settings', S.settings);
     hideInfo();
+    S.wg.reveal = true;
     renderWg();
   }));
   let wgRaf = 0; // un seul dessin par image pendant que le doigt glisse sur le curseur

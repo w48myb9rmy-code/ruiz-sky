@@ -250,31 +250,41 @@ function cumulus(cx, cy, s) {
 }
 
 // ------------------------------------------------------------ windgram
-// o : { md, ext, cols (buildColumns), st (réglages), top (m), sel (heure choisie), width, label }
+// Deux dessins côte à côte : l'axe des altitudes (fixe) et le graphique, qui défile sur le côté
+// quand les heures ne tiennent pas dans la largeur de l'écran.
+export const WG_ROW = 26; // hauteur d'une ligne de flèches (px)
+export const WG_MIN_COL = 34; // largeur minimale d'une heure : la flèche et sa vitesse
+
+// o : { md, ext, cols (buildColumns), st (réglages), top (m), sel (heure choisie), width (place disponible), label }
 export function renderWindgram(o) {
   const { md, ext = null, cols, st, top = 4000, sel = null, width = 360, label = '' } = o;
   const unit = st.height === 'ft' ? 'ft' : 'm';
   const W = Math.max(280, Math.round(width));
-  const padL = unit === 'ft' ? 50 : 44; // place pour « 4000 m » ou « 12000 ft »
-  const padR = 4;
+  const padL = unit === 'ft' ? 52 : 46; // axe : place pour « 4000 m » ou « 12000 ft »
+  const padR = 2;
   const n = Math.max(1, cols.list.length);
-  const cw = (W - padL - padR) / n;
+  // L'écran montre toujours un nombre entier d'heures : aucune colonne coupée au bord
+  const avail = W - padL - padR;
+  const fit = Math.max(1, Math.floor(avail / WG_MIN_COL));
+  const cw = avail / Math.min(n, fit);
+  const BW = Math.ceil(n * cw + padR);
   const bandTop = 2;
-  const bandRow = 7;
-  const chartTop = bandTop + 3 * bandRow + 7;
-  const chartH = Math.round(clamp(W * 0.8, 250, 440));
+  const bandRow = 9;
+  const chartTop = bandTop + 3 * bandRow + 8;
+  const rowH = WG_ROW;
+  const chartH = ROWS * rowH;
   const chartBot = chartTop + chartH;
-  const precipY = chartBot + 13;
-  const hourY = precipY + 15;
-  const H = hourY + 5;
+  const precipY = chartBot + 15;
+  const hourY = precipY + 18;
+  const H = hourY + 6;
   const elev = isNum(md.elevation) ? md.elevation : 0;
   const y = (alt) => chartTop + chartH * (1 - clamp(alt, 0, top) / top);
   const { step, rows } = rowsFor(elev, top);
-  const rowH = chartH / ROWS;
-  const L = Math.max(7, Math.min(cw * 0.8, rowH * 0.92, 20));
+  const L = Math.min(cw * 0.46, rowH * 0.8, 17);
   const drawY = (row) => (row.ground ? y(elev + step / 2) : y(row.alt));
-  const xOf = (ci) => padL + ci * cw;
+  const xOf = (ci) => ci * cw;
   const cwp = r1(cw + 0.4); // léger recouvrement : pas de fente entre deux colonnes
+  const full = r1(n * cw);
 
   const colData = cols.list.map((c, ci) => {
     const k = md.idx.get(c.t);
@@ -282,11 +292,23 @@ export function renderWindgram(o) {
     return { c, ci, k, pr: profileAt(md, ext, k), th: thermalAt(md, k) };
   });
   const hasData = colData.some((cd) => cd.pr && cd.pr.wind.length);
+
+  // Axe des altitudes (reste en place quand le graphique défile)
+  const A = [];
+  const ticks = axisTicks(top, unit);
+  A.push(`<text class="wglab" x="${padL - 5}" y="${r1(bandTop + 1.5 * bandRow + 3.6)}" text-anchor="end">nuages</text>`);
+  ticks.forEach((tk, i) => {
+    A.push(`<text class="wgax" x="${padL - 5}" y="${r1(y(tk.alt) + 4)}" text-anchor="end">${tk.label}${i === ticks.length - 1 ? ` ${unit}` : ''}</text>`);
+  });
+  A.push(`<text class="wgax" x="${padL - 5}" y="${r1(drawY(rows[0]) + 4)}" text-anchor="end">sol</text>`);
+  A.push(`<text class="wglab" x="${padL - 5}" y="${precipY}" text-anchor="end">pluie</text>`);
+  const axis = `<svg class="wgsvg" viewBox="0 0 ${padL} ${H}" width="${padL}" height="${H}" aria-hidden="true">${A.join('')}</svg>`;
+
   const P = [];
   P.push('<defs><pattern id="wgHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" class="wghl"/></pattern></defs>');
 
   // Nuages hauts, moyens, bas
-  P.push(`<rect class="wgband" x="${padL}" y="${bandTop}" width="${r1(W - padL - padR)}" height="${3 * bandRow}" rx="2"/>`);
+  P.push(`<rect class="wgband" x="0" y="${bandTop}" width="${full}" height="${3 * bandRow}" rx="2"/>`);
   for (const cd of colData) {
     if (cd.k == null) continue;
     ['chigh', 'cmid', 'clow'].forEach((key, j) => {
@@ -295,7 +317,6 @@ export function renderWindgram(o) {
       P.push(`<rect class="wgcl" x="${r1(xOf(cd.ci))}" y="${bandTop + j * bandRow}" width="${cwp}" height="${bandRow}" fill-opacity="${cloudAlpha(v)}"/>`);
     });
   }
-  P.push(`<text class="wglab" x="${padL - 4}" y="${r1(bandTop + 1.5 * bandRow + 3.2)}" text-anchor="end">nuages</text>`);
 
   // Thermiques estimés : du sol au plafond, plus foncé quand ils sont plus forts
   for (const cd of colData) {
@@ -324,25 +345,18 @@ export function renderWindgram(o) {
 
   // Au-dessus du dernier niveau calculé : hachures (pas de donnée)
   for (const cd of colData) {
-    const x = r1(xOf(cd.ci));
     const maxAlt = cd.pr && cd.pr.wind.length ? elev + cd.pr.wind[cd.pr.wind.length - 1].h : elev;
     if (maxAlt >= top - 1) continue;
-    const yb = y(maxAlt);
-    P.push(`<rect class="wgna" x="${x}" y="${chartTop}" width="${cwp}" height="${r1(yb - chartTop)}" fill="url(#wgHatch)"/>`);
+    P.push(`<rect class="wgna" x="${r1(xOf(cd.ci))}" y="${chartTop}" width="${cwp}" height="${r1(y(maxAlt) - chartTop)}" fill="url(#wgHatch)"/>`);
   }
 
-  // Sol du modèle
-  if (elev > 0) P.push(`<rect class="wgground" x="${padL}" y="${r1(y(elev))}" width="${r1(W - padL - padR)}" height="${r1(chartBot - y(elev))}"/>`);
-  P.push(`<line class="wgsoil" x1="${padL}" x2="${W - padR}" y1="${r1(y(elev))}" y2="${r1(y(elev))}"/>`);
-
-  // Graduations
-  const ticks = axisTicks(top, unit);
-  ticks.forEach((tk, i) => {
+  // Sol du modèle et graduations
+  if (elev > 0) P.push(`<rect class="wgground" x="0" y="${r1(y(elev))}" width="${full}" height="${r1(chartBot - y(elev))}"/>`);
+  P.push(`<line class="wgsoil" x1="0" x2="${full}" y1="${r1(y(elev))}" y2="${r1(y(elev))}"/>`);
+  for (const tk of ticks) {
     const yy = r1(y(tk.alt));
-    P.push(`<line class="wggrid" x1="${padL}" x2="${W - padR}" y1="${yy}" y2="${yy}"/>`);
-    P.push(`<text class="wgax" x="${padL - 4}" y="${r1(yy + 3.5)}" text-anchor="end">${tk.label}${i === ticks.length - 1 ? ` ${unit}` : ''}</text>`);
-  });
-  P.push(`<text class="wgax" x="${padL - 4}" y="${r1(drawY(rows[0]) + 3.5)}" text-anchor="end">sol</text>`);
+    P.push(`<line class="wggrid" x1="0" x2="${full}" y1="${yy}" y2="${yy}"/>`);
+  }
 
   // Plafond des thermiques (pointillé) et cumulus quand ils l'arrêtent
   for (const cd of colData) {
@@ -352,30 +366,33 @@ export function renderWindgram(o) {
     const yy = r1(y(a));
     const x = xOf(cd.ci);
     P.push(`<line class="wgceil" x1="${r1(x + 0.6)}" x2="${r1(x + cw - 0.6)}" y1="${yy}" y2="${yy}"/>`);
-    if (cd.th.cu != null) P.push(cumulus(x + cw / 2, yy - 3, Math.min(cw * 0.38, 7)));
+    if (cd.th.cu != null) P.push(cumulus(x + cw / 2, yy - 4, Math.min(cw * 0.3, 8)));
   }
 
-  // Flèches de vent
+  // Flèches de vent et leur vitesse, comme sur les sites de vol libre
   for (const cd of colData) {
     if (!cd.pr) continue;
-    const cx = xOf(cd.ci) + cw / 2;
+    const ax = xOf(cd.ci) + cw * 0.3;
+    const nx = xOf(cd.ci) + cw * 0.74;
     for (const row of rows) {
       const r = interpolateProfile(cd.pr.wind, row.h);
-      if (r) P.push(arrowSvg(cx, drawY(row), r.dir, r.speed, L));
+      if (!r) continue;
+      const yy = drawY(row);
+      P.push(arrowSvg(ax, yy, r.dir, r.speed, L));
+      P.push(`<text class="wgsp" x="${r1(nx)}" y="${r1(yy + 3.8)}" text-anchor="middle">${r.speed < 1 ? '0' : fmtSpeed(r.speed, st.speed)}</text>`);
     }
   }
 
   // Nuit aéronautique : colonnes pâles
   for (const cd of colData) {
-    if (cd.c.night) P.push(`<rect class="wgnight" x="${r1(xOf(cd.ci))}" y="${bandTop}" width="${cwp}" height="${r1(precipY + 4 - bandTop)}"/>`);
+    if (cd.c.night) P.push(`<rect class="wgnight" x="${r1(xOf(cd.ci))}" y="${bandTop}" width="${cwp}" height="${r1(precipY + 5 - bandTop)}"/>`);
   }
 
   // Heure choisie : encadrée, chiffre en gras
   const si = sel ? cols.list.findIndex((c) => c.t === sel) : -1;
-  if (si >= 0) P.push(`<rect class="wgsel" x="${r1(xOf(si) + 0.8)}" y="${bandTop - 1}" width="${r1(Math.max(2, cw - 1.6))}" height="${r1(hourY + 4 - bandTop)}" rx="4"/>`);
+  if (si >= 0) P.push(`<rect class="wgsel" x="${r1(xOf(si) + 0.8)}" y="${bandTop - 1}" width="${r1(Math.max(2, cw - 1.6))}" height="${r1(hourY + 5 - bandTop)}" rx="5"/>`);
 
   // Pluie de l'heure (mm) et heures
-  P.push(`<text class="wglab" x="${padL - 4}" y="${precipY}" text-anchor="end">pluie</text>`);
   for (const cd of colData) {
     const cx = r1(xOf(cd.ci) + cw / 2);
     const v = cd.k != null ? md.precip[cd.k] : null;
@@ -383,14 +400,14 @@ export function renderWindgram(o) {
     const cls = `wghr${cd.c.t === sel ? ' on' : ''}${cd.c.now ? ' now' : ''}`;
     P.push(`<text class="${cls}" x="${cx}" y="${hourY}" text-anchor="middle">${Number(cd.c.t.slice(11, 13))}</text>`);
   }
-  P.push(`<rect class="wgframe" x="${padL}" y="${chartTop}" width="${r1(W - padL - padR)}" height="${chartH}"/>`);
+  P.push(`<rect class="wgframe" x="0.5" y="${chartTop}" width="${r1(n * cw - 1)}" height="${chartH}"/>`);
 
   // Zones à toucher : une par heure
   for (const cd of colData) P.push(`<rect class="wghit" data-t="${esc(cd.c.t)}" x="${r1(xOf(cd.ci))}" y="0" width="${r1(cw)}" height="${H}"/>`);
 
-  const aria = `Windgram ${label} : vent, thermiques et nuages de 0 à ${top} m d'altitude, heure par heure`;
-  const svg = `<svg class="wgsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(aria)}" data-top="${top}" data-ct="${chartTop}" data-ch="${chartH}">${P.join('')}</svg>`;
-  return { svg, hasData, chartTop, chartH, height: H };
+  const aria = `Windgram ${label} : vent et sa vitesse, thermiques et nuages de 0 à ${top} m d'altitude, heure par heure`;
+  const body = `<svg class="wgsvg" viewBox="0 0 ${BW} ${H}" width="${BW}" height="${H}" role="img" aria-label="${esc(aria)}" data-top="${top}" data-ct="${chartTop}" data-ch="${chartH}">${P.join('')}</svg>`;
+  return { axis, body, svg: axis + body, hasData, chartTop, chartH, height: H, cw, bodyWidth: BW, axisWidth: padL };
 }
 
 // ------------------------------------------------------------ sondage
@@ -435,8 +452,8 @@ export function renderSounding(o) {
   if (k == null || !md) return { svg: '', ok: false };
   const unit = st.height === 'ft' ? 'ft' : 'm';
   const W = Math.max(280, Math.round(width));
-  const H = Math.round(clamp(W * 0.9, 280, 460));
-  const padL = unit === 'ft' ? 50 : 44; // place pour « 4000 m » ou « 12000 ft »
+  const H = Math.round(clamp(W * 1.08, 320, 540));
+  const padL = unit === 'ft' ? 52 : 46; // place pour « 4000 m » ou « 12000 ft »
   const padR = 50;
   const padT = 8;
   const padB = 22;

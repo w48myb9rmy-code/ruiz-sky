@@ -151,6 +151,10 @@ test('windgram : une colonne par heure, flèches, thermiques, nuages, pluie, heu
   assert.equal((svg.match(/class="wghit"/g) || []).length, cols.list.length);
   const arrows = (svg.match(/class="wga g\d"/g) || []).length;
   assert.equal(arrows, cols.list.length * 16, `flèches : ${arrows}`);
+  // La vitesse est écrite à côté de chaque flèche ; la première est le vent à 10 m de 7 h (8,5 km/h)
+  assert.equal((svg.match(/class="wgsp"/g) || []).length, arrows);
+  assert.equal(r.body.match(/class="wgsp"[^>]*>([^<]*)</)[1], '9');
+  assert.ok(r.axis.includes('>sol<') && !/class="(wga |wgsp|wghit)/.test(r.axis), 'l’axe ne contient que les graduations');
   assert.ok((svg.match(/class="wgth th\d"/g) || []).length >= 4, 'thermiques en milieu de journée');
   assert.ok(svg.includes('class="wgceil"'), 'plafond en pointillé');
   assert.ok((svg.match(/class="wgcl"/g) || []).length > cols.list.length * 2, 'nuages : bandeau et altitude');
@@ -237,4 +241,23 @@ test('altitude du 0 °C : interpolée entre deux niveaux, au sol s’il gèle, a
   assert.equal(freezingLevel([{ h: 2, t: -1 }, { h: 500, t: -3 }]), 2);
   assert.equal(freezingLevel([{ h: 2, t: 15 }, { h: 3000, t: 2 }]), null);
   assert.equal(freezingLevel([]), null);
+});
+
+test('windgram plus grand : colonnes d’au moins 34 px, le graphique défile quand les heures ne tiennent pas', () => {
+  const { md, ext, cols } = setup();
+  const r = renderWindgram({ md, ext, cols, st: ST, top: 4000, sel: null, width: 390 });
+  // 342 px pour les colonnes : 10 heures d'un coup, de 34,2 px
+  assert.ok(near(r.cw, 34.2, 1e-9), `colonne ${r.cw}`);
+  assert.ok(r.bodyWidth > 390 - r.axisWidth, 'plus large que l’écran : défilement');
+  // Défilement maximal = un nombre entier de colonnes (à l'arrondi du pixel près)
+  const maxScroll = r.bodyWidth - (390 - r.axisWidth);
+  assert.ok(Math.abs(maxScroll / r.cw - 2) < 0.05, `défilement ${maxScroll}`);
+  assert.equal(r.chartH, 16 * 26);
+  const few = { ...cols, list: cols.list.slice(3, 9) };
+  const f = renderWindgram({ md, ext, cols: few, st: ST, top: 4000, sel: null, width: 390 });
+  assert.ok(f.cw > 34);
+  assert.equal(f.bodyWidth, 390 - f.axisWidth, 'peu d’heures : toute la largeur, sans défilement');
+  // Vitesses dans l'unité choisie
+  const kt = renderWindgram({ md, ext, cols, st: { speed: 'kt', height: 'm' }, top: 4000, sel: null, width: 390 });
+  assert.equal(kt.body.match(/class="wgsp"[^>]*>([^<]*)</)[1], '5'); // 8,5 km/h ≈ 4,6 nœuds
 });
