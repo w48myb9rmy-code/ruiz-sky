@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.5.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -14,7 +14,7 @@ export const apiMeta = (id) => `https://api.open-meteo.com/data/${id}/static/met
 export const SURFACE_VARS = [
   'wind_gusts_10m', 'temperature_2m', 'dew_point_2m',
   'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high',
-  'precipitation', 'cape', 'visibility',
+  'precipitation', 'cape', 'visibility', 'pressure_msl',
 ];
 
 // Modèles. On ne demande que les hauteurs que chaque modèle calcule vraiment
@@ -163,4 +163,18 @@ export const MAP = {
   // elles sont agrandies au-delà.
   radarApi: 'https://api.rainviewer.com/public/weather-maps.json',
   radarColor: 2,
+};
+
+// ------------------------------------------------------------ lot 5 : espaces aériens
+// Zones et aérodromes de France (OpenAIP, importés des publications officielles), préparés chaque
+// jour par la tâche automatique du dépôt (branche data-airspace). La carte OACI du SIA fait foi.
+export const AIR = {
+  zonesUrl: `https://raw.githubusercontent.com/${REPO}/data-airspace/airspace.json`,
+  airportsUrl: `https://raw.githubusercontent.com/${REPO}/data-airspace/airports.json`,
+  refreshHours: 12,   // nouvelle tentative de téléchargement au-delà
+  staleDays: 7,       // au-delà, les données sont signalées comme anciennes
+  radiusKm: 15,       // zones proches listées sous le terrain
+  mapFloorFt: 5000,   // carte : zones dont le plancher est plus bas (zones hors de portée masquées)
+  qnhFallback: 993,   // pression prudente (hPa) si la prévision n'en donne pas
+  sofia: 'https://sofia-briefing.aviation-civile.gouv.fr/',
 };

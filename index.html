@@ -70,6 +70,19 @@
       <p class="fine vnote">Vert = dans tes limites selon les prévisions · orange = proche d'une limite ou incertain · rouge = hors limites. Toujours à confirmer sur place et avec ton moniteur.</p>
     </section>
 
+    <section class="block air" id="airBlock" hidden>
+      <div class="bh">
+        <h2>Espace aérien au-dessus du terrain</h2>
+        <p class="hint" id="airProfile"></p>
+      </div>
+      <div id="airSummary" class="airsum"></div>
+      <h3 class="airh">Zones basses à moins de 15 km</h3>
+      <ul id="airNear" class="airnear"></ul>
+      <p class="airwarn">Zones temporaires (ZRT, ZIT), NOTAM et activité du réseau militaire très basse altitude : vérifie <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol. Une zone réglementée dont l'activité n'est pas vérifiée est considérée active.</p>
+      <div class="airbtns"><button id="airMap" class="btn" type="button">Voir les zones sur la carte</button></div>
+      <p id="airSource" class="fine airsrc"></p>
+    </section>
+
     <section class="block" id="obsBlock" hidden>
       <div class="bh">
         <h2>Mesures en direct</h2>
@@ -156,6 +169,7 @@
 <footer class="foot">
   <p><b>Aide à la décision uniquement.</b> RUIZ SKY ne remplace ni ton jugement sur place (manche à air, ciel), ni la météo aéronautique officielle, ni les NOTAM. Une prévision peut se tromper.</p>
   <p>Données : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (licence CC BY 4.0), modèles Météo-France (AROME, ARPEGE), DWD (ICON-EU) et ECMWF.</p>
+  <p>Espaces aériens et aérodromes : <a href="https://www.openaip.net/" rel="noopener">OpenAIP</a> (licence CC BY-NC 4.0), importés des publications officielles ; la carte OACI et l'AIP du SIA font foi.</p>
   <p>Carte : fonds <a href="https://geoservices.ign.fr/" rel="noopener">IGN</a> et <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, radar <a href="https://www.rainviewer.com/" rel="noopener">RainViewer</a>, satellite EUMETSAT, affichage <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> (licence BSD).</p>
   <p id="version" class="ver"></p>
 </footer>
@@ -169,6 +183,8 @@
         <button type="button" data-layer="radar" aria-pressed="false">Pluie</button>
         <button type="button" data-layer="sat" aria-pressed="false">Satellite</button>
         <button type="button" data-layer="stations" aria-pressed="true">Balises</button>
+        <button type="button" data-layer="zones" aria-pressed="true">Zones</button>
+        <button type="button" data-layer="airports" aria-pressed="true">Aérodromes</button>
       </div>
       <div id="mapHeights" class="mapchips" role="radiogroup" aria-label="Hauteur du vent au-dessus du sol"></div>
     </div>

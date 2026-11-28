@@ -1,0 +1,74 @@
+# RUIZ SKY — cahier de vérification
+
+Ce cahier sert à relire l'appli (revue finale) et à la roder sur le terrain avant de lui faire confiance. RUIZ SKY est une aide à la décision : la manche à air, le ciel, le moniteur, la météo aéronautique officielle, la carte OACI du SIA et les NOTAM (SOFIA-Briefing) restent la référence.
+
+État : lots 1 à 5 livrés (v0.5.0). Lots 6 (navigation), 7 (mode vol) et 8 (finitions, v1.0) à venir.
+
+## 1. Comment vérifier
+
+| Contrôle | Où | Ce qu'il prouve |
+|---|---|---|
+| Tests des calculs | `node --test tests/*.test.mjs` | Interpolation du vent, unités, jour aéronautique, verdict, mesures, grille de la carte, espaces aériens (63 tests) |
+| Simulation iPhone | `tools/uitest.cjs` (hors dépôt, Playwright, réponses simulées) | Parcours complet à l'écran : prévision, verdict, mesures, satellite, carte, zones, réglages, hors ligne (25 étapes) |
+| Autocontrôle en direct | `selftest.html` sur le site publié | Chaque valeur affichée comparée à la valeur brute des API (≈ 30 000 contrôles), grille de la carte, fichier des zones aériennes, lecture d'Arvert et de La Rochelle |
+
+## 2. Points critiques à relire, lot par lot
+
+### Lot 1 — vent du sol à 1 500 m (`js/meteo.js`, `js/wind.js`, `js/ui.js`)
+- Chaque modèle n'est interrogé que sur les hauteurs qu'il calcule vraiment (`MODELS` dans `js/config.js`) ; aucune valeur n'est inventée.
+- Interpolation verticale sur les composantes u/v (jamais sur les directions) ; aucune extrapolation hors des niveaux calculés.
+- Niveaux de pression : hauteur sol = géopotentiel − altitude du terrain ; un niveau à moins de 25 m au-dessus des niveaux « sol » est ignoré.
+- Rafales : jamais affichées sous le vent moyen ; ECMWF = maximum sur 3 h (signalé).
+- Heures en heure locale du terrain ; jour aéronautique = lever − 30 min / coucher + 30 min.
+
+### Lot 2 — verdict (`js/verdict.js`)
+- Chaque critère est jugé sur le modèle le plus défavorable ; orange dès 80 % d'une limite.
+- Un seul modèle disponible → au mieux orange ; prévision de plus de 6 h → « ? ».
+- Écart de rafales entre modèles ≥ 10 km/h → orange ; scénarios d'ensemble ≥ 20 % → orange, ≥ 50 % → rouge.
+- Nuit aéronautique → rouge. Vent de travers calculé depuis l'axe du terrain ; sans axe, le pire cas est supposé.
+- Préréglage débutant : vent 15, rafales 20, écart 8, travers 5, en l'air 25, cisaillement 12 km/h ; base 500 m ; visibilité 5 km ; CAPE 100 / 300 J/kg. **À valider avec le moniteur.**
+
+### Lot 3 — mesures réelles (`js/obs.js`)
+- Les mesures ne servent qu'à **majorer** la prévision (jamais à la baisser) : station à moins de 25 km, mesure de moins de 90 min, plus de 15 % au-dessus du modèle le plus fort → prévisions du jour majorées (plafond + 60 %) et verdict au moins orange.
+- Mesure à moins de 15 km et de moins de 45 min → jugée directement pour l'heure en cours et la suivante.
+- METAR convertis des nœuds en km/h (× 1,852).
+
+### Lot 4 — carte (`js/grid.js`, `js/map.js`)
+- La grille utilise exactement le même calcul que les tableaux (mêmes fonctions), sur AROME 2,5 km seul : c'est écrit sur la carte et dans chaque bulle.
+- Les contours orange / rouge comparent le vent de chaque point aux limites du pilote (sol : vent et rafales ; en l'air : limite « vent en l'air »).
+- La majoration par les mesures n'est pas appliquée à la carte : un avertissement s'affiche quand elle est active.
+- Radar RainViewer : images limitées au niveau de zoom 7 (≈ 1 km), agrandies au-delà.
+
+### Lot 5 — espaces aériens (`js/airspace.js`, `js/airui.js`, `tools/fetch-airspace.mjs`)
+- **Source** : OpenAIP (export quotidien pour la France, importé des publications officielles ; licence CC BY-NC 4.0), préparé chaque jour par la tâche automatique du dépôt (branche `data-airspace`). Le fichier officiel du SIA (XML AIRAC) n'est téléchargeable qu'avec un compte sur la boutique du SIA : il n'est pas utilisable par une appli autonome.
+- **Zones gardées** : tout sauf FIR, secteurs d'information de vol (SIV), routes ; zones dont le plancher est sous le FL 115. Polygones simplifiés à ≈ 20 m.
+- **Accès pour un pilote sans radio ni transpondeur** (`access()`) :
+  - interdit : P ; R, TRA, TSA, zones temporaires (considérées actives faute de pouvoir vérifier leur activité) ; zones d'activité sportive (parachutage, voltige, vol libre) ; parcs et réserves (volume interdit) ; TMZ ; RMZ ; classes A, B, C, D ;
+  - prudence : classe E (accessible en vol à vue sans radio, minima météo plus stricts), zones dangereuses (D), secteurs de vol à voile, zones sans classe ;
+  - libre : classes F et G.
+  - Avec radio (réglage) : RMZ et classes B, C, D passent en « prudence » (autorisation nécessaire) ; la classe A reste interdite.
+- **Altitudes** : sol = altitude du terrain ; niveaux de vol convertis avec la pression au niveau de la mer **la plus basse** prévue sur 24 h (sinon 993 hPa), 27 ft par hPa — prudent : plus la pression est basse, plus le plancher est bas.
+- **Effet sur le verdict** (toutes les heures) : terrain dans une zone interdite dès le sol → rouge ; plafond interdit à moins de 500 ft au-dessus du terrain → rouge ; à moins de 1 000 ft → orange.
+- **Lecture d'Arvert (données du 28/11/2026, à comparer à la carte OACI)** : espace libre jusqu'à 2 000 ft ; au-dessus TMA LA ROCHELLE 3, classe E, jusqu'au FL 115 (accessible sans radio en vol à vue) ; pas de zone interdite au-dessus du terrain sous le FL 115 ; à moins de 15 km : RMZ ROCHEFORT (sol → 2 000 ft, ≈ 14 km au NNE, interdite sans radio) et LF-D18A4 ATLANTIQUE BREST (sol → FL 95, ≈ 13 km à l'OSO, zone dangereuse au large).
+- Aérodromes (OpenAIP) affichés sur la carte avec leurs fréquences et l'activité de parachutage (ex. Royan-Médis).
+
+## 3. Rodage sur le terrain (à faire avec le moniteur)
+
+1. Sur 10 sessions au moins, noter le verdict de l'appli et la réalité (vol fait ou non, conditions ressenties, mesure de la manche à air). Aucune décision fondée sur l'appli seule pendant ce rodage.
+2. Comparer les zones listées autour d'Arvert à la carte OACI 1/500 000 en vigueur et à ce que dit le moniteur (RMZ Rochefort, TMA La Rochelle, zones de Royan-Médis et du Médoc, réserves naturelles).
+3. Faire valider les limites du profil débutant par le moniteur, et les ajuster dans Réglages.
+4. Vérifier sur place l'heure de l'image satellite, la balise la plus proche et l'heure du radar.
+
+## 4. Limites connues
+
+- Pas de NOTAM ni de zones temporaires créées par NOTAM ; activité du réseau militaire très basse altitude non connue de l'appli : SOFIA-Briefing avant chaque vol.
+- Les horaires d'activité des zones ne sont pas fournis par la source : toute zone réglementée est considérée active.
+- Les zones de sensibilité (oiseaux, réserves sans arrêté de survol) peuvent manquer : la carte OACI fait foi.
+- La carte des vents n'utilise qu'un modèle ; les tableaux et le verdict en utilisent cinq.
+- Les prévisions viennent d'Open-Meteo (gratuit, non commercial) : en cas de panne, l'appli garde la dernière prévision et le signale.
+
+## 5. Questions pour la revue finale
+
+- Les règles d'accès par classe d'espace (classe E sans radio, ATZ, TIZ/TIA) sont-elles correctes pour un ULM classe 1 en France ?
+- Les seuils « plafond < 500 ft → rouge, < 1 000 ft → orange » sont-ils adaptés ?
+- Faut-il durcir le préréglage débutant (vent moyen, rafales, écart) ?

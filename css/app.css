@@ -464,3 +464,56 @@ body[data-view=map] .updatebar { position: fixed; z-index: 30; left: 0; right: 0
 .leaflet-container { background: #dde6ee; }
 .leaflet-control-attribution { font-size: 10px; }
 body[data-view=map] .toast { top: calc(var(--hdrh, 70px) + 96px); }
+
+/* ---------- espace aérien (lot 5) ---------- */
+:root { --air-no: #c4161c; --air-care: #b35c00; --air-free: #19703f; }
+:root[data-theme=dark] { --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6; } }
+.airsum { padding: 0 14px; }
+.airbig { margin: 2px 0 8px; font-size: 16px; line-height: 1.35; }
+.airbig.an { color: var(--air-no); font-weight: 750; }
+.airwhy { margin: 0 0 8px; font-size: 14.5px; }
+.airbands { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.airbands li { padding: 8px 10px 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.35; border-left: 5px solid; background: var(--bg); }
+.airbands li.af { border-color: var(--go); }
+.airbands li.ac { border-color: var(--care); }
+.airbands li.an { border-color: var(--nogo); }
+.airh { margin: 14px 14px 4px; font-size: 15px; }
+.airnear { list-style: none; margin: 0; padding: 0 14px; }
+.airnear li { display: flex; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+.airnear li:first-child { border-top: 0; }
+.airnear li.empty { color: var(--muted); }
+.airnear li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.airnear small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.airnear small.acc { color: var(--ink); }
+.airnear li.an small.acc { color: var(--air-no); font-weight: 650; }
+.airnear li.ac small.acc { color: var(--air-care); }
+.airdot { flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 4px; border: 3px solid var(--go); }
+.airnear li.ac .airdot { border-color: var(--care); border-style: dashed; }
+.airnear li.an .airdot { border-color: var(--nogo); background: rgba(204, 47, 38, .15); }
+.airwarn { margin: 10px 14px 0; padding: 9px 12px; border-radius: 12px; background: var(--warnbg); color: var(--warn); font-size: 13.5px; font-weight: 600; }
+.airwarn a { font-weight: 750; }
+.airbtns { padding: 10px 14px 0; }
+.airbtns .btn { width: 100%; }
+.airsrc { margin: 8px 14px 12px; }
+
+/* bulles de la carte : zones au point touché */
+.ppair { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 5px; }
+.ppair li { padding: 5px 8px; border-radius: 9px; border-left: 4px solid var(--go); background: var(--bg); font-size: 13px; }
+.ppair li.ac { border-color: var(--care); }
+.ppair li.an { border-color: var(--nogo); }
+.ppair li b { display: block; font-size: 13.5px; }
+.ppair small { display: block; color: var(--muted); font-size: 12px; }
+.ppair small.acc { color: var(--ink); }
+.ppair li.an small.acc { color: var(--air-no); font-weight: 650; }
+p.ppair { margin: 6px 0 0; padding: 5px 8px; border-left: 4px solid var(--go); border-radius: 9px; background: var(--bg); font-size: 13px; }
+.pp h4 { margin: 10px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+.amk { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 3px; padding: 1px 5px; border-radius: 6px;
+  background: #fff; color: #0b3d91; border: 1.5px solid #0b3d91; font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.amk.ulm { color: #6a3d9a; border-color: #6a3d9a; }
+.amk.heli { color: #555; border-color: #777; font-weight: 700; }
+.amk .sk { background: #e0001b; color: #fff; border-radius: 4px; padding: 0 3px; font-size: 9.5px; }
+.mlring i.zn { border-radius: 2px; border-color: #d0021b; }
+.mlring i.zc { border-radius: 2px; border-color: #e67700; border-style: dashed; }
+.pp .mwarn { color: var(--warn); }
+.airbands li small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }

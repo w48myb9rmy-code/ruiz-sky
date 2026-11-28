@@ -150,6 +150,8 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
 
   if (opts.stale) add(LEVEL.UNKNOWN, 'Prévision trop ancienne : actualise avant de décider.');
   if (opts.win && !isAeroDay(t, opts.win)) add(LEVEL.RED, 'Nuit aéronautique : le vol de nuit est interdit en ULM.');
+  // Espace aérien au-dessus du terrain (zone interdite dès le sol, plafond trop bas)
+  if (Array.isArray(opts.air)) for (const r of opts.air) add(r.level, r.text);
 
   const vals = [];
   for (const m of MODELS) {

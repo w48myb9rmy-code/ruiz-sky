@@ -1,5 +1,5 @@
 // RUIZ SKY — contrôleur de l'application (lots 1 à 4)
-import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT } from './config.js';
+import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT, AIR } from './config.js';
 import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
 import { interpolateProfile } from './wind.js';
@@ -13,10 +13,13 @@ import {
 import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
 import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
+import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.js';
+import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
+import { loadAirData } from './airdata.js';
 
 const DEFAULTS = {
   speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour',
-  mapBase: 'plan', mapLayers: { wind: true, radar: false, sat: false, stations: true }, mapH: 0,
+  mapBase: 'plan', mapLayers: { wind: true, radar: false, sat: false, stations: true, zones: true, airports: true }, mapH: 0,
 };
 const CHECKS = [
   'Manche à air observée : vent régulier et dans mes limites',
@@ -42,6 +45,8 @@ const S = {
   stationFc: null,
   obs: null,
   satTime: {},
+  air: { zones: null, airports: null, at: 0, error: null, loading: false },
+  airAn: null,
   view: 'forecast',
   fetchedAt: 0,
   day: 0,
@@ -144,12 +149,39 @@ function computeObs() {
   S.obs = { compared, recal: recalage(compared), live: liveObservation(compared), errors: S.rawObs.errors || [], metarAt: S.rawObs.metar && S.rawObs.metar.generated };
 }
 
+// Pression au niveau de la mer la plus basse prévue sur les 24 h à venir (conversion des niveaux de vol)
+function lowestQnh() {
+  const d = S.data;
+  if (!d) return { qnh: AIR.qnhFallback, known: false };
+  const now = localNowIso(d).slice(0, 13);
+  let min = null;
+  for (const md of Object.values(d.models)) {
+    if (!md.pmsl) continue;
+    md.times.forEach((t, k) => {
+      const v = md.pmsl[k];
+      if (isNum(v) && t.slice(0, 13) >= now && t.slice(0, 13) <= zonedIso(Date.now() + 24 * 3600e3, tz(), d.utcOffset).slice(0, 13)) min = min == null ? v : Math.min(min, v);
+    });
+  }
+  return min == null ? { qnh: AIR.qnhFallback, known: false } : { qnh: min, known: true };
+}
+
+function computeAir() {
+  S.airAn = null;
+  if (!S.loc || !S.air.zones || !Array.isArray(S.air.zones.zones)) return;
+  const elevM = S.data && isNum(S.data.elevation) ? S.data.elevation : isNum(S.loc.elev) ? S.loc.elev : 0;
+  const q = lowestQnh();
+  S.airAn = analyseAir(S.air.zones.zones, S.loc, { groundFt: elevM / 0.3048, profile: S.profile, qnh: q.qnh, radiusKm: AIR.radiusKm });
+  S.airAn.qnhKnown = q.known;
+}
+
 function computeVerdicts() {
   const d = S.data;
   const map = new Map();
   const stale = isStale();
   const terr = terrain();
   computeObs();
+  computeAir();
+  const air = airReasons(S.airAn);
   const nowIso = localNowIso(d);
   const nowHour = nowIso.slice(0, 13);
   const nextHour = zonedIso(Date.now() + 3600e3, tz(), d.utcOffset).slice(0, 13);
@@ -158,7 +190,7 @@ function computeVerdicts() {
     const sun = d.sun[t.slice(0, 10)];
     const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
     const h = t.slice(0, 13);
-    const opts = { win, stale, ens: S.ens };
+    const opts = { win, stale, ens: S.ens, air };
     if (S.obs && S.obs.recal && t.slice(0, 10) === today && h >= nowHour) opts.adjust = S.obs.recal;
     if (S.obs && S.obs.live && (h === nowHour || h === nextHour)) opts.live = S.obs.live;
     map.set(t, evaluateHour(d, t, S.profile, terr, opts));
@@ -184,6 +216,44 @@ function renderObs() {
   }
   $('#obsNote').textContent = notes.join(' · ');
   $('#obsUnit').textContent = speedLabel(u);
+}
+
+function renderAir() {
+  const box = $('#airBlock');
+  if (!S.loc) { box.hidden = true; return; }
+  box.hidden = false;
+  const P = S.profile;
+  $('#airProfile').textContent = `Pour toi : paramoteur ${P.radio ? 'avec' : 'sans'} radio aviation, ${P.transponder ? 'avec' : 'sans'} transpondeur (modifiable dans Réglages).`;
+  if (!S.airAn) {
+    $('#airSummary').innerHTML = `<p class="airbig">${S.air.loading ? 'Chargement des zones aériennes…' : `Zones aériennes indisponibles${S.air.error ? ` (${esc(S.air.error)})` : ''}. Consulte la carte OACI et SOFIA-Briefing.`}</p>`;
+    $('#airNear').innerHTML = '';
+    $('#airSource').textContent = '';
+    return;
+  }
+  $('#airSummary').innerHTML = buildAirSummary(S.airAn, P);
+  $('#airNear').innerHTML = buildAirNear(S.airAn);
+  const q = S.airAn.qnhKnown ? `Niveaux de vol convertis avec la pression la plus basse prévue sur 24 h (${Math.round(S.airAn.qnh)} hPa).` : `Niveaux de vol convertis avec une pression prudente de ${AIR.qnhFallback} hPa.`;
+  $('#airSource').textContent = `${airSourceText(S.air.zones, tz(), (S.data && S.data.utcOffset) || 0)} ${q}${S.air.error ? ` Dernière mise à jour impossible (${S.air.error}).` : ''}`;
+}
+
+async function loadAir({ force = false } = {}) {
+  if (S.air.loading) return;
+  S.air.loading = true;
+  const apply = (r) => {
+    S.air.zones = r.zones || S.air.zones;
+    S.air.airports = r.airports || S.air.airports;
+    S.air.at = r.at || S.air.at;
+  };
+  try {
+    const r = await loadAirData({ force, onCached: (c) => { apply(c); renderAll(); } });
+    apply(r);
+    S.air.error = r.error;
+  } catch (e) {
+    S.air.error = String((e && e.message) || e);
+  } finally {
+    S.air.loading = false;
+    renderAll();
+  }
 }
 
 let satSeq = 0;
@@ -225,6 +295,7 @@ function renderAll() {
     if (alt) S.settings.model = alt;
   }
   computeVerdicts();
+  renderAir();
   renderObs();
   renderSat();
   renderSlots();
@@ -841,6 +912,11 @@ function bind() {
   ['#surfaceTable', '#profileTable'].forEach((sel) => $(sel).addEventListener('click', onGridTap));
   $('#cellInfo').addEventListener('click', (e) => { if (e.target.closest('.infoclose')) hideInfo(); });
   $('#updateBtn').addEventListener('click', () => window.location.reload());
+  $('#airMap').addEventListener('click', () => {
+    S.settings.mapLayers = { ...(S.settings.mapLayers || {}), zones: true };
+    store.save('settings', S.settings);
+    setView('map');
+  });
   $('#bottomNav').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-view]');
     if (b) setView(b.dataset.view);
@@ -853,6 +929,7 @@ function bind() {
     const ageMin = S.fetchedAt ? (Date.now() - S.fetchedAt) / 60000 : Infinity;
     if (ageMin > REFRESH_MIN) refresh();
     else if (S.data) renderAll(); // met à jour la colonne "maintenant" et le verdict
+    if (Date.now() - S.air.at > AIR.refreshHours * 3600e3) loadAir();
   });
 }
 
@@ -865,6 +942,7 @@ function init() {
   registerSW();
   if (S.loc) loadCachedThenRefresh();
   else renderAll();
+  loadAir();
 }
 
 init();

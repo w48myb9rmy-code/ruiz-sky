@@ -15,7 +15,8 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 - **Prévision** : verdict heure par heure (au pire des cinq modèles et des scénarios d'ensemble), créneaux dans tes limites, tableaux du vent au sol et en altitude, ciel, fraîcheur des données, check-list avant décollage.
 - **Mesures réelles** : balises OpenWindMap / Pioupiou et METAR des aérodromes, comparées à la prévision ; si le vent mesuré près du terrain dépasse la prévision, la prévision du jour est majorée (jamais diminuée).
 - **Satellite** : image Meteosat centrée sur le terrain.
-- **Carte** : vent AROME 2,5 km du sol à 1 000 m sur une grille de 9 × 9 points (± 16 km), contour orange ou rouge quand tes limites sont approchées ou dépassées, radar de pluie des 2 dernières heures, satellite, balises, terrain et axe de décollage. Toucher un point donne son profil de vent et la prévision complète à cet endroit.
+- **Carte** : vent AROME 2,5 km du sol à 1 000 m sur une grille de 9 × 9 points (± 16 km), contour orange ou rouge quand tes limites sont approchées ou dépassées, radar de pluie des 2 dernières heures, satellite, balises, zones aériennes, aérodromes, terrain et axe de décollage. Toucher un point donne les zones aériennes à cet endroit, son profil de vent et la prévision complète.
+- **Espace aérien** : au-dessus du terrain, jusqu'où l'espace est libre, ce qui demande de la prudence et ce qui est interdit pour toi (selon que tu as une radio et un transpondeur), et les zones basses à moins de 15 km. Un terrain dans une zone interdite ou sous un plafond trop bas fait passer le verdict au rouge.
 
 ## Avertissement
 
@@ -27,8 +28,11 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 - Mesures : réseau OpenWindMap / Pioupiou ; METAR d'aviationweather.gov, récupérés toutes les 20 min par la tâche automatique du dépôt (branche `data-obs`).
 - Satellite : EUMETSAT (EUMETView). Radar de pluie : RainViewer (images jusqu'au niveau de zoom 7, agrandies au-delà).
 - Fonds de carte : IGN (Géoplateforme) et contributeurs OpenStreetMap. Affichage : Leaflet 1.9.4 (licence BSD, copie dans `vendor/leaflet`).
+- Espaces aériens et aérodromes : OpenAIP (licence CC BY-NC 4.0, importés des publications officielles), préparés chaque jour par la tâche automatique du dépôt (branche `data-airspace`). La carte OACI et l'AIP du SIA font foi.
 
 ## Contrôles
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte).
+Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
+
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

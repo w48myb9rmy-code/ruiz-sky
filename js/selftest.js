@@ -11,6 +11,8 @@ import { MAP } from './config.js';
 import { getJson } from './meteo.js';
 import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt } from './grid.js';
 import { distanceKm } from './obs.js';
+import { AIR } from './config.js';
+import { analyse, limitAmslFt, limitText, heightText, dataAgeDays, ACCESS_NAME } from './airspace.js';
 
 const POINTS = [
   { name: 'La Rochelle (côte)', lat: 46.1603, lon: -1.1511 },
@@ -215,6 +217,38 @@ async function checkGrid(center) {
   return { res, g };
 }
 
+// Espaces aériens : fichier du jour cohérent, et lecture de deux terrains connus
+async function checkAirspace() {
+  const res = { pass: 0, fail: 0, notes: [] };
+  const ok = (cond, msg) => { if (cond) res.pass++; else { res.fail++; if (res.notes.length < 25) res.notes.push(msg); } };
+  const data = await getJson(`${AIR.zonesUrl}?t=${Date.now()}`, { timeout: 30000 });
+  const age = dataAgeDays(data);
+  ok(Array.isArray(data.zones) && data.zones.length > 800, `seulement ${data.zones && data.zones.length} zones`);
+  ok(age != null && age < 3, `données vieilles de ${age && age.toFixed(1)} jours`);
+  for (const z of data.zones) {
+    ok(typeof z.n === 'string' && z.n.length > 0, `zone sans nom (${z.id})`);
+    ok(Number.isFinite(limitAmslFt(z.lo, 0)) && Number.isFinite(limitAmslFt(z.hi, 0)), `${z.n} : limites illisibles`);
+    ok(limitAmslFt(z.lo, 0) <= limitAmslFt(z.hi, 0), `${z.n} : plancher au-dessus du plafond`);
+    for (const g of z.g) {
+      ok(g.length >= 6 && g.length % 2 === 0, `${z.n} : contour trop court`);
+      for (let i = 0; i < g.length; i += 2) {
+        if (!(g[i] >= z.b[0] - 1e-9 && g[i] <= z.b[2] + 1e-9 && g[i + 1] >= z.b[1] - 1e-9 && g[i + 1] <= z.b[3] + 1e-9)) { ok(false, `${z.n} : point hors du rectangle englobant`); break; }
+      }
+    }
+  }
+  const prof = { radio: false, transponder: false };
+  const lr = analyse(data.zones, { lat: 46.1603, lon: -1.1511 }, { groundFt: 70, profile: prof });
+  ok(lr.blocked.some((x) => /CTR/.test(x.z.n)), 'La Rochelle devrait être dans une CTR (interdite sans radio)');
+  const ar = analyse(data.zones, { lat: 45.7436, lon: -1.1258 }, { groundFt: 30, profile: prof });
+  ok(!ar.blocked.length, `Arvert ne devrait pas être dans une zone interdite au sol : ${ar.blocked.map((x) => x.z.n)}`);
+  const lines = [
+    `Arvert : ${ar.here.map((x) => `${x.z.n} (${limitText(x.z.lo)} → ${limitText(x.z.hi)}, ${ACCESS_NAME[x.acc.level]})`).join(' ; ') || 'aucune zone au-dessus'}`,
+    `Arvert, plafond pour un pilote sans radio : ${ar.ceiling ? `${heightText(ar.ceiling.floor)} (${ar.ceiling.z.n})` : 'aucun sous le FL 115'}`,
+    `Arvert, zones basses à moins de 15 km : ${ar.near.map((x) => `${x.z.n} à ${x.km.toFixed(1)} km ${x.card} (${ACCESS_NAME[x.acc.level]})`).join(' ; ') || 'aucune'}`,
+  ];
+  return { res, data, lines };
+}
+
 async function main() {
   log(`<p>Démarré à ${new Date().toLocaleTimeString('fr-FR')}</p>`);
   let total = 0;
@@ -244,6 +278,18 @@ async function main() {
   } catch (e) {
     fails++;
     log(`<section><h2>Carte : grille AROME — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
+  }
+  try {
+    const { res, data, lines } = await checkAirspace();
+    total += res.pass + res.fail;
+    fails += res.fail;
+    log(`<section><h2>Espaces aériens — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
+      <p>${data.zones.length} zones, source ${esc(data.source)} du ${esc(data.sourceDate || '?')}. À comparer à la carte OACI :</p>
+      <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+      ${res.notes.length ? `<ul class="notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`);
+  } catch (e) {
+    fails++;
+    log(`<section><h2>Espaces aériens — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
   }
   const meta = await fetchMeta();
   const metaLines = Object.entries(meta).map(([id, r]) => (r ? `${id} : calcul ${new Date(r.init * 1000).toISOString().slice(0, 16)}Z, publié ${new Date(r.avail * 1000).toISOString().slice(11, 16)}Z, toutes les ${r.interval / 3600} h` : `${id} : <b>inconnu</b>`));

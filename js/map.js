@@ -3,8 +3,10 @@
 // radar de pluie ; satellite ; balises et aérodromes ; terrain, axe et favoris.
 // Tout ce que la carte montre vient d'un seul modèle (AROME) : le verdict du terrain,
 // calculé avec cinq modèles et les scénarios d'ensemble, reste la référence.
-import { map as createLeaflet, tileLayer, layerGroup, marker, divIcon, polyline, popup } from '../vendor/leaflet/leaflet.js';
-import { MAP, SAT, REFRESH_MIN, AERO_MARGIN_MIN, WIND_STEPS } from './config.js';
+import { map as createLeaflet, tileLayer, layerGroup, marker, divIcon, polyline, polygon, popup, canvas } from '../vendor/leaflet/leaflet.js';
+import { MAP, SAT, REFRESH_MIN, AERO_MARGIN_MIN, WIND_STEPS, AIR } from './config.js';
+import { access as airAccess, limitAmslFt, isSurface } from './airspace.js';
+import { airStackHtml, zoneStyle } from './airui.js';
 import { gridPoints, buildGridUrl, slimGrid, parseGrid, windAt, surfaceAt, limitLevel, decimation, nearestPoint } from './grid.js';
 import { getJson, friendlyError } from './meteo.js';
 import { distanceKm } from './obs.js';
@@ -30,6 +32,10 @@ const M = {
   windLayer: null,
   stationLayer: null,
   terrainLayer: null,
+  zoneLayer: null,
+  airportLayer: null,
+  zoneRenderer: null,
+  zoneCache: new Map(),
   radarLayer: null,
   satLayer: null,
   grid: null,
@@ -50,7 +56,7 @@ const M = {
 const S = () => ctx.state();
 const unit = () => S().settings.speed;
 const heights = () => MAP.heights[S().settings.height === 'ft' ? 'ft' : 'm'];
-const layersOn = () => ({ wind: true, radar: false, sat: false, stations: true, ...(S().settings.mapLayers || {}) });
+const layersOn = () => ({ wind: true, radar: false, sat: false, stations: true, zones: true, airports: true, ...(S().settings.mapLayers || {}) });
 const hIdx = () => Math.min(Math.max(Number(S().settings.mapH) || 0, 0), heights().length - 1);
 const pad3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0');
 const tzOf = () => (M.grid && M.grid.timezone) || (S().data && S().data.timezone) || 'Europe/Paris';
@@ -84,6 +90,9 @@ function initLeaflet() {
     tapTolerance: 15,
   });
   M.map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  M.zoneRenderer = canvas({ padding: 0.3 });
+  M.zoneLayer = layerGroup().addTo(M.map);
+  M.airportLayer = layerGroup().addTo(M.map);
   M.windLayer = layerGroup().addTo(M.map);
   M.stationLayer = layerGroup().addTo(M.map);
   M.terrainLayer = layerGroup().addTo(M.map);
@@ -92,7 +101,11 @@ function initLeaflet() {
     const s = computeStep();
     if (s !== M.step) { M.step = s; renderWind(); }
   });
-  M.map.on('moveend', updateReloadButton);
+  M.map.on('moveend', () => {
+    updateReloadButton();
+    renderZones();
+    renderAirports();
+  });
   M.map.on('click', onMapClick);
 }
 
@@ -103,6 +116,8 @@ async function show() {
   renderControls();
   renderTerrain();
   renderStations();
+  renderZones();
+  renderAirports();
   renderLegend();
   renderAll();
   const on = layersOn();
@@ -144,6 +159,8 @@ function onData() {
   renderLegend();
   renderTerrain();
   renderStations();
+  renderZones();
+  renderAirports();
   if (M.grid) pickTime();
   renderAll();
   if (!M.visible) return;
@@ -407,6 +424,98 @@ function renderStations() {
   }
 }
 
+// ------------------------------------------------------------- espaces aériens et aérodromes
+const airZones = () => { const a = S().air; return a && a.zones && Array.isArray(a.zones.zones) ? a.zones.zones : null; };
+const airQnh = () => { const an = S().airAn; return an && isNum(an.qnh) ? an.qnh : AIR.qnhFallback; };
+
+// Zone assez basse pour concerner un paramoteur (plancher sous AIR.mapFloorFt, terrain au niveau de la mer)
+function isLowZone(z) {
+  if (isSurface(z.lo)) return true;
+  const f = limitAmslFt(z.lo, 0, airQnh());
+  return isNum(f) && f < AIR.mapFloorFt;
+}
+
+function zoneLatLngs(z) {
+  let ll = M.zoneCache.get(z.id);
+  if (!ll) {
+    ll = z.g.map((g) => {
+      const ring = [];
+      for (let i = 0; i < g.length; i += 2) ring.push([g[i + 1], g[i]]);
+      return ring;
+    });
+    M.zoneCache.set(z.id, ll);
+  }
+  return ll;
+}
+
+function renderZones() {
+  if (!M.zoneLayer) return;
+  M.zoneLayer.clearLayers();
+  const zones = airZones();
+  if (!zones || !layersOn().zones) return;
+  const b = M.map.getBounds().pad(0.25);
+  const w = b.getWest(), e = b.getEast(), sth = b.getSouth(), n = b.getNorth();
+  const prof = S().profile || {};
+  const list = [];
+  for (const z of zones) {
+    if (!z.b || z.b[2] < w || z.b[0] > e || z.b[3] < sth || z.b[1] > n) continue;
+    if (!isLowZone(z)) continue;
+    list.push({ z, lvl: airAccess(z, prof).level });
+  }
+  list.sort((a, b2) => a.lvl - b2.lvl); // les zones interdites dessinées en dernier (au-dessus)
+  for (const { z, lvl } of list) {
+    polygon(zoneLatLngs(z), { ...zoneStyle(lvl), renderer: M.zoneRenderer, interactive: false }).addTo(M.zoneLayer);
+  }
+}
+
+const APT_KIND = {
+  0: 'Aérodrome', 1: 'Terrain de vol à voile', 2: 'Aérodrome', 3: 'Aéroport international', 4: 'Hélistation militaire',
+  5: 'Base aérienne militaire', 6: 'Terrain ULM', 7: 'Hélistation', 9: 'Aérodrome', 10: 'Hydrobase', 11: 'Piste',
+  12: 'Piste agricole', 13: 'Altiport',
+};
+
+function renderAirports() {
+  if (!M.airportLayer) return;
+  M.airportLayer.clearLayers();
+  const a = S().air;
+  const list = a && a.airports && Array.isArray(a.airports.airports) ? a.airports.airports : null;
+  if (!list || !layersOn().airports || M.map.getZoom() < 8) return;
+  const b = M.map.getBounds().pad(0.1);
+  for (const ap of list) {
+    if (ap.t === 8 || !Array.isArray(ap.p)) continue; // fermé
+    const [lon, lat] = ap.p;
+    if (!b.contains([lat, lon])) continue;
+    const heli = ap.t === 4 || ap.t === 7;
+    if (heli && M.map.getZoom() < 10) continue;
+    const cls = heli ? 'heli' : ap.t === 6 ? 'ulm' : '';
+    const label = heli ? 'H' : esc(ap.icao || (ap.t === 6 ? 'ULM' : ap.n.split(/[\s-]/)[0].slice(0, 8)));
+    const html = `<div class="amk ${cls}">${label}${ap.sk ? '<span class="sk">PARA</span>' : ''}</div>`;
+    marker([lat, lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, zIndexOffset: 300 })
+      .on('click', (ev) => openPopup(ev.latlng, airportHtml(ap)))
+      .addTo(M.airportLayer);
+  }
+}
+
+function airportHtml(ap) {
+  const kind = APT_KIND[ap.t] || 'Aérodrome';
+  const meta = [kind];
+  if (ap.icao) meta.push(ap.icao);
+  if (Array.isArray(ap.e) && isNum(ap.e[0])) meta.push(`altitude ${Math.round(ap.e[1] === 1 ? ap.e[0] * 0.3048 : ap.e[0])} m`);
+  if (ap.rw && ap.rw.length) meta.push(`pistes ${ap.rw.join(', ')}`);
+  const st = S();
+  const dist = st.loc ? distanceKm(st.loc, { lat: ap.p[1], lon: ap.p[0] }) : null;
+  if (isNum(dist)) meta.push(`à ${fmtDec(dist, 1)} km de ton terrain`);
+  const fq = (ap.fq || []).filter((f) => f[1]).map((f) => `${f[0]} ${f[1]}`).join(' · ');
+  const lines = [];
+  if (fq) lines.push(`<p>Fréquences : ${esc(fq)}</p>`);
+  if (ap.ppr) lines.push('<p>Accord préalable de l’exploitant obligatoire (PPR).</p>');
+  if (ap.pr) lines.push('<p>Terrain privé.</p>');
+  if (ap.sk) lines.push('<p class="mwarn"><b>Parachutage</b> : largages au-dessus de ce terrain, jusqu’à plusieurs milliers de mètres. Passe au large.</p>');
+  if (!(ap.t === 4 || ap.t === 7)) lines.push(`<p class="ppnote">${st.profile && st.profile.radio ? 'Respecte le circuit et les consignes du terrain (carte VAC).' : 'Sans radio : reste à l’écart de son circuit de piste, et n’y atterris qu’avec l’accord du terrain.'}</p>`);
+  else lines.push('<p class="ppnote">Hélicoptères à basse hauteur (secours, notamment) : passe au large.</p>');
+  return `<div class="pp"><b class="pph">${esc(ap.n)}</b><small>${esc(meta.join(' · '))}</small>${lines.join('')}</div>`;
+}
+
 // Extrémités de l'axe de décollage (d km de part et d'autre du terrain)
 function axisEnds(loc, axis, d) {
   const r = (axis * Math.PI) / 180;
@@ -481,7 +590,8 @@ function renderLegend() {
   const chips = edges.map((lo, i) => `<span class="w${i}">${Math.round(speedFromKmh(lo, u))}</span>`).join('');
   $('#mapLegend').innerHTML = `<span class="mlscale">${chips}</span><small>${esc(speedLabel(u))}</small>`
     + '<span class="mlring"><i class="lim1"></i>proche de tes limites <i class="lim2"></i>au-delà</span>'
-    + '<span class="mlring"><i class="sq"></i>mesure réelle</span>';
+    + '<span class="mlring"><i class="sq"></i>mesure réelle</span>'
+    + (layersOn().zones ? '<span class="mlring"><i class="zn"></i>zone interdite pour toi <i class="zc"></i>prudence</span>' : '');
 }
 
 function renderMsg() {
@@ -508,7 +618,10 @@ function updateReloadButton() {
 
 // ------------------------------------------------------------- bulles d'information
 function openPopup(latlng, html) {
-  popup({ maxWidth: 300, minWidth: 230, autoPanPaddingTopLeft: [12, 110], autoPanPaddingBottomRight: [60, 20], className: 'mpop' })
+  // Bulle sous les boutons du haut de la carte, déroulante si elle est trop longue
+  const top = Math.round(($('.mapbar') && $('.mapbar').getBoundingClientRect().height) || 90) + 14;
+  const maxHeight = Math.max(160, M.map.getSize().y - top - 60);
+  popup({ maxWidth: 300, minWidth: 230, maxHeight, autoPanPaddingTopLeft: [12, top], autoPanPaddingBottomRight: [56, 12], className: 'mpop' })
     .setLatLng(latlng)
     .setContent(html)
     .openOn(M.map);
@@ -520,6 +633,13 @@ function whenText() {
 }
 
 const hereBtn = (lat, lon) => `<button type="button" class="btn small" data-act="here" data-lat="${(+lat).toFixed(5)}" data-lon="${(+lon).toFixed(5)}">Prévision complète ici</button>`;
+
+// Section « espace aérien » d'une bulle
+function airSection(lat, lon, groundM) {
+  const zones = airZones();
+  if (!zones || !layersOn().zones) return '';
+  return `<h4>Espace aérien ici</h4>${airStackHtml(zones, lat, lon, S().profile || {}, { groundFt: (isNum(groundM) ? groundM : 0) / 0.3048, qnh: airQnh() })}`;
+}
 
 function pointHtml(p, touched) {
   const u = unit();
@@ -542,7 +662,9 @@ function pointHtml(p, touched) {
   const near = touched ? `<p class="ppnote">Valeurs du point de grille le plus proche (${fmtDec(touched.km, 1)} km).</p>` : '';
   const lat = touched ? touched.lat : p.lat;
   const lon = touched ? touched.lng : p.lon;
-  return `<div class="pp"><b class="pph">${title}</b><small>${esc(meta.join(' · '))}</small>${near}`
+  return `<div class="pp"><b class="pph">${title}</b><small>${esc(meta.join(' · '))}</small>`
+    + airSection(lat, lon, p.elev)
+    + `<h4>Vent prévu</h4>${near}`
     + `<table class="ppt"><tbody>${rows}</tbody></table>`
     + `${extra.length ? `<p>${esc(extra.join(' · '))}</p>` : ''}`
     + '<p class="ppnote">Un seul modèle : le verdict de ton terrain (5 modèles) reste la référence.</p>'
@@ -591,7 +713,9 @@ function onMapClick(e) {
     openPopup(ll, pointHtml(n.point, { lat: ll.lat, lng: ll.lng, km: n.km }));
     return;
   }
-  openPopup(ll, `<div class="pp"><b class="pph">Point touché</b><small>${esc(coordsText(ll.lat, ll.lng))}</small>${hereBtn(ll.lat, ll.lng)}</div>`);
+  const st = S();
+  const g = st.data && isNum(st.data.elevation) && st.loc && distanceKm(st.loc, { lat: ll.lat, lon: ll.lng }) < 5 ? st.data.elevation : 0;
+  openPopup(ll, `<div class="pp"><b class="pph">Point touché</b><small>${esc(coordsText(ll.lat, ll.lng))}</small>${airSection(ll.lat, ll.lng, g)}${hereBtn(ll.lat, ll.lng)}</div>`);
 }
 
 function onAction(e) {
@@ -703,6 +827,8 @@ function onLayerToggle(k) {
   renderControls();
   if (k === 'wind') renderWind();
   if (k === 'stations') renderStations();
+  if (k === 'zones') { renderZones(); renderLegend(); }
+  if (k === 'airports') renderAirports();
   if (k === 'radar') { if (on.radar) showRadar(); else hideRadar(); }
   if (k === 'sat') { if (on.sat) showSat(); else hideSat(); }
   renderLive();

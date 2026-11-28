@@ -179,6 +179,7 @@ export function parseModel(model, jsons) {
     precip: col('precipitation'),
     cape: col('cape'),
     vis: col('visibility'),
+    pmsl: col('pressure_msl'),
     levels: new Array(n),
     temps: new Array(n),
   };
