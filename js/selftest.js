@@ -1,6 +1,8 @@
 // Autocontrôle en direct : compare ce que l'appli affiche aux données brutes de l'API.
 import { MODELS, HEIGHT_ROWS } from './config.js';
-import { fetchRaw, fetchMeta, parseAll } from './meteo.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles } from './meteo.js';
+import { evaluateHour, defaultProfile, LEVEL } from './verdict.js';
+import { aeroWindow, isAeroDay } from './sun.js';
 import { interpolateProfile, fromUV } from './wind.js';
 import { buildColumns, buildSurfaceTable, buildProfileTable } from './ui.js';
 import { fmtSpeed } from './units.js';
@@ -105,6 +107,70 @@ async function checkPoint(p) {
       }
     }
   }
+  // Verdict : recalcul indépendant à partir des réponses brutes (sans le code de l'appli)
+  const rawEns = await fetchEnsembles(p);
+  const ens = parseEnsembles(rawEns);
+  const prof = defaultProfile();
+  const L = prof.limits;
+  const counts = [0, 0, 0, 0];
+  for (const date of d.dates.slice(0, 2)) {
+    const sun = d.sun[date.date];
+    const win = sun ? aeroWindow(sun.sunrise, sun.sunset, 30) : null;
+    for (const i of date.idx) {
+      const t = d.times[i];
+      const r = evaluateHour(d, t, prof, { anyDir: true }, { win, stale: false, ens });
+      counts[r.level]++;
+      let maxW = null; let maxG = null; let rain = 0; let n = 0;
+      for (const m of MODELS) {
+        const rr = raw[m.key];
+        if (!rr.ok) continue;
+        const H = rr.jsons[0].hourly;
+        const k = H.time.indexOf(t);
+        if (k < 0) continue;
+        const w = H.wind_speed_10m[k];
+        const g = H.wind_gusts_10m[k];
+        if (!isNum(w) || !isNum(H.wind_direction_10m[k])) continue;
+        n++;
+        maxW = maxW == null ? w : Math.max(maxW, w);
+        const ge = isNum(g) ? Math.max(g, w) : null;
+        if (isNum(ge)) maxG = maxG == null ? ge : Math.max(maxG, ge);
+        if (isNum(H.precipitation[k])) rain = Math.max(rain, H.precipitation[k]);
+      }
+      if (!n) { ok(r.level === LEVEL.UNKNOWN, `${t} : aucun modèle mais verdict ${r.level}`); continue; }
+      ok(r.n === n, `${t} : ${r.n} modèles comptés, ${n} attendus`);
+      if (isNum(maxG)) ok(Math.abs(r.worst.g.val - maxG) < 1e-9, `${t} : pire rafale ${r.worst.g.val} ≠ ${maxG}`);
+      ok(Math.abs(r.worst.w.val - maxW) < 1e-9, `${t} : pire vent ${r.worst.w.val} ≠ ${maxW}`);
+      if (maxW > L.wind || (isNum(maxG) && maxG > L.gust) || rain >= 0.1) ok(r.level === LEVEL.RED, `${t} : limite dépassée mais verdict ${r.level}`);
+      if (win && !isAeroDay(t, win)) ok(r.level === LEVEL.RED, `${t} : nuit aéronautique mais verdict ${r.level}`);
+      if (r.level === LEVEL.GREEN) {
+        ok(n >= 2 && maxW < 0.8 * L.wind && isNum(maxG) && maxG < 0.8 * L.gust && rain === 0, `${t} : VERT alors que vent ${maxW}, rafales ${maxG}, pluie ${rain}, ${n} modèles`);
+      }
+      // Probabilité : comptage indépendant des scénarios
+      let pBest = null;
+      for (const key of Object.keys(rawEns || {})) {
+        const re = rawEns[key];
+        if (!re || !re.ok) continue;
+        const H = re.json.hourly;
+        const k = H.time.indexOf(t);
+        if (k < 0) continue;
+        let tot = 0; let over = 0;
+        for (const name of Object.keys(H)) {
+          const mm = name.match(/^wind_speed_10m(_member\d+)?$/);
+          if (!mm) continue;
+          const w = H[name][k];
+          const g0 = (H[`wind_gusts_10m${mm[1] || ''}`] || [])[k];
+          if (!isNum(w)) continue;
+          tot++;
+          const g = isNum(g0) ? Math.max(g0, w) : w;
+          if (w > L.wind || g > L.gust) over++;
+        }
+        if (tot >= 10) pBest = pBest == null ? over / tot : Math.max(pBest, over / tot);
+      }
+      if (pBest != null) ok(r.proba && Math.abs(r.proba.p - pBest) < 1e-9, `${t} : probabilité ${r.proba && r.proba.p} ≠ ${pBest}`);
+    }
+  }
+  const ensTxt = Object.entries(rawEns || {}).map(([k, v]) => `${k} ${v.ok ? 'OK' : 'indisponible'}`).join(', ');
+  summary.push(`Verdict débutant sur 2 jours : ${counts[0]} h vertes, ${counts[1]} h orange, ${counts[2]} h rouges, ${counts[3]} h inconnues · ensembles : ${ensTxt}`);
   return { res, summary, d };
 }
 

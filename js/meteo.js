@@ -1,5 +1,5 @@
 // Téléchargement et mise en forme des prévisions Open-Meteo
-import { API_FORECAST, API_GEOCODE, apiMeta, MODELS, SURFACE_VARS, FORECAST_DAYS } from './config.js';
+import { API_FORECAST, API_GEOCODE, API_ENSEMBLE, apiMeta, MODELS, ENSEMBLES, SURFACE_VARS, FORECAST_DAYS } from './config.js';
 import { toUV } from './wind.js';
 import { isNum } from './util.js';
 
@@ -72,6 +72,48 @@ export async function fetchRaw(loc, opts = {}) {
   return Object.fromEntries(entries);
 }
 
+// Prévisions d'ensemble (vent et rafales à 10 m de chaque scénario)
+export function buildEnsembleUrl(loc, ens) {
+  const p = new URLSearchParams({
+    latitude: (+loc.lat).toFixed(4),
+    longitude: (+loc.lon).toFixed(4),
+    hourly: 'wind_speed_10m,wind_gusts_10m',
+    models: ens.api,
+    timezone: 'auto',
+    forecast_days: String(FORECAST_DAYS),
+    wind_speed_unit: 'kmh',
+  });
+  return `${API_ENSEMBLE}?${p}`;
+}
+
+export async function fetchEnsembles(loc, opts = {}) {
+  const entries = await Promise.all(ENSEMBLES.map(async (e) => {
+    try {
+      const j = await getJson(buildEnsembleUrl(loc, e), opts);
+      return [e.key, { ok: true, json: { latitude: j.latitude, longitude: j.longitude, hourly: j.hourly } }];
+    } catch (err) {
+      return [e.key, { ok: false, error: friendlyError(err) }];
+    }
+  }));
+  return Object.fromEntries(entries);
+}
+
+// { clé: { label, grid, idx: Map(heure → indice), members: [{ w: [...], g: [...] }] } }
+export function parseEnsembles(raw) {
+  const out = {};
+  if (!raw) return out;
+  for (const e of ENSEMBLES) {
+    const r = raw[e.key];
+    if (!r || !r.ok || !r.json || !r.json.hourly) continue;
+    const H = r.json.hourly;
+    const suffixes = Object.keys(H).filter((k) => /^wind_speed_10m(_member\d+)?$/.test(k)).map((k) => k.slice('wind_speed_10m'.length));
+    const members = suffixes.map((sfx) => ({ w: H[`wind_speed_10m${sfx}`] || [], g: H[`wind_gusts_10m${sfx}`] || [] }));
+    if (!members.length) continue;
+    out[e.key] = { label: e.label, grid: { lat: r.json.latitude, lon: r.json.longitude }, idx: new Map(H.time.map((t, i) => [t, i])), members };
+  }
+  return out;
+}
+
 // Heure de calcul de chaque modèle (fichiers meta.json d'Open-Meteo)
 export async function fetchMeta(opts = {}) {
   const ids = [...new Set(MODELS.flatMap((m) => m.sources.map((s) => s.meta)))];
@@ -136,6 +178,7 @@ export function parseModel(model, jsons) {
     chigh: col('cloud_cover_high'),
     precip: col('precipitation'),
     cape: col('cape'),
+    vis: col('visibility'),
     levels: new Array(n),
     temps: new Array(n),
   };

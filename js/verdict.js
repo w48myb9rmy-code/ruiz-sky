@@ -1,0 +1,289 @@
+// RUIZ SKY — verdict Go / No-Go (lot 2)
+// Règle de base : l'appli ne doit jamais dire « vert » à tort.
+//  - chaque critère est évalué sur le PIRE des modèles disponibles à cette heure ;
+//  - un critère à 80 % ou plus de la limite passe en orange ;
+//  - un désaccord entre modèles, un seul modèle, ou une donnée manquante empêchent le vert ;
+//  - des données trop anciennes donnent un verdict « ? » (gris).
+import { MODELS } from './config.js';
+import { interpolateProfile, toUV, condensationHeight } from './wind.js';
+import { isAeroDay } from './sun.js';
+import { isNum } from './util.js';
+
+export const LEVEL = { GREEN: 0, ORANGE: 1, RED: 2, UNKNOWN: 3 };
+export const ORANGE_RATIO = 0.8;
+export const MODEL_SPREAD_ORANGE = 10; // km/h d'écart de rafales entre modèles
+export const PROBA_ORANGE = 0.2;
+export const PROBA_RED = 0.5;
+
+// Préréglages prudents, à faire valider par le moniteur.
+export const PRESETS = {
+  debutant: { wind: 15, gust: 20, spread: 8, cross: 5, aloft: 25, shear: 12, base: 500, vis: 5, capeWarn: 100, capeMax: 300 },
+  confirme: { wind: 20, gust: 28, spread: 12, cross: 10, aloft: 35, shear: 18, base: 300, vis: 3, capeWarn: 300, capeMax: 800 },
+  expert: { wind: 25, gust: 35, spread: 15, cross: 12, aloft: 40, shear: 22, base: 300, vis: 1.5, capeWarn: 500, capeMax: 1200 },
+};
+export const LEVEL_NAMES = { debutant: 'Débutant', confirme: 'Confirmé', expert: 'Expérimenté' };
+
+export const LIMIT_FIELDS = [
+  { key: 'wind', label: 'Vent moyen au sol, maximum', unit: 'km/h', step: 1 },
+  { key: 'gust', label: 'Rafales au sol, maximum', unit: 'km/h', step: 1 },
+  { key: 'spread', label: 'Écart rafales − vent moyen, maximum', unit: 'km/h', step: 1 },
+  { key: 'cross', label: 'Vent de travers au décollage, maximum', unit: 'km/h', step: 1 },
+  { key: 'aloft', label: "Vent en l'air (50 à 300 m), maximum", unit: 'km/h', step: 1 },
+  { key: 'shear', label: 'Écart de vent entre 10 et 150 m, maximum', unit: 'km/h', step: 1 },
+  { key: 'base', label: 'Base des nuages, minimum', unit: 'm sol', step: 50 },
+  { key: 'vis', label: 'Visibilité, minimum', unit: 'km', step: 0.5 },
+  { key: 'capeWarn', label: 'Instabilité (CAPE) : prudence à partir de', unit: 'J/kg', step: 50 },
+  { key: 'capeMax', label: 'Instabilité (CAPE) : non au-delà de', unit: 'J/kg', step: 50 },
+];
+
+export function defaultProfile() {
+  return { level: 'debutant', launch: 'pied', limits: { ...PRESETS.debutant }, custom: false, radio: false, transponder: false };
+}
+
+// Complète un profil enregistré (champs manquants, valeurs invalides → préréglage)
+export function normalizeProfile(p) {
+  const base = defaultProfile();
+  if (!p || typeof p !== 'object') return base;
+  const level = PRESETS[p.level] ? p.level : 'debutant';
+  const limits = { ...PRESETS[level] };
+  if (p.limits) for (const f of LIMIT_FIELDS) if (isNum(p.limits[f.key]) && p.limits[f.key] >= 0) limits[f.key] = p.limits[f.key];
+  return {
+    level,
+    launch: p.launch === 'chariot' ? 'chariot' : 'pied',
+    limits,
+    custom: !!p.custom,
+    radio: !!p.radio,
+    transponder: !!p.transponder,
+  };
+}
+
+const D2R = Math.PI / 180;
+
+// Valeurs utiles d'un modèle à une heure (k = indice dans ce modèle)
+export function modelValues(md, k, terrain) {
+  const w = md.w10[k];
+  const dir = md.d10[k];
+  if (!isNum(w) || !isNum(dir)) return null;
+  const gRaw = md.gust[k];
+  const g = isNum(gRaw) ? Math.max(gRaw, w) : null; // une rafale ne peut pas être sous le vent moyen
+  const lv = md.levels[k] || [];
+  let aloft = null;
+  let aloftH = null;
+  for (const h of [50, 100, 150, 200, 300]) {
+    const r = interpolateProfile(lv, h);
+    if (r && (aloft == null || r.speed > aloft)) { aloft = r.speed; aloftH = h; }
+  }
+  let shear = null;
+  let shearH = null;
+  const r10 = interpolateProfile(lv, 10);
+  for (const h of [150, 100]) {
+    const r = interpolateProfile(lv, h);
+    if (r && r10) {
+      const a = toUV(r10.speed, r10.dir);
+      const b = toUV(r.speed, r.dir);
+      shear = Math.hypot(b.u - a.u, b.v - a.v);
+      shearH = h;
+      break;
+    }
+  }
+  let cross = null;
+  if (terrain && terrain.anyDir) cross = 0;
+  else if (terrain && isNum(terrain.axis)) cross = (isNum(g) ? g : w) * Math.abs(Math.sin((dir - terrain.axis) * D2R));
+  const t2 = md.t2[k];
+  const td = md.td2[k];
+  return {
+    w, dir, g,
+    spread: isNum(g) ? g - w : null,
+    aloft, aloftH, shear, shearH, cross,
+    spreadT: isNum(t2) && isNum(td) ? t2 - td : null,
+    base: condensationHeight(t2, td),
+    clow: md.clow[k],
+    vis: md.vis ? md.vis[k] : null,
+    precip: md.precip[k],
+    cape: md.cape[k],
+  };
+}
+
+// Sens de décollage conseillé (face au vent) pour une piste d'axe donné
+export function takeoffHeading(axis, windFrom) {
+  if (!isNum(axis) || !isNum(windFrom)) return null;
+  const a = ((axis % 360) + 360) % 360;
+  const b = (a + 180) % 360;
+  const diff = (h) => Math.abs(((windFrom - h + 540) % 360) - 180);
+  return diff(a) <= diff(b) ? a : b;
+}
+
+// Probabilité (part des scénarios) de dépasser les limites de vent ou de rafales
+export function ensembleProba(ens, t, limits) {
+  if (!ens) return null;
+  let best = null;
+  for (const key of Object.keys(ens)) {
+    const e = ens[key];
+    const k = e.idx.get(t);
+    if (k == null) continue;
+    let n = 0;
+    let over = 0;
+    e.members.forEach((m) => {
+      const w = m.w[k];
+      const gRaw = m.g[k];
+      if (!isNum(w)) return;
+      const g = isNum(gRaw) ? Math.max(gRaw, w) : w;
+      n++;
+      if (w > limits.wind || g > limits.gust) over++;
+    });
+    if (n >= 10) {
+      const p = over / n;
+      if (!best || p > best.p) best = { p, n, label: e.label };
+    }
+  }
+  return best;
+}
+
+const fmt = (v) => String(Math.round(v));
+
+export function evaluateHour(d, t, profile, terrain, opts = {}) {
+  const L = profile.limits;
+  const reasons = [];
+  const add = (level, text) => reasons.push({ level, text });
+
+  if (opts.stale) add(LEVEL.UNKNOWN, 'Prévision trop ancienne : actualise avant de décider.');
+  if (opts.win && !isAeroDay(t, opts.win)) add(LEVEL.RED, 'Nuit aéronautique : le vol de nuit est interdit en ULM.');
+
+  const vals = [];
+  for (const m of MODELS) {
+    const md = d.models[m.key];
+    const k = md ? md.idx.get(t) : undefined;
+    if (k == null) continue;
+    const v = modelValues(md, k, terrain);
+    if (v) vals.push({ m, v });
+  }
+  if (!vals.length) {
+    return { level: LEVEL.UNKNOWN, reasons: [{ level: LEVEL.UNKNOWN, text: 'Aucun modèle disponible à cette heure.' }], n: 0, worst: {} };
+  }
+  if (vals.length < 2) add(LEVEL.ORANGE, 'Un seul modèle disponible à cette heure : prévision moins sûre.');
+
+  const pick = (f, wantMax = true) => {
+    let best = null;
+    for (const x of vals) {
+      const val = f(x.v);
+      if (!isNum(val)) continue;
+      if (!best || (wantMax ? val > best.val : val < best.val)) best = { val, m: x.m, v: x.v };
+    }
+    return best;
+  };
+  const checkMax = (best, limit, text) => {
+    if (!best || !isNum(limit)) return;
+    if (best.val > limit) add(LEVEL.RED, `${text(best)} · ta limite ${fmt(limit)}`);
+    else if (best.val >= ORANGE_RATIO * limit) add(LEVEL.ORANGE, `${text(best)} · proche de ta limite ${fmt(limit)}`);
+  };
+
+  const worst = {
+    w: pick((v) => v.w),
+    g: pick((v) => v.g),
+    spread: pick((v) => v.spread),
+    aloft: pick((v) => v.aloft),
+    shear: pick((v) => v.shear),
+    cross: pick((v) => v.cross),
+    precip: pick((v) => v.precip),
+    cape: pick((v) => v.cape),
+    vis: pick((v) => v.vis, false),
+    spreadT: pick((v) => v.spreadT, false),
+  };
+
+  checkMax(worst.w, L.wind, (b) => `Vent moyen ${fmt(b.val)} km/h (${b.m.label})`);
+  checkMax(worst.g, L.gust, (b) => `Rafales ${fmt(b.val)} km/h (${b.m.label})`);
+  checkMax(worst.spread, L.spread, (b) => `Écart rafales − vent moyen ${fmt(b.val)} km/h (${b.m.label})`);
+  checkMax(worst.aloft, L.aloft, (b) => `Vent en l'air ${fmt(b.val)} km/h à ${b.v.aloftH} m (${b.m.label})`);
+  checkMax(worst.shear, L.shear, (b) => `Le vent forcit de ${fmt(b.val)} km/h entre 10 et ${b.v.shearH} m (${b.m.label})`);
+
+  // Vent de travers : sans axe renseigné, on ne peut pas l'exclure
+  if (terrain && (terrain.anyDir || isNum(terrain.axis))) {
+    checkMax(worst.cross, L.cross, (b) => `Vent de travers ${fmt(b.val)} km/h en rafales (${b.m.label})`);
+  } else if (worst.g && worst.g.val >= L.cross) {
+    add(LEVEL.ORANGE, `Axe de décollage non renseigné : le vent de travers pourrait atteindre ${fmt(worst.g.val)} km/h · ta limite ${fmt(L.cross)}`);
+  }
+
+  // Décollage à pied sans vent : tous les modèles sous 5 km/h
+  if (profile.launch === 'pied' && worst.w && worst.w.val < 5) {
+    add(LEVEL.ORANGE, 'Vent quasi nul : décollage à pied plus difficile (course plus longue).');
+  }
+
+  // Pluie
+  if (worst.precip && worst.precip.val >= 0.1) add(LEVEL.RED, `Pluie prévue (${worst.precip.val.toFixed(1).replace('.', ',')} mm/h, ${worst.precip.m.label}) : ne pas voler avec une aile mouillée.`);
+  else if (worst.precip && worst.precip.val > 0) add(LEVEL.ORANGE, `Bruine possible (${worst.precip.m.label}).`);
+
+  // Brouillard, brume
+  if (worst.spreadT && worst.spreadT.val <= 1 && worst.spreadT.v.w <= 10) add(LEVEL.RED, `Brouillard probable : air saturé et vent faible (${worst.spreadT.m.label}).`);
+  else if (worst.spreadT && worst.spreadT.val <= 2) add(LEVEL.ORANGE, `Air très humide : brume ou nuages bas possibles (${worst.spreadT.m.label}).`);
+
+  // Visibilité (modèles qui la calculent)
+  if (worst.vis) {
+    const km = worst.vis.val / 1000;
+    if (km < L.vis) add(LEVEL.RED, `Visibilité ${km.toFixed(1).replace('.', ',')} km (${worst.vis.m.label}) · ton minimum ${L.vis} km`);
+    else if (km < L.vis * 1.6) add(LEVEL.ORANGE, `Visibilité ${km.toFixed(1).replace('.', ',')} km (${worst.vis.m.label}) · proche de ton minimum ${L.vis} km`);
+  }
+
+  // Base des nuages estimée
+  let baseLevel = LEVEL.GREEN;
+  let baseHit = null;
+  for (const x of vals) {
+    const b = x.v.base;
+    if (!isNum(b)) continue;
+    const cloudy = isNum(x.v.clow) && x.v.clow >= 50;
+    let lvl = LEVEL.GREEN;
+    if (b < L.base) lvl = cloudy ? LEVEL.RED : LEVEL.ORANGE;
+    else if (b < 1.5 * L.base && cloudy) lvl = LEVEL.ORANGE;
+    if (lvl > baseLevel || (lvl === baseLevel && lvl > 0 && baseHit && b < baseHit.b)) { baseLevel = lvl; baseHit = { b, m: x.m, cloudy }; }
+  }
+  if (baseHit && baseLevel > LEVEL.GREEN) {
+    add(baseLevel, `Base des nuages estimée vers ${Math.round(baseHit.b / 50) * 50} m (${baseHit.m.label}${baseHit.cloudy ? ', ciel bas couvert' : ''}) · ton minimum ${fmt(L.base)} m`);
+  }
+
+  // Instabilité
+  if (worst.cape && worst.cape.val >= L.capeMax) add(LEVEL.RED, `Air instable (CAPE ${fmt(worst.cape.val)} J/kg, ${worst.cape.m.label}) : thermiques forts, averses possibles.`);
+  else if (worst.cape && worst.cape.val >= L.capeWarn) add(LEVEL.ORANGE, `Air un peu instable (CAPE ${fmt(worst.cape.val)} J/kg, ${worst.cape.m.label}) : turbulences thermiques possibles.`);
+
+  // Désaccord entre modèles sur les rafales
+  const gusts = vals.map((x) => x.v.g).filter(isNum);
+  if (gusts.length >= 2) {
+    const spr = Math.max(...gusts) - Math.min(...gusts);
+    if (spr >= MODEL_SPREAD_ORANGE) add(LEVEL.ORANGE, `Les modèles ne sont pas d'accord : ${fmt(spr)} km/h d'écart sur les rafales.`);
+  }
+
+  // Scénarios des prévisions d'ensemble
+  const proba = ensembleProba(opts.ens, t, L);
+  if (proba) {
+    const pct = Math.round(proba.p * 100);
+    if (proba.p >= PROBA_RED) add(LEVEL.RED, `${pct} % des scénarios ${proba.label} dépassent tes limites de vent ou de rafales.`);
+    else if (proba.p >= PROBA_ORANGE) add(LEVEL.ORANGE, `${pct} % des scénarios ${proba.label} dépassent tes limites de vent ou de rafales.`);
+  }
+
+  reasons.sort((a, b) => b.level - a.level);
+  const level = reasons.length ? reasons[0].level : LEVEL.GREEN;
+  let heading = null;
+  if (terrain && isNum(terrain.axis) && !terrain.anyDir) {
+    const ref = pick((v) => v.w); // modèle au vent le plus fort
+    if (ref) heading = { deg: takeoffHeading(terrain.axis, ref.v.dir), head: ref.v.w * Math.cos((ref.v.dir - takeoffHeading(terrain.axis, ref.v.dir)) * D2R) };
+  }
+  return { level, reasons, n: vals.length, worst, proba, heading };
+}
+
+// Créneaux d'une journée : plages consécutives du meilleur niveau atteint (dans le jour aéronautique)
+export function daySlots(evals) {
+  // evals : [{ t, level }] dans l'ordre des heures
+  const bestLevel = Math.min(...evals.map((e) => e.level).filter((l) => l <= LEVEL.RED), LEVEL.RED);
+  const ranges = [];
+  let cur = null;
+  for (const e of evals) {
+    if (e.level === bestLevel) {
+      if (cur && cur.end === prevHour(e.t)) cur.end = e.t;
+      else { cur = { start: e.t, end: e.t }; ranges.push(cur); }
+    } else cur = null;
+  }
+  return { bestLevel, ranges, greens: evals.filter((e) => e.level === LEVEL.GREEN).length };
+}
+
+function prevHour(t) {
+  const d = new Date(`${t}:00Z`);
+  return new Date(d.getTime() - 3600e3).toISOString().slice(0, 16);
+}

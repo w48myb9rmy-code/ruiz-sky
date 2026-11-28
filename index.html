@@ -53,13 +53,26 @@
   </section>
 
   <section id="forecast" hidden>
+    <section class="block verdict" id="verdictBlock">
+      <div class="bh">
+        <h2>Créneaux dans tes limites</h2>
+        <p class="hint">Verdict calculé au pire des cinq modèles et des scénarios d'ensemble. Touche un jour pour voir ses heures.</p>
+      </div>
+      <div class="chips">
+        <button id="chipProfile" class="chipbtn" type="button" aria-label="Modifier mon profil de pilote"></button>
+        <button id="chipAxis" class="chipbtn" type="button" aria-label="Renseigner l'axe de décollage"></button>
+      </div>
+      <ul id="slots" class="slots"></ul>
+      <p class="fine vnote">Vert = dans tes limites selon les prévisions · orange = proche d'une limite ou incertain · rouge = hors limites. Toujours à confirmer sur place et avec ton moniteur.</p>
+    </section>
+
     <nav id="dayTabs" class="tabs" role="tablist" aria-label="Jour"></nav>
     <p id="sunLine" class="sunline"></p>
 
     <section class="block">
       <div class="bh">
-        <h2>Vent au sol, tous les modèles</h2>
-        <p class="hint">Gros chiffre : vent moyen à 10 m. Petit chiffre : rafales. La couleur suit les rafales. Touche une case pour le détail.</p>
+        <h2>Verdict et vent au sol</h2>
+        <p class="hint">Première ligne : verdict de l'heure (touche-la pour les raisons). Puis vent moyen à 10 m (gros chiffre) et rafales (petit chiffre) de chaque modèle.</p>
       </div>
       <div class="scroll"><table id="surfaceTable" class="grid"></table></div>
     </section>
@@ -82,6 +95,12 @@
       <div class="scroll"><table id="skyTable" class="grid sky"></table></div>
     </section>
 
+    <details class="block check" id="checkBlock">
+      <summary>Check-list avant décollage <span id="checkCount" class="count"></span></summary>
+      <ul id="checklist" class="checklist"></ul>
+      <p class="links">Liens officiels : <a href="https://aviation.meteo.fr/" rel="noopener">météo aéronautique (aviation.meteo.fr)</a> · <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">NOTAM (SOFIA-Briefing)</a></p>
+    </details>
+
     <section class="block">
       <div class="bh"><h2>Fraîcheur des données</h2></div>
       <ul id="runs" class="runs"></ul>
@@ -90,6 +109,8 @@
     <details class="block legend">
       <summary>Comment lire les tableaux</summary>
       <div class="legbody">
+        <p><b>Verdict</b> : ✓ dans tes limites, ! proche d'une limite ou incertain, ✕ hors limites, ? impossible de conclure (données trop anciennes). Chaque critère est jugé sur le modèle le plus défavorable ; à 80 % d'une limite, le verdict passe en orange.</p>
+        <p><b>Scénarios</b> : part des scénarios d'ensemble (ICON-EU, 40 ; ECMWF, 51) qui dépassent ta limite de vent ou de rafales. À partir de 20 % : orange ; 50 % : rouge.</p>
         <p><b>Flèche</b> : elle pointe là où va l'air. « Vent du NO » veut dire que l'air vient du nord-ouest : tu décolles face au nord-ouest.</p>
         <p><b>Couleurs du vent</b> (<span id="scaleUnit">km/h</span>) :</p>
         <p id="scale" class="scale"></p>
@@ -124,6 +145,12 @@
     <input id="spInput" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Rechercher">
   </label>
   <ul id="spResults" class="list" aria-live="polite"></ul>
+  <div id="spAxisWrap" class="axiswrap">
+    <h3>Axe de décollage du lieu affiché</h3>
+    <label class="field" for="spAxis"><span>Sert à calculer le vent de travers. Choisis l'orientation de ta piste ou de ta bande de décollage.</span>
+      <select id="spAxis"></select>
+    </label>
+  </div>
   <h3>Mes terrains</h3>
   <div id="spSaveRow" class="saverow">
     <input id="spSaveName" type="text" maxlength="40" placeholder="Nom du terrain" aria-label="Nom du terrain">
@@ -137,6 +164,33 @@
     <h2 id="ssTitle">Réglages</h2>
     <button type="button" class="icbtn plain" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
+  <h3 class="first">Mon profil de pilote</h3>
+  <fieldset class="seg"><legend>Niveau</legend><div class="segs">
+    <label><input type="radio" name="plevel" value="debutant"><span>Débutant</span></label>
+    <label><input type="radio" name="plevel" value="confirme"><span>Confirmé</span></label>
+    <label><input type="radio" name="plevel" value="expert"><span>Expérimenté</span></label>
+  </div></fieldset>
+  <fieldset class="seg"><legend>Décollage</legend><div class="segs">
+    <label><input type="radio" name="plaunch" value="pied"><span>À pied</span></label>
+    <label><input type="radio" name="plaunch" value="chariot"><span>Chariot</span></label>
+  </div></fieldset>
+  <details class="limits">
+    <summary>Mes limites</summary>
+    <p class="fine">Préréglages prudents proposés par l'appli, pas des règles officielles : <b>fais-les valider par ton moniteur</b>. Les valeurs modifiées apparaissent en orange.</p>
+    <div id="limitFields" class="limgrid"></div>
+    <button id="limReset" class="btn" type="button">Revenir au préréglage</button>
+  </details>
+  <fieldset class="seg"><legend>Radio aviation (VHF)</legend><div class="segs">
+    <label><input type="radio" name="pradio" value="0"><span>Non</span></label>
+    <label><input type="radio" name="pradio" value="1"><span>Oui</span></label>
+  </div></fieldset>
+  <fieldset class="seg"><legend>Transpondeur</legend><div class="segs">
+    <label><input type="radio" name="ptransp" value="0"><span>Non</span></label>
+    <label><input type="radio" name="ptransp" value="1"><span>Oui</span></label>
+  </div></fieldset>
+  <p class="fine">Radio et transpondeur serviront à savoir quelles zones aériennes te sont fermées (lot espaces aériens).</p>
+
+  <h3>Affichage</h3>
   <fieldset class="seg"><legend>Vitesse du vent</legend><div class="segs">
     <label><input type="radio" name="speed" value="kmh"><span>km/h</span></label>
     <label><input type="radio" name="speed" value="kt"><span>nœuds</span></label>
@@ -156,7 +210,7 @@
     <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
   </div></fieldset>
   <div class="about">
-    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · lot 1 : prévision au terrain, cinq modèles.</p>
+    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · lots 1 et 2 : prévision au terrain, cinq modèles, verdict Go / No-Go.</p>
     <p>Tout reste sur ce téléphone : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
     <button id="ssClear" class="btn danger" type="button">Effacer mes données</button>
   </div>

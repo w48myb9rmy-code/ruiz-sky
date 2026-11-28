@@ -3,7 +3,7 @@ import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN, WIND_STEPS } from './config.js';
 import { fmtSpeed, speedLabel, fmtHeight, speedFromKmh } from './units.js';
 import { interpolateProfile, windClass, spreadClass, findInversion, condensationHeight } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
-import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso } from './util.js';
+import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel } from './util.js';
 
 export const modelByKey = (k) => MODELS.find((m) => m.key === k);
 export const labelOf = (k) => (modelByKey(k) ? modelByKey(k).label : k);
@@ -81,10 +81,23 @@ export function statsAt(d, t) {
   return { maxW, maxG, minG, n, nG };
 }
 
-export function buildSurfaceTable(d, cols, st) {
+export const VERDICT_SYM = ['✓', '!', '✕', '?'];
+export const VERDICT_NAME = ['Dans tes limites', 'Limite', 'Hors de tes limites', 'Impossible de conclure'];
+
+export function buildSurfaceTable(d, cols, st, extra = {}) {
   const u = st.speed;
+  const V = extra.verdicts;
   let html = headRow(cols, speedLabel(u));
   html += '<tbody>';
+  if (V) {
+    html += `<tr class="vrow"><th class="rh" scope="row">Verdict<small>${esc(extra.profileLabel || '')}</small></th>`;
+    for (const c of cols.list) {
+      const r = V.get(c.t);
+      if (!r) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+      html += `<td class="v${r.level}${colCls(c)}" data-x="v|${c.t}" aria-label="${VERDICT_NAME[r.level]}"><span class="vs">${VERDICT_SYM[r.level]}</span></td>`;
+    }
+    html += '</tr>';
+  }
   for (const m of MODELS) {
     const md = d.models[m.key];
     html += `<tr><th class="rh" scope="row">${esc(m.label)}<small>${esc(m.res)}</small></th>`;
@@ -115,8 +128,45 @@ export function buildSurfaceTable(d, cols, st) {
     const spr = s.maxG - s.minG;
     html += `<td class="${spreadClass(spr)}${colCls(c)}" data-x="e|${c.t}"><b>${fmtSpeed(spr, u)}</b></td>`;
   }
-  html += '</tr></tbody>';
+  html += '</tr>';
+  if (V) {
+    html += '<tr><th class="rh" scope="row">Scénarios<small>au-delà de tes limites</small></th>';
+    for (const c of cols.list) {
+      const r = V.get(c.t);
+      const p = r && r.proba;
+      if (!p) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
+      const cls = p.p >= 0.5 ? 'sp2' : p.p >= 0.2 ? 'sp1' : 'sp0';
+      html += `<td class="${cls}${colCls(c)}" data-x="v|${c.t}"><b>${Math.round(p.p * 100)}</b><i>%</i></td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
   return html;
+}
+
+// Liste des jours avec leurs créneaux (bandeau coloré du jour aéronautique)
+const hourTxt = (t) => `${Number(t.slice(11, 13))} h`;
+function rangesText(ranges) {
+  return ranges.map((r) => (r.start === r.end ? hourTxt(r.start) : `${hourTxt(r.start)}–${hourTxt(r.end)}`)).join(', ');
+}
+export function slotSummary(slots) {
+  if (!slots || !slots.ranges.length) return { cls: 'v2', text: 'Aucun créneau dans tes limites' };
+  if (slots.bestLevel === 0) return { cls: 'v0', text: `Dans tes limites : ${rangesText(slots.ranges)}` };
+  if (slots.bestLevel === 1) return { cls: 'v1', text: `Au mieux limite : ${rangesText(slots.ranges)}` };
+  return { cls: 'v2', text: 'Aucun créneau dans tes limites' };
+}
+export function buildSlots(days, today, nowIso, selected) {
+  return days.map((day, i) => {
+    const sum = day.evals.length ? slotSummary(day.slots) : { cls: 'v3', text: 'Pas de données' };
+    const strip = day.evals.map((e) => {
+      const past = nowIso && e.t.slice(0, 13) < nowIso.slice(0, 13);
+      return `<i class="v${e.level}${past ? ' past' : ''}" title="${hourTxt(e.t)}"></i>`;
+    }).join('');
+    return `<li><button type="button" class="slot${i === selected ? ' on' : ''}" data-day="${i}">`
+      + `<span class="sd">${esc(dayLabel(day.date, today))}</span>`
+      + `<span class="strip" aria-hidden="true">${strip}</span>`
+      + `<span class="ss ${sum.cls}">${esc(sum.text)}</span></button></li>`;
+  }).join('');
 }
 
 export function buildProfileTable(d, cols, st, modelKey) {

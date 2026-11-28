@@ -1,24 +1,38 @@
-// RUIZ SKY — contrôleur de l'application (lot 1)
-import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN } from './config.js';
+// RUIZ SKY — contrôleur de l'application (lots 1 et 2)
+import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN } from './config.js';
 import * as store from './store.js';
-import { fetchRaw, fetchMeta, parseAll, searchPlaces, parseCoords } from './meteo.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
 import { interpolateProfile } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal } from './units.js';
+import { aeroWindow, isAeroDay } from './sun.js';
 import { isNum, esc, $, dayLabel, shortDateTime, zonedIso } from './util.js';
 import {
-  buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale,
-  sunLine, localNowIso, labelOf, modelByKey,
+  buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale, buildSlots,
+  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME,
 } from './ui.js';
+import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
 
 const DEFAULTS = { speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome' };
+const CHECKS = [
+  'Manche à air observée : vent régulier et dans mes limites',
+  'Ciel regardé : pas de nuages bas ni d’averse qui approche',
+  'Météo aéronautique officielle consultée',
+  'NOTAM et zones temporaires vérifiés (SOFIA-Briefing)',
+  'Moniteur ou base prévenus, talkie testé',
+  'Prévol faite : voile, suspentes, moteur, carburant',
+];
 
 const S = {
   settings: { ...DEFAULTS, ...store.load('settings', {}) },
+  profile: normalizeProfile(store.load('profile', null)),
   favs: store.load('favs', []),
   loc: store.load('loc', null),
   raw: null,
+  rawEns: null,
   meta: null,
   data: null,
+  ens: null,
+  verdicts: null,
   fetchedAt: 0,
   day: 0,
   loading: false,
@@ -26,6 +40,8 @@ const S = {
   lastError: null,
   hadController: false,
 };
+
+const pad3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0');
 
 // ---------------------------------------------------------------- affichage
 function applyTheme() {
@@ -50,7 +66,20 @@ function toast(text) {
   toast.timer = setTimeout(() => { t.hidden = true; }, 2800);
 }
 
-const fmtWhen = (ms) => shortDateTime(zonedIso(ms, (S.data && S.data.timezone) || 'Europe/Paris', (S.data && S.data.utcOffset) || 0));
+const tz = () => (S.data && S.data.timezone) || 'Europe/Paris';
+const fmtWhen = (ms) => shortDateTime(zonedIso(ms, tz(), (S.data && S.data.utcOffset) || 0));
+const isStale = () => !S.fetchedAt || (Date.now() - S.fetchedAt) / 3600e3 > STALE_HOURS;
+
+function terrain() {
+  if (!S.loc) return null;
+  if (S.loc.anyDir) return { anyDir: true };
+  if (isNum(S.loc.axis)) return { axis: S.loc.axis };
+  return null;
+}
+
+function profileLabel() {
+  return `${LEVEL_NAMES[S.profile.level]} · ${S.profile.launch === 'pied' ? 'à pied' : 'chariot'}${S.profile.custom ? ' · limites perso' : ''}`;
+}
 
 function renderLoc() {
   $('#locName').textContent = S.loc ? S.loc.name : 'Choisir un lieu';
@@ -85,6 +114,19 @@ function renderStatus() {
   banner(null);
 }
 
+function computeVerdicts() {
+  const d = S.data;
+  const map = new Map();
+  const stale = isStale();
+  const terr = terrain();
+  for (const t of d.times) {
+    const sun = d.sun[t.slice(0, 10)];
+    const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
+    map.set(t, evaluateHour(d, t, S.profile, terr, { win, stale, ens: S.ens }));
+  }
+  S.verdicts = map;
+}
+
 function renderAll() {
   renderLoc();
   renderStatus();
@@ -97,12 +139,37 @@ function renderAll() {
     const alt = MODEL_ORDER_FOR_PROFILE.find((k) => S.data.models[k]);
     if (alt) S.settings.model = alt;
   }
+  computeVerdicts();
+  renderSlots();
   renderDayTabs();
   renderModelTabs();
   renderTables();
+  renderChecklist();
   $('#runs').innerHTML = buildRuns(S.data, S.meta, S.fetchedAt, Date.now());
   $('#scale').innerHTML = buildScale(S.settings.speed);
   $('#scaleUnit').textContent = speedLabel(S.settings.speed);
+}
+
+function renderSlots() {
+  const d = S.data;
+  const nowIso = localNowIso(d);
+  const today = nowIso.slice(0, 10);
+  const days = d.dates.map((date) => {
+    const sun = d.sun[date.date];
+    const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
+    const evals = date.idx.map((i) => d.times[i]).filter((t) => isAeroDay(t, win)).map((t) => ({ t, level: S.verdicts.get(t).level }));
+    // Aujourd'hui : les créneaux ne portent que sur les heures à venir
+    const upcoming = date.date === today ? evals.filter((e) => e.t.slice(0, 13) >= nowIso.slice(0, 13)) : evals;
+    return { date: date.date, evals, slots: upcoming.length ? daySlots(upcoming) : null };
+  });
+  $('#slots').innerHTML = buildSlots(days, today, nowIso, S.day);
+  $('#chipProfile').textContent = profileLabel();
+  const terr = terrain();
+  const chip = $('#chipAxis');
+  if (!terr) chip.textContent = 'Axe de décollage : à renseigner';
+  else if (terr.anyDir) chip.textContent = 'Terrain : toutes directions';
+  else chip.textContent = `Axe ${pad3(terr.axis)}° / ${pad3(terr.axis + 180)}°`;
+  chip.classList.toggle('warn', !terr);
 }
 
 function renderDayTabs() {
@@ -124,11 +191,18 @@ function renderTables() {
   const date = d.dates[S.day];
   const cols = buildColumns(d, date, S.settings, localNowIso(d));
   $('#sunLine').innerHTML = sunLine(cols);
-  $('#surfaceTable').innerHTML = buildSurfaceTable(d, cols, S.settings);
+  $('#surfaceTable').innerHTML = buildSurfaceTable(d, cols, S.settings, { verdicts: S.verdicts, profileLabel: LEVEL_NAMES[S.profile.level] });
   $('#profileTable').innerHTML = buildProfileTable(d, cols, S.settings, S.settings.model);
   $('#skyTable').innerHTML = buildSkyTable(d, cols, S.settings, S.settings.model);
   hideInfo();
   requestAnimationFrame(scrollToNow);
+}
+
+function selectDay(i) {
+  S.day = i;
+  renderSlots();
+  renderDayTabs();
+  renderTables();
 }
 
 // Fait défiler les tableaux pour montrer l'heure actuelle (ou le début de journée)
@@ -162,6 +236,16 @@ function describe(x) {
   const when = (t) => `${dayLabel(t.slice(0, 10), today)} à ${Number(t.slice(11, 13))} h`;
   const windTxt = (speed, dir) => (speed < 1 ? 'vent calme' : `vent du ${cardinal(dir)} (${Math.round(dir)}°), ${sp(speed)}`);
 
+  if (kind === 'v') {
+    const r = S.verdicts && S.verdicts.get(a);
+    if (!r) return null;
+    let html = `<b class="vt v${r.level}">${VERDICT_NAME[r.level]}</b> · ${esc(when(a))} · ${esc(profileLabel())}`;
+    if (!r.reasons.length) html += '<p>Tous les critères de ton profil sont respectés, au pire des modèles et des scénarios.</p>';
+    else html += `<ul class="why">${r.reasons.map((x) => `<li class="l${x.level}">${esc(x.text)}</li>`).join('')}</ul>`;
+    if (r.heading) html += `<p>Décollage face au vent : cap ${pad3(r.heading.deg)}° (vent de face ≈ ${sp(Math.max(0, r.heading.head))}).</p>`;
+    html += `<small>${r.n} modèle${r.n > 1 ? 's' : ''} comparé${r.n > 1 ? 's' : ''}${r.proba ? `, ${r.proba.n} scénarios ${esc(r.proba.label)}` : ''}. À confirmer sur place (manche à air, ciel) et avec ton moniteur.</small>`;
+    return html;
+  }
   if (kind === 's' || kind === 'g') {
     const md = d.models[a];
     const k = md ? md.idx.get(b) : undefined;
@@ -207,6 +291,7 @@ function onGridTap(e) {
   const box = $('#cellInfo');
   box.innerHTML = `${msg}<button type="button" class="infoclose" aria-label="Fermer">×</button>`;
   box.hidden = false;
+  box.scrollTop = 0;
 }
 
 // ------------------------------------------------------------- données
@@ -229,7 +314,7 @@ async function refresh({ manual = false } = {}) {
   renderStatus();
   const loc = S.loc;
   try {
-    const [raw, meta] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null)]);
+    const [raw, meta, rawEns] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null), fetchEnsembles(loc).catch(() => null)]);
     if (loc !== S.loc) return; // lieu changé entre-temps
     const okCount = Object.values(raw).filter((r) => r.ok).length;
     if (!okCount) {
@@ -239,10 +324,12 @@ async function refresh({ manual = false } = {}) {
     } else {
       S.raw = raw;
       S.meta = meta;
+      S.rawEns = rawEns;
       S.fetchedAt = Date.now();
       S.lastError = null;
       S.data = parseAll(raw);
-      if (!store.saveForecast(loc, raw, meta, S.fetchedAt)) toast('Mémoire pleine : prévision non gardée hors ligne');
+      S.ens = parseEnsembles(rawEns);
+      if (!store.saveForecast(loc, { raw, meta, rawEns }, S.fetchedAt)) toast('Mémoire pleine : prévision non gardée hors ligne');
       if (manual) toast('Prévisions à jour');
     }
   } catch (e) {
@@ -255,20 +342,26 @@ async function refresh({ manual = false } = {}) {
 }
 
 function loadCachedThenRefresh() {
-  S.data = null; S.raw = null; S.meta = null; S.fetchedAt = 0; S.lastError = null;
+  S.data = null; S.raw = null; S.rawEns = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null;
   const c = S.loc ? store.loadForecast(S.loc) : null;
   if (c && c.raw) {
     S.raw = c.raw;
     S.meta = c.meta || null;
+    S.rawEns = c.rawEns || null;
     S.fetchedAt = c.fetchedAt || 0;
-    try { S.data = parseAll(S.raw); } catch (e) { S.data = null; }
+    try { S.data = parseAll(S.raw); S.ens = parseEnsembles(S.rawEns); } catch (e) { S.data = null; S.ens = null; }
   }
   renderAll();
   refresh();
 }
 
 function setLocation(loc) {
-  S.loc = { name: loc.name, sub: loc.sub || '', lat: +loc.lat, lon: +loc.lon, elev: isNum(loc.elev) ? loc.elev : null };
+  S.loc = {
+    name: loc.name, sub: loc.sub || '', lat: +loc.lat, lon: +loc.lon,
+    elev: isNum(loc.elev) ? loc.elev : null,
+    axis: isNum(loc.axis) ? loc.axis : null,
+    anyDir: !!loc.anyDir,
+  };
   store.save('loc', S.loc);
   S.day = 0;
   closeSheets();
@@ -283,6 +376,7 @@ function openSheet(sel) {
   $('#backdrop').hidden = false;
   const s = $(sel);
   s.hidden = false;
+  s.scrollTop = 0;
   s.querySelector('[data-close]').focus();
   if (sel === '#sheetPlaces') renderPlaces();
   if (sel === '#sheetSettings') renderSettings();
@@ -296,16 +390,47 @@ function closeSheets() {
 
 // Lieux
 const coordsText = (p) => `${(+p.lat).toFixed(4)}, ${(+p.lon).toFixed(4)}`;
+const nearLoc = (f) => S.loc && Math.abs(f.lat - S.loc.lat) < 0.0005 && Math.abs(f.lon - S.loc.lon) < 0.0005;
+
+function axisOptions() {
+  let html = '<option value="">Non renseigné</option><option value="any">Toutes directions (grand terrain dégagé)</option>';
+  for (let a = 0; a < 180; a += 10) {
+    html += `<option value="${a}">${pad3(a)}° ↔ ${pad3(a + 180)}° (${cardinal(a)} – ${cardinal(a + 180)})</option>`;
+  }
+  return html;
+}
 
 function renderPlaces() {
   $('#spSaveName').value = S.loc ? S.loc.name : '';
   $('#spSaveRow').hidden = !S.loc;
+  $('#spAxisWrap').hidden = !S.loc;
+  if (S.loc) {
+    const sel = $('#spAxis');
+    if (!sel.options.length) sel.innerHTML = axisOptions();
+    sel.value = S.loc.anyDir ? 'any' : isNum(S.loc.axis) ? String((Math.round(S.loc.axis / 10) * 10) % 180) : '';
+  }
   const ul = $('#spFavs');
   if (!S.favs.length) {
     ul.innerHTML = '<li class="empty">Aucun terrain enregistré. Choisis un lieu, puis enregistre-le ici.</li>';
     return;
   }
-  ul.innerHTML = S.favs.map((f, i) => `<li class="fav"><button type="button" class="pick" data-fav="${i}"><span>${esc(f.name)}<small>${esc(f.sub || coordsText(f))}</small></span></button><button type="button" class="del" data-del="${i}" aria-label="Supprimer ${esc(f.name)}"><svg class="ic"><use href="#i-trash"/></svg></button></li>`).join('');
+  ul.innerHTML = S.favs.map((f, i) => {
+    const axis = f.anyDir ? 'toutes directions' : isNum(f.axis) ? `axe ${pad3(f.axis)}°/${pad3(f.axis + 180)}°` : 'axe non renseigné';
+    return `<li class="fav"><button type="button" class="pick" data-fav="${i}"><span>${esc(f.name)}<small>${esc(f.sub || coordsText(f))} · ${axis}</small></span></button><button type="button" class="del" data-del="${i}" aria-label="Supprimer ${esc(f.name)}"><svg class="ic"><use href="#i-trash"/></svg></button></li>`;
+  }).join('');
+}
+
+function onAxisChange() {
+  if (!S.loc) return;
+  const v = $('#spAxis').value;
+  S.loc.anyDir = v === 'any';
+  S.loc.axis = v === '' || v === 'any' ? null : Number(v);
+  store.save('loc', S.loc);
+  const fav = S.favs.find(nearLoc);
+  if (fav) { fav.axis = S.loc.axis; fav.anyDir = S.loc.anyDir; store.save('favs', S.favs); }
+  renderPlaces();
+  if (S.data) renderAll();
+  toast('Axe enregistré');
 }
 
 let searchTimer = null;
@@ -351,23 +476,31 @@ function useGps() {
 function saveFavorite() {
   if (!S.loc) return;
   const name = $('#spSaveName').value.trim() || S.loc.name;
-  const near = (f) => Math.abs(f.lat - S.loc.lat) < 0.0005 && Math.abs(f.lon - S.loc.lon) < 0.0005;
-  const existing = S.favs.find(near);
-  if (existing) existing.name = name;
-  else S.favs.push({ name, sub: S.loc.sub && S.loc.name !== 'Ma position' ? S.loc.sub : coordsText(S.loc), lat: S.loc.lat, lon: S.loc.lon });
+  const existing = S.favs.find(nearLoc);
+  if (existing) {
+    existing.name = name;
+    existing.axis = S.loc.axis;
+    existing.anyDir = S.loc.anyDir;
+  } else {
+    S.favs.push({
+      name,
+      sub: S.loc.sub && S.loc.name !== 'Ma position' ? S.loc.sub : coordsText(S.loc),
+      lat: S.loc.lat, lon: S.loc.lon, axis: S.loc.axis, anyDir: S.loc.anyDir,
+    });
+  }
   store.save('favs', S.favs);
   S.loc.name = name;
   store.save('loc', S.loc);
   renderPlaces();
   renderLoc();
-  toast(existing ? 'Terrain renommé' : 'Terrain enregistré');
+  toast(existing ? 'Terrain mis à jour' : 'Terrain enregistré');
 }
 
 function onPlacesClick(e) {
   const btn = e.target.closest('button');
   if (!btn) return;
   if (btn.dataset.fav != null) { setLocation(S.favs[Number(btn.dataset.fav)]); return; }
-  if (btn.dataset.res != null) { const r = S.lastResults[Number(btn.dataset.res)]; setLocation(r); return; }
+  if (btn.dataset.res != null) { setLocation(S.lastResults[Number(btn.dataset.res)]); return; }
   if (btn.dataset.co) {
     const [lat, lon] = btn.dataset.co.split(',').map(Number);
     setLocation({ name: 'Point choisi', sub: coordsText({ lat, lon }), lat, lon });
@@ -388,21 +521,68 @@ function onPlacesClick(e) {
   }
 }
 
-// Réglages
+// Réglages et profil
 function renderSettings() {
   for (const name of ['speed', 'height', 'hours', 'theme']) {
     document.querySelectorAll(`input[name="${name}"]`).forEach((inp) => { inp.checked = inp.value === S.settings[name]; });
   }
+  const P = S.profile;
+  const checks = { plevel: P.level, plaunch: P.launch, pradio: P.radio ? '1' : '0', ptransp: P.transponder ? '1' : '0' };
+  for (const [name, val] of Object.entries(checks)) {
+    document.querySelectorAll(`input[name="${name}"]`).forEach((inp) => { inp.checked = inp.value === val; });
+  }
+  $('#limitFields').innerHTML = LIMIT_FIELDS.map((f) => {
+    const v = P.limits[f.key];
+    const changed = v !== PRESETS[P.level][f.key];
+    return `<label class="lim${changed ? ' changed' : ''}"><span>${esc(f.label)}</span><span class="limin"><input type="number" inputmode="decimal" min="0" step="${f.step}" data-lim="${f.key}" value="${v}"><em>${esc(f.unit)}</em></span></label>`;
+  }).join('');
   $('#ssVersion').textContent = `v${APP_VERSION}`;
+}
+
+function saveProfile() {
+  S.profile = normalizeProfile(S.profile);
+  store.save('profile', S.profile);
+  if (S.data) renderAll();
 }
 
 function onSettingChange(e) {
   const inp = e.target;
+  if (inp.dataset.lim) {
+    const v = Number(String(inp.value).replace(',', '.'));
+    if (Number.isFinite(v) && v >= 0) {
+      S.profile.limits[inp.dataset.lim] = v;
+      S.profile.custom = LIMIT_FIELDS.some((f) => S.profile.limits[f.key] !== PRESETS[S.profile.level][f.key]);
+      saveProfile();
+      inp.closest('.lim').classList.toggle('changed', v !== PRESETS[S.profile.level][inp.dataset.lim]);
+    } else {
+      inp.value = S.profile.limits[inp.dataset.lim];
+    }
+    return;
+  }
+  if (inp.name === 'plevel') {
+    S.profile.level = inp.value;
+    S.profile.limits = { ...PRESETS[inp.value] };
+    S.profile.custom = false;
+    saveProfile();
+    renderSettings();
+    return;
+  }
+  if (inp.name === 'plaunch') { S.profile.launch = inp.value; saveProfile(); return; }
+  if (inp.name === 'pradio') { S.profile.radio = inp.value === '1'; saveProfile(); return; }
+  if (inp.name === 'ptransp') { S.profile.transponder = inp.value === '1'; saveProfile(); return; }
   if (!inp.name || !(inp.name in DEFAULTS)) return;
   S.settings[inp.name] = inp.value;
   store.save('settings', S.settings);
   applyTheme();
   renderAll();
+}
+
+function resetLimits() {
+  S.profile.limits = { ...PRESETS[S.profile.level] };
+  S.profile.custom = false;
+  saveProfile();
+  renderSettings();
+  toast('Limites du préréglage rétablies');
 }
 
 function clearData(btn) {
@@ -414,14 +594,42 @@ function clearData(btn) {
   }
   store.clearAll();
   S.settings = { ...DEFAULTS };
+  S.profile = normalizeProfile(null);
   S.favs = [];
   S.loc = null;
   S.data = null;
   S.raw = null;
+  S.rawEns = null;
+  S.ens = null;
   applyTheme();
   closeSheets();
   renderAll();
   toast('Données effacées');
+}
+
+// Check-list avant décollage (remise à zéro chaque jour)
+function checkState() {
+  const today = zonedIso(Date.now(), tz(), 0).slice(0, 10);
+  const st = store.load('check', null);
+  if (!st || st.date !== today || !Array.isArray(st.done)) return { date: today, done: CHECKS.map(() => false) };
+  return st;
+}
+
+function renderChecklist() {
+  const st = checkState();
+  $('#checklist').innerHTML = CHECKS.map((c, i) => `<li><label><input type="checkbox" data-check="${i}"${st.done[i] ? ' checked' : ''}><span>${esc(c)}</span></label></li>`).join('');
+  const n = st.done.filter(Boolean).length;
+  $('#checkCount').textContent = `${n}/${CHECKS.length}`;
+  $('#checkCount').classList.toggle('done', n === CHECKS.length);
+}
+
+function onCheck(e) {
+  const inp = e.target.closest('input[data-check]');
+  if (!inp) return;
+  const st = checkState();
+  st.done[Number(inp.dataset.check)] = inp.checked;
+  store.save('check', st);
+  renderChecklist();
 }
 
 // ------------------------------------------------------- service worker
@@ -446,6 +654,8 @@ function bind() {
   $('#obGps').addEventListener('click', useGps);
   $('#spGps').addEventListener('click', useGps);
   $('#btnSettings').addEventListener('click', () => openSheet('#sheetSettings'));
+  $('#chipProfile').addEventListener('click', () => openSheet('#sheetSettings'));
+  $('#chipAxis').addEventListener('click', () => openSheet('#sheetPlaces'));
   $('#btnRefresh').addEventListener('click', () => refresh({ manual: true }));
   $('#backdrop').addEventListener('click', closeSheets);
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
@@ -453,15 +663,21 @@ function bind() {
   $('#spInput').addEventListener('input', onSearchInput);
   $('#spInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); onSearchInput(); } });
   $('#sheetPlaces').addEventListener('click', onPlacesClick);
+  $('#spAxis').addEventListener('change', onAxisChange);
   $('#spSave').addEventListener('click', saveFavorite);
   $('#sheetSettings').addEventListener('change', onSettingChange);
+  $('#limReset').addEventListener('click', resetLimits);
   $('#ssClear').addEventListener('click', (e) => clearData(e.currentTarget));
-  $('#dayTabs').addEventListener('click', (e) => {
+  $('#checklist').addEventListener('change', onCheck);
+  $('#slots').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-day]');
     if (!b) return;
-    S.day = Number(b.dataset.day);
-    renderDayTabs();
-    renderTables();
+    selectDay(Number(b.dataset.day));
+    $('#surfaceTable').closest('.block').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('#dayTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-day]');
+    if (b) selectDay(Number(b.dataset.day));
   });
   $('#modelTabs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-model]');
@@ -480,7 +696,7 @@ function bind() {
     if (document.visibilityState !== 'visible' || !S.loc) return;
     const ageMin = S.fetchedAt ? (Date.now() - S.fetchedAt) / 60000 : Infinity;
     if (ageMin > REFRESH_MIN) refresh();
-    else if (S.data) renderAll(); // met à jour la colonne "maintenant"
+    else if (S.data) renderAll(); // met à jour la colonne "maintenant" et le verdict
   });
 }
 

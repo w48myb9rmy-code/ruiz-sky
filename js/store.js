@@ -33,9 +33,10 @@ export function clearAll() {
 export const locKey = (loc) => `${(+loc.lat).toFixed(3)},${(+loc.lon).toFixed(3)}`;
 
 // Garde la dernière prévision brute d'un lieu (pour l'affichage hors ligne)
-export function saveForecast(loc, raw, meta, fetchedAt) {
+// payload : { raw, meta, rawEns }
+export function saveForecast(loc, payload, fetchedAt) {
   const key = locKey(loc);
-  const entry = { loc, raw, meta, fetchedAt };
+  const entry = { loc, ...payload, fetchedAt };
   const index = load('cacheIndex', []).filter((k) => k !== key);
   let ok = save(`fc.${key}`, entry);
   // Place insuffisante : on supprime les plus anciennes et on réessaie

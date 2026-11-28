@@ -2,18 +2,19 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.2.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
 export const API_GEOCODE = 'https://geocoding-api.open-meteo.com/v1/search';
+export const API_ENSEMBLE = 'https://ensemble-api.open-meteo.com/v1/ensemble';
 export const apiMeta = (id) => `https://api.open-meteo.com/data/${id}/static/meta.json`;
 
 // Variables "au sol" demandées au modèle principal de chaque colonne.
 export const SURFACE_VARS = [
   'wind_gusts_10m', 'temperature_2m', 'dew_point_2m',
   'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high',
-  'precipitation', 'cape',
+  'precipitation', 'cape', 'visibility',
 ];
 
 // Modèles. On ne demande que les hauteurs que chaque modèle calcule vraiment
@@ -58,6 +59,12 @@ export const MODELS = [
       { api: 'ecmwf_ifs025', meta: 'ecmwf_ifs025', windHeights: [], tempHeights: [], pressure: [1000, 925, 850, 700] },
     ],
   },
+];
+
+// Prévisions d'ensemble : plusieurs scénarios du même modèle, pour estimer une probabilité
+export const ENSEMBLES = [
+  { key: 'iconeps', api: 'icon_eu_eps', label: 'ICON-EU', members: 40 },
+  { key: 'ecmwfens', api: 'ecmwf_ifs025_ensemble', label: 'ECMWF', members: 51 },
 ];
 
 export const MODEL_ORDER_FOR_PROFILE = ['arome', 'arpege', 'iconeu', 'ecmwf', 'aromehd'];
