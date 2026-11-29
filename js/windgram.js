@@ -1,10 +1,11 @@
 // RUIZ SKY — windgram et sondage, présentés comme dans les outils de vol libre (Meteo-Parapente, RASP)
 //  - windgram : altitude au-dessus de la mer de bas en haut, heures de gauche à droite.
 //    En haut, les nuages hauts, moyens et bas (gris d'autant plus foncé que le ciel est couvert).
-//    Flèches de vent (là où va l'air) : plus épaisses et plus chaudes quand le vent forcit
-//    (vert, jaune, orange, rouge, violet). Thermiques estimés en jaune, du sol à leur plafond
-//    (plus c'est foncé, plus ils sont forts). Nuages en altitude en gris, sol du modèle en gris.
-//    En bas : pluie de l'heure (mm) puis les heures ; l'heure choisie est en gras.
+//    Flèches de vent pleines cerclées de sombre (là où va l'air), couleur selon la force comme sur
+//    Meteo-Parapente : fines et turquoise sous 11 km/h, puis vert, jaune, orange, rouge, violet.
+//    Lignes à leur vraie altitude, plus serrées près du sol. Thermiques estimés en jaune, du sol à
+//    leur plafond (plus c'est foncé, plus ils sont forts). Nuages en altitude en gris, sol du modèle en gris.
+//    En bas : pluie de l'heure (mm) puis les heures (« 10h ») ; l'heure choisie est en gras.
 //  - sondage (émagramme simplifié) : altitude en mètres sur une échelle linéaire, isothermes obliques,
 //    température en trait plein (rouge : instabilité absolue, vert : instabilité conditionnelle),
 //    point de rosée en bleu, couches instables en jaune, plafond des thermiques en pointillé,
@@ -22,16 +23,43 @@ export const WG_MODELS = ['arome', 'arpege', 'iconeu', 'ecmwf'];
 // Niveaux de pression ajoutés pour le windgram : jusqu'à 600 hPa, soit environ 4 200 m
 export const WG_EXTRA = { arome: [750, 650, 600], arpege: [750, 650, 600], iconeu: [600], ecmwf: [600] };
 export const WG_TOPS = [2000, 4000];
-// Couleurs du vent (km/h) : vert sous 20, jaune puis orange de 20 à 40, rouge de 40 à 60, violet au-delà
+// Tranches de la légende du vent (km/h)
 export const WG_STEPS = [10, 20, 30, 40, 50, 60];
+// Sous ce vent (km/h), flèche fine turquoise, comme sur Meteo-Parapente
+export const WG_LIGHT = 11;
+// Couleurs du vent (km/h → rouge, vert, bleu), relevées sur le windgram de Meteo-Parapente :
+// vert foncé, vert, vert-jaune, jaune, or, orange, rouge-orangé, rouge, violet
+const WG_PALETTE = [
+  [11, [47, 143, 58]], [16, [69, 173, 59]], [20, [143, 207, 60]], [23, [201, 226, 60]], [26, [246, 238, 60]],
+  [30, [249, 207, 58]], [34, [245, 170, 56]], [38, [241, 132, 54]], [42, [236, 95, 47]], [50, [216, 51, 43]],
+  [60, [176, 35, 63]], [70, [138, 44, 156]],
+];
 // Inclinaison des isothermes (°C par mètre) : un air qui se refroidit de 6,5 °C par km paraît vertical
 export const SKEW = 0.0065;
-const ROWS = 16; // lignes de flèches sur la hauteur du graphique
+// Hauteur du graphique (px) et écart minimal entre deux lignes de flèches (px)
+export const WG_CHART_H = 500;
+export const WG_MIN_GAP = 13;
+const GROUND_PX = 6; // la ligne « sol » est dessinée juste au-dessus du sol
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r2 = (v) => Math.round(v * 100) / 100;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const byH = (a, b) => a.h - b.h;
+
+const hex = (rgb) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('')}`;
+// Couleur d'une flèche de vent (km/h), interpolée entre les teintes de la palette
+export function wgColor(kmh) {
+  if (!isNum(kmh)) return null;
+  const P = WG_PALETTE;
+  if (kmh <= P[0][0]) return hex(P[0][1]);
+  for (let i = 1; i < P.length; i++) {
+    if (kmh <= P[i][0]) {
+      const f = (kmh - P[i - 1][0]) / (P[i][0] - P[i - 1][0]);
+      return hex(P[i - 1][1].map((c, j) => c + f * (P[i][1][j] - c)));
+    }
+  }
+  return hex(P[P.length - 1][1]);
+}
 
 export function wgClass(kmh) {
   if (!isNum(kmh)) return null;
@@ -205,16 +233,24 @@ export function profileAt(md, ext, k) {
 }
 
 // ------------------------------------------------------------ mise en page commune
-// Lignes de flèches : une au sol (vent à 10 m), puis une par tranche de hauteur
-export function rowsFor(elev, top) {
-  const step = top / ROWS;
-  const rows = [{ ground: true, h: 10, alt: elev + 10 }];
-  for (let j = 1; j <= ROWS; j++) {
-    const alt = (j - 0.5) * step;
-    if (alt < elev + step) continue; // tranche trop proche du sol : la ligne « sol » la représente
-    rows.push({ ground: false, h: alt - elev, alt });
+// Lignes de flèches, comme les niveaux des modèles sur Meteo-Parapente : une au sol (vent à 10 m),
+// puis à leur vraie altitude, de plus en plus espacées en montant (52 m d'écart près du sol, puis
+// 5,4 m de plus à chaque ligne). À l'écran, deux lignes restent à WG_MIN_GAP px au moins l'une de
+// l'autre : avec un graphique jusqu'à 4 000 m, les lignes basses sont donc moins nombreuses.
+// Chaque ligne : h (hauteur sol du vent), alt (son altitude), at (altitude où elle est dessinée).
+export function rowsFor(elev, top, chartH = WG_CHART_H) {
+  const ppm = chartH / top;
+  const ground = { ground: true, h: 10, alt: elev + 10, at: elev + GROUND_PX / ppm };
+  const rows = [ground];
+  let last = ground.at;
+  const maxAt = top - WG_MIN_GAP / 2 / ppm;
+  for (let h = 80, gap = 52; elev + h <= maxAt; h += gap, gap += 5.4) {
+    const at = elev + h;
+    if ((at - last) * ppm < WG_MIN_GAP - 1e-9) continue;
+    rows.push({ ground: false, h: r1(h), alt: r1(at), at: r1(at) });
+    last = at;
   }
-  return { step, rows };
+  return { rows, ppm };
 }
 
 // Graduations de l'axe des altitudes
@@ -224,23 +260,29 @@ export function axisTicks(top, unit) {
     const step = top > 3000 ? 2000 : 1000;
     for (let ft = step; ft * M_PER_FT <= top + 1; ft += step) out.push({ alt: ft * M_PER_FT, label: String(ft) });
   } else {
-    const step = top / 8;
+    const step = top > 3000 ? 1000 : 500; // 500, 1000, 1500… comme sur Meteo-Parapente
     for (let m = step; m <= top + 0.5; m += step) out.push({ alt: m, label: String(Math.round(m)) });
   }
   return out;
 }
 
-// Flèche de vent : là où va l'air ; épaisseur et couleur selon la force.
-// Un liseré couleur du fond la garde lisible sur le jaune des thermiques et le gris des nuages.
+// Flèche de vent pleine, cerclée de sombre, comme sur Meteo-Parapente : elle pointe là où va l'air
+// et sa couleur dit la force ; sous 11 km/h, flèche fine turquoise. L : longueur (px).
+export function arrowPath(L, thin = false) {
+  const h = L / 2;
+  const sw = L * (thin ? 0.06 : 0.12); // demi-largeur de la tige
+  const hw = L * (thin ? 0.24 : 0.33); // demi-largeur de la pointe
+  const yb = -h + L * (thin ? 0.4 : 0.46); // base de la pointe
+  return `M${r1(-sw)} ${r1(h)}V${r1(yb)}H${r1(-hw)}L0 ${r1(-h)}L${r1(hw)} ${r1(yb)}H${r1(sw)}V${r1(h)}Z`;
+}
+
 function arrowSvg(cx, cy, dir, kmh, L) {
   if (!isNum(dir) || !isNum(kmh)) return '';
   if (kmh < 1) return `<circle class="wgcalm" cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(Math.max(2, L * 0.2))}"/>`;
-  const sw = 1.15 + 2.35 * Math.min(1, kmh / 60);
-  const h = L / 2;
-  const hw = L * 0.3;
+  const thin = kmh < WG_LIGHT;
   const rot = Math.round((dir + 180) % 360);
-  const d = `M0 ${r1(h)}V${r1(-h)}M${r1(-hw)} ${r1(-h + hw)}L0 ${r1(-h)}L${r1(hw)} ${r1(-h + hw)}`;
-  return `<g transform="translate(${r1(cx)} ${r1(cy)}) rotate(${rot})"><path class="wgah" stroke-width="${r1(sw + 1.6)}" d="${d}"/><path class="wga g${wgClass(kmh)}" stroke-width="${r1(sw)}" d="${d}"/></g>`;
+  const fill = thin ? '' : ` fill="${wgColor(kmh)}"`;
+  return `<path class="wga g${wgClass(kmh)}${thin ? ' lt' : ''}"${fill} transform="translate(${r1(cx)} ${r1(cy)}) rotate(${rot})" d="${arrowPath(L, thin)}"/>`;
 }
 
 const cloudAlpha = (v) => r2(0.12 + 0.7 * clamp(v, 0, 100) / 100);
@@ -252,7 +294,6 @@ function cumulus(cx, cy, s) {
 // ------------------------------------------------------------ windgram
 // Deux dessins côte à côte : l'axe des altitudes (fixe) et le graphique, qui défile sur le côté
 // quand les heures ne tiennent pas dans la largeur de l'écran.
-export const WG_ROW = 26; // hauteur d'une ligne de flèches (px)
 export const WG_MIN_COL = 34; // largeur minimale d'une heure : la flèche et sa vitesse
 
 // o : { md, ext, cols (buildColumns), st (réglages), top (m), sel (heure choisie), width (place disponible), label }
@@ -260,7 +301,7 @@ export function renderWindgram(o) {
   const { md, ext = null, cols, st, top = 4000, sel = null, width = 360, label = '' } = o;
   const unit = st.height === 'ft' ? 'ft' : 'm';
   const W = Math.max(280, Math.round(width));
-  const padL = unit === 'ft' ? 52 : 46; // axe : place pour « 4000 m » ou « 12000 ft »
+  const padL = unit === 'ft' ? 62 : 54; // axe : place pour « 4000 m » ou « 12000 ft » en gros chiffres
   const padR = 2;
   const n = Math.max(1, cols.list.length);
   // L'écran montre toujours un nombre entier d'heures : aucune colonne coupée au bord
@@ -271,17 +312,21 @@ export function renderWindgram(o) {
   const bandTop = 2;
   const bandRow = 9;
   const chartTop = bandTop + 3 * bandRow + 8;
-  const rowH = WG_ROW;
-  const chartH = ROWS * rowH;
+  const chartH = WG_CHART_H;
   const chartBot = chartTop + chartH;
   const precipY = chartBot + 15;
   const hourY = precipY + 18;
   const H = hourY + 6;
   const elev = isNum(md.elevation) ? md.elevation : 0;
   const y = (alt) => chartTop + chartH * (1 - clamp(alt, 0, top) / top);
-  const { step, rows } = rowsFor(elev, top);
-  const L = Math.min(cw * 0.46, rowH * 0.8, 17);
-  const drawY = (row) => (row.ground ? y(elev + step / 2) : y(row.alt));
+  const { rows, ppm } = rowsFor(elev, top, chartH);
+  const Lmax = Math.min(cw * 0.5, 17);
+  const drawY = (row) => y(row.at);
+  // Longueur des flèches de chaque ligne : un peu plus que l'écart avec la ligne voisine la plus proche
+  const rowL = rows.map((row, i) => {
+    const gaps = [i > 0 ? (row.at - rows[i - 1].at) * ppm : Infinity, i < rows.length - 1 ? (rows[i + 1].at - row.at) * ppm : Infinity];
+    return Math.min(Lmax, Math.max(11, Math.min(...gaps) * 1.2));
+  });
   const xOf = (ci) => ci * cw;
   const cwp = r1(cw + 0.4); // léger recouvrement : pas de fente entre deux colonnes
   const full = r1(n * cw);
@@ -309,7 +354,13 @@ export function renderWindgram(o) {
   const axis = `<svg class="wgsvg" viewBox="0 0 ${padL} ${H}" width="${padL}" height="${H}" aria-hidden="true">${A.join('')}</svg>`;
 
   const P = [];
-  P.push('<defs><pattern id="wgHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" class="wghl"/></pattern></defs>');
+  // Thermiques : jaune plus soutenu vers le premier tiers de la hauteur, là où ils sont en général les plus forts
+  const thGrad = [1, 2, 3].map((c) => `<linearGradient id="wgTh${c}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--wg-th${c})"/><stop offset="0.36" style="stop-color:var(--wg-th${c}c)"/><stop offset="1" style="stop-color:var(--wg-th${c})"/></linearGradient>`).join('');
+  P.push(`<defs><pattern id="wgHatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" class="wghl"/></pattern>${thGrad}</defs>`);
+
+  // Heure choisie : colonne à peine teintée (son heure est en gras en bas)
+  const si = sel ? cols.list.findIndex((c) => c.t === sel) : -1;
+  if (si >= 0) P.push(`<rect class="wgsel" x="${r1(xOf(si))}" y="${bandTop}" width="${cwp}" height="${r1(hourY + 5 - bandTop)}"/>`);
 
   // Nuages hauts, moyens, bas
   P.push(`<rect class="wgband" x="0" y="${bandTop}" width="${full}" height="${3 * bandRow}" rx="2"/>`);
@@ -328,10 +379,10 @@ export function renderWindgram(o) {
     const yt = y(elev + cd.th.top);
     const yb = y(elev);
     if (yb - yt < 0.5) continue;
-    P.push(`<rect class="wgth th${cd.th.cls}" x="${r1(xOf(cd.ci))}" y="${r1(yt)}" width="${cwp}" height="${r1(yb - yt)}"/>`);
+    P.push(`<rect class="wgth th${cd.th.cls}" fill="url(#wgTh${cd.th.cls})" x="${r1(xOf(cd.ci))}" y="${r1(yt)}" width="${cwp}" height="${r1(yb - yt)}"/>`);
   }
 
-  // Nuages en altitude (humidité du modèle, quand elle est téléchargée)
+  // Nuages en altitude (humidité du modèle, quand elle est téléchargée), en gris clair comme sur Meteo-Parapente
   for (const cd of colData) {
     const cl = cd.pr ? cd.pr.cloud : [];
     for (let i = 0; i < cl.length; i++) {
@@ -343,7 +394,7 @@ export function renderWindgram(o) {
       const yt = y(hi);
       const yb = y(lo);
       if (yb - yt < 0.5) continue;
-      P.push(`<rect class="wgcl" x="${r1(xOf(cd.ci))}" y="${r1(yt)}" width="${cwp}" height="${r1(yb - yt)}" fill-opacity="${r2(cloudAlpha(v) * 0.85)}"/>`);
+      P.push(`<rect class="wgcl" x="${r1(xOf(cd.ci))}" y="${r1(yt)}" width="${cwp}" height="${r1(yb - yt)}" fill-opacity="${r2(cloudAlpha(v) * 0.55)}"/>`);
     }
   }
 
@@ -354,23 +405,17 @@ export function renderWindgram(o) {
     P.push(`<rect class="wgna" x="${r1(xOf(cd.ci))}" y="${chartTop}" width="${cwp}" height="${r1(y(maxAlt) - chartTop)}" fill="url(#wgHatch)"/>`);
   }
 
-  // Sol du modèle et graduations
+  // Sol du modèle ; un trait fin entre deux heures, du haut du graphique aux heures, comme sur Meteo-Parapente
   if (elev > 0) P.push(`<rect class="wgground" x="0" y="${r1(y(elev))}" width="${full}" height="${r1(chartBot - y(elev))}"/>`);
   P.push(`<line class="wgsoil" x1="0" x2="${full}" y1="${r1(y(elev))}" y2="${r1(y(elev))}"/>`);
-  for (const tk of ticks) {
-    const yy = r1(y(tk.alt));
-    P.push(`<line class="wggrid" x1="0" x2="${full}" y1="${yy}" y2="${yy}"/>`);
-  }
+  for (let ci = 1; ci < n; ci++) P.push(`<line class="wgvl" x1="${r1(xOf(ci))}" x2="${r1(xOf(ci))}" y1="${chartTop}" y2="${r1(hourY + 5)}"/>`);
 
-  // Plafond des thermiques (pointillé) et cumulus quand ils l'arrêtent
+  // Plafond des thermiques : le haut du jaune ; petit cumulus quand la base des nuages les arrête
   for (const cd of colData) {
-    if (!cd.th || !cd.th.cls || cd.th.capped) continue;
+    if (!cd.th || !cd.th.cls || cd.th.capped || cd.th.cu == null) continue;
     const a = elev + cd.th.top;
     if (a >= top) continue;
-    const yy = r1(y(a));
-    const x = xOf(cd.ci);
-    P.push(`<line class="wgceil" x1="${r1(x + 0.6)}" x2="${r1(x + cw - 0.6)}" y1="${yy}" y2="${yy}"/>`);
-    if (cd.th.cu != null) P.push(cumulus(x + cw / 2, yy - 4, Math.min(cw * 0.3, 8)));
+    P.push(cumulus(xOf(cd.ci) + cw / 2, y(a) - 4, Math.min(cw * 0.3, 8)));
   }
 
   // Flèches de vent et leur vitesse, comme sur les sites de vol libre
@@ -378,13 +423,13 @@ export function renderWindgram(o) {
     if (!cd.pr) continue;
     const ax = xOf(cd.ci) + cw * 0.3;
     const nx = xOf(cd.ci) + cw * 0.74;
-    for (const row of rows) {
+    rows.forEach((row, ri) => {
       const r = interpolateProfile(cd.pr.wind, row.h);
-      if (!r) continue;
+      if (!r) return;
       const yy = drawY(row);
-      P.push(arrowSvg(ax, yy, r.dir, r.speed, L));
-      P.push(`<text class="wgsp" x="${r1(nx)}" y="${r1(yy + 3.8)}" text-anchor="middle">${r.speed < 1 ? '0' : fmtSpeed(r.speed, st.speed)}</text>`);
-    }
+      P.push(arrowSvg(ax, yy, r.dir, r.speed, rowL[ri]));
+      P.push(`<text class="wgsp" x="${r1(nx)}" y="${r1(yy + 4)}" text-anchor="middle">${r.speed < 1 ? '0' : fmtSpeed(r.speed, st.speed)}</text>`);
+    });
   }
 
   // Nuit aéronautique : colonnes grisées, pour que le jour aéronautique ressorte
@@ -403,19 +448,14 @@ export function renderWindgram(o) {
     P.push(`<rect class="wgday" x="${r1(x0)}" y="${r1(dayTop)}" width="${r1(Math.max(4, x1 - x0))}" height="${dayH}" rx="${dayH / 2}"/>`);
   }
 
-  // Heure choisie : encadrée, chiffre en gras
-  const si = sel ? cols.list.findIndex((c) => c.t === sel) : -1;
-  if (si >= 0) P.push(`<rect class="wgsel" x="${r1(xOf(si) + 0.8)}" y="${bandTop - 1}" width="${r1(Math.max(2, cw - 1.6))}" height="${r1(hourY + 5 - bandTop)}" rx="5"/>`);
-
   // Pluie de l'heure (mm) et heures
   for (const cd of colData) {
     const cx = r1(xOf(cd.ci) + cw / 2);
     const v = cd.k != null ? md.precip[cd.k] : null;
     if (isNum(v) && v >= 0.05) P.push(`<text class="wgrain" x="${cx}" y="${precipY}" text-anchor="middle">${v < 10 ? fmtDec(v, 1) : Math.round(v)}</text>`);
     const cls = `wghr${ja.length ? (cd.c.night ? ' nt' : ' day') : ''}${cd.c.t === sel ? ' on' : ''}${cd.c.now ? ' now' : ''}`;
-    P.push(`<text class="${cls}" x="${cx}" y="${hourY}" text-anchor="middle">${Number(cd.c.t.slice(11, 13))}</text>`);
+    P.push(`<text class="${cls}" x="${cx}" y="${hourY}" text-anchor="middle">${Number(cd.c.t.slice(11, 13))}h</text>`);
   }
-  P.push(`<rect class="wgframe" x="0.5" y="${chartTop}" width="${r1(n * cw - 1)}" height="${chartH}"/>`);
 
   // Zones à toucher : une par heure
   for (const cd of colData) P.push(`<rect class="wghit" data-t="${esc(cd.c.t)}" x="${r1(xOf(cd.ci))}" y="0" width="${r1(cw)}" height="${H}"/>`);
@@ -538,17 +578,16 @@ export function renderSounding(o) {
   }
 
   // Vent par altitude, à droite
-  const { step, rows } = rowsFor(elev, top);
-  const rowH = plotH / ROWS;
-  const Ls = Math.max(7, Math.min(rowH * 0.9, 15));
+  const { rows, ppm } = rowsFor(elev, top, plotH);
   const xw = W - padR + 11;
-  for (const row of rows) {
+  rows.forEach((row, i) => {
     const r = interpolateProfile(pr.wind, row.h);
-    if (!r) continue;
-    const yy = row.ground ? y(elev + step / 2) : y(row.alt);
-    P.push(arrowSvg(xw, yy, r.dir, r.speed, Ls));
+    if (!r) return;
+    const yy = y(row.at);
+    const gap = Math.min(i > 0 ? (row.at - rows[i - 1].at) * ppm : Infinity, i < rows.length - 1 ? (rows[i + 1].at - row.at) * ppm : Infinity);
+    P.push(arrowSvg(xw, yy, r.dir, r.speed, Math.min(15, Math.max(9, gap * 1.15))));
     P.push(`<text class="sdws" x="${xw + 10}" y="${r1(yy + 3.4)}">${fmtSpeed(r.speed, st.speed)}</text>`);
-  }
+  });
   P.push(`<text class="wglab" x="${W - padR / 2}" y="${H - 7}" text-anchor="middle">${esc(speedLabel(st.speed) === 'nœuds' ? 'nd' : speedLabel(st.speed))}</text>`);
 
   // Températures des isothermes en bas
@@ -559,18 +598,20 @@ export function renderSounding(o) {
   }
   P.push(`<rect class="wgframe" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"/>`);
 
-  const svg = `<svg class="wgsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Sondage : température, point de rosée et vent de 0 à ${top} m d'altitude`)}">${P.join('')}</svg>`;
+  const svg = `<svg class="wgsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Émagramme : température, point de rosée et vent de 0 à ${top} m d'altitude`)}">${P.join('')}</svg>`;
   return { svg, ok: true, th, segs, profile: pr };
 }
 
 // Légende des couleurs du vent dans l'unité choisie
 export function wgScale(unit) {
   const edges = [0, ...WG_STEPS];
+  const rep = [6, 15, 25, 35, 45, 55, 65]; // vent représentatif de chaque tranche (km/h)
   return edges.map((lo, i) => {
     const hi = edges[i + 1];
     const a = Math.round(speedFromKmh(lo, unit));
     const txt = hi == null ? `≥ ${a}` : `${a}–${Math.round(speedFromKmh(hi, unit))}`;
-    const sw = r1(1.4 + i * 0.3);
-    return `<span class="chip wgk"><svg class="wgsw g${i}" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M2.6 4.9 6 1.5l3.4 3.4" stroke-width="${sw}"/></svg>${txt}</span>`;
+    const thin = rep[i] < WG_LIGHT;
+    const fill = thin ? '' : ` fill="${wgColor(rep[i])}"`;
+    return `<span class="chip wgk"><svg class="wgsw" viewBox="-7 -7 14 14" aria-hidden="true"><path class="wga${thin ? ' lt' : ''}"${fill} d="${arrowPath(12, thin)}"/></svg>${txt}</span>`;
   }).join('');
 }

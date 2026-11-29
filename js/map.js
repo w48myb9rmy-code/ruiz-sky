@@ -134,6 +134,12 @@ function initLeaflet() {
     scheduleField();
   });
   M.map.on('click', onMapClick);
+  // Bulles : la carte revient là où elle était quand on referme une bulle qui l'avait décalée,
+  // sauf si on l'a déplacée ou zoomée entre-temps
+  // (la bulle ouverte est suivie par ces évènements : son élément reste un instant à l'écran le temps de s'effacer)
+  M.map.on('popupopen', (e) => { M.openPop = e.popup; });
+  M.map.on('popupclose', (e) => { if (M.openPop === e.popup) M.openPop = null; onPopupClose(); });
+  M.map.on('dragstart zoomstart', () => { M.popView = null; });
   // La carte change de hauteur quand le panneau du bas change (heures, informations) : Leaflet doit le
   // savoir, sinon la partie « visible » qu'il calcule déborde de l'écran (et on chargerait des points cachés)
   if (window.ResizeObserver) {
@@ -204,7 +210,7 @@ function hide() {
 function onLocation() {
   if (!M.map) return;
   const st = S();
-  M.map.closePopup();
+  closeInfo();
   renderTerrain();
   renderStations();
   if (!st.loc) return;
@@ -298,7 +304,7 @@ function reset() {
   clearTimeout(M.storeTimer);
   caches.open(DATA_CACHE).then((c) => c.delete(FIELD_KEY)).catch(() => {});
   if (!M.map) return;
-  M.map.closePopup();
+  closeInfo();
   M.map.setView([FRANCE.lat, FRANCE.lon], FRANCE.zoom);
   onData();
   if (M.nav) M.nav.refresh();
@@ -504,7 +510,7 @@ function stepHour(delta) {
 }
 
 function renderTimeChange() {
-  if (M.map) M.map.closePopup();
+  closeInfo();
   renderTime();
   renderWind();
   renderInfo();
@@ -804,14 +810,38 @@ function renderMsg() {
 }
 
 // ------------------------------------------------------------- bulles d'information
+const popupOpen = () => !!M.openPop;
+
 function openPopup(latlng, html) {
-  // Bulle sous les boutons du haut de la carte, déroulante si elle est trop longue
+  // Bulle sous les boutons du haut de la carte, déroulante si elle est trop longue ; jamais plus de la
+  // moitié de la carte environ, pour qu'on voie toujours la carte autour
   const top = Math.round(($('.mapbar') && $('.mapbar').getBoundingClientRect().height) || 90) + 14;
-  const maxHeight = Math.max(160, M.map.getSize().y - top - 60);
-  popup({ maxWidth: 300, minWidth: 230, maxHeight, autoPanPaddingTopLeft: [12, top], autoPanPaddingBottomRight: [56, 12], className: 'mpop' })
+  const h = M.map.getSize().y;
+  const maxHeight = Math.round(Math.max(150, Math.min(h * 0.55, h - top - 60)));
+  if (!popupOpen()) M.popView = { center: M.map.getCenter(), zoom: M.map.getZoom() };
+  M.popOpenedAt = Date.now();
+  // closeOnClick : false — c'est onMapClick qui referme la bulle quand on touche la carte
+  popup({ maxWidth: 280, minWidth: 220, maxHeight, closeOnClick: false, autoPanPaddingTopLeft: [12, top], autoPanPaddingBottomRight: [56, 12], className: 'mpop' })
     .setLatLng(latlng)
     .setContent(html)
     .openOn(M.map);
+}
+
+// Bulle refermée (bouton ×, toucher sur la carte, touche Échap) : si aucune autre bulle n'a pris sa
+// place, la carte revient doucement là où elle était avant que la bulle ne la décale
+function onPopupClose() {
+  setTimeout(() => {
+    if (!M.map || popupOpen()) return;
+    const v = M.popView;
+    M.popView = null;
+    if (v && M.map.getZoom() === v.zoom && !M.map.getCenter().equals(v.center)) M.map.panTo(v.center, { duration: 0.3 });
+  }, 0);
+}
+
+// Fermeture décidée par l'appli (nouvelle heure, nouveau terrain…) : la carte ne bouge pas
+function closeInfo() {
+  M.popView = null;
+  if (M.map) M.map.closePopup();
 }
 
 function whenText() {
@@ -894,6 +924,12 @@ function terrainHtml() {
 }
 
 function onMapClick(e) {
+  // Une bulle est ouverte : toucher la carte la referme, sans rien ouvrir d'autre ni ajouter de point.
+  // Juste après son ouverture (double toucher), on la laisse.
+  if (popupOpen()) {
+    if (Date.now() - (M.popOpenedAt || 0) > 450) M.map.closePopup();
+    return;
+  }
   const ll = e.latlng;
   if (M.mode === 'nav') { M.nav.onMapClick(ll); return; }
   const v = M.view;
@@ -1040,7 +1076,7 @@ function bindControls() {
     const b = e.target.closest('button[data-h]');
     if (!b) return;
     ctx.saveSettings({ mapH: Number(b.dataset.h) });
-    if (M.map) M.map.closePopup();
+    closeInfo();
     renderControls();
     renderWind();
     renderInfo();

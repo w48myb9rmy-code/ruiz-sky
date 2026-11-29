@@ -21,6 +21,21 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="ar" viewBox="0 0 24 24"><path d="M12 1.5 20 13h-5.2v9.5H9.2V13H4z" fill="currentColor"/></symbol>
   <symbol id="arm" viewBox="0 0 24 24"><path d="M12 21.5V3.6M6.6 9 12 3.4 17.4 9" fill="none" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 21.5V3.6M6.6 9 12 3.4 17.4 9" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Ciel : pictogrammes de la ligne « Ciel » (couleurs par thème : --sky-*) -->
+  <symbol id="sky-cloudshape" viewBox="0 0 24 24"><g style="fill:var(--sky-edge)"><circle cx="8" cy="15.5" r="5.2"/><circle cx="12.8" cy="11.8" r="6.4"/><circle cx="17" cy="15.2" r="5.5"/><rect x="8" y="14.3" width="9" height="6.4"/></g><g style="fill:var(--sky-fill, var(--sky-cloud))"><circle cx="8" cy="15.5" r="4"/><circle cx="12.8" cy="11.8" r="5.2"/><circle cx="17" cy="15.2" r="4.3"/><rect x="8" y="15.5" width="9" height="4"/></g></symbol>
+  <symbol id="sky-sunshape" viewBox="0 0 24 24"><g style="stroke:var(--sky-sun)" stroke-width="1.9" stroke-linecap="round"><path d="M12 1.6v2.6M12 19.8v2.6M1.6 12h2.6M19.8 12h2.6M4.65 4.65l1.84 1.84M17.51 17.51l1.84 1.84M4.65 19.35l1.84-1.84M17.51 6.49l1.84-1.84"/></g><circle cx="12" cy="12" r="4.6" style="fill:var(--sky-sun)"/></symbol>
+  <symbol id="sky-moonshape" viewBox="0 0 24 24"><path d="M14.8 3.2A9 9 0 1 0 21 17.6 7.4 7.4 0 0 1 14.8 3.2z" style="fill:var(--sky-moon)"/></symbol>
+  <symbol id="sky-clear" viewBox="0 0 24 24"><use href="#sky-sunshape"/></symbol>
+  <symbol id="sky-clear-n" viewBox="0 0 24 24"><use href="#sky-moonshape" transform="translate(1.2 1.2) scale(.9)"/></symbol>
+  <symbol id="sky-few" viewBox="0 0 24 24"><use href="#sky-sunshape" transform="translate(-1.5 -1.5) scale(.82)"/><use href="#sky-cloudshape" transform="translate(7.6 8.2) scale(.66)"/></symbol>
+  <symbol id="sky-few-n" viewBox="0 0 24 24"><use href="#sky-moonshape" transform="translate(-.5 -.5) scale(.78)"/><use href="#sky-cloudshape" transform="translate(7.6 8.2) scale(.66)"/></symbol>
+  <symbol id="sky-cloudy" viewBox="0 0 24 24"><use href="#sky-sunshape" transform="translate(-1.6 -2.6) scale(.7)"/><use href="#sky-cloudshape" transform="translate(1.2 1)"/></symbol>
+  <symbol id="sky-cloudy-n" viewBox="0 0 24 24"><use href="#sky-moonshape" transform="translate(-.8 -1.8) scale(.66)"/><use href="#sky-cloudshape" transform="translate(1.2 1)"/></symbol>
+  <symbol id="sky-overcast" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(-2.6 -4.4) scale(.86)" style="--sky-fill:var(--sky-cloud2)"/><use href="#sky-cloudshape" transform="translate(1.2 1)"/></symbol>
+  <symbol id="sky-fog" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(3.4 -2.6) scale(.72)"/><g style="stroke:var(--sky-fog)" stroke-width="1.9" stroke-linecap="round"><path d="M3.5 17.6h13M6.5 20.6h14M3.5 23h11"/></g></symbol>
+  <symbol id="sky-rain" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(0 -4)" style="--sky-fill:var(--sky-cloud2)"/><g style="stroke:var(--sky-rain)" stroke-width="2" stroke-linecap="round"><path d="M9.3 19.4l-1.1 2.9M15.3 19.4l-1.1 2.9"/></g></symbol>
+  <symbol id="sky-rain2" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(0 -4)" style="--sky-fill:var(--sky-cloud3)"/><g style="stroke:var(--sky-rain)" stroke-width="2" stroke-linecap="round"><path d="M7.2 19.3l-1.3 3.3M12.3 19.3l-1.3 3.3M17.4 19.3l-1.3 3.3"/></g></symbol>
+  <symbol id="sky-storm" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(0 -4)" style="--sky-fill:var(--sky-cloud3)"/><path d="M13.4 14.2 9.4 19.6h3.1l-1.4 4.2 4.9-6.1h-3.2l1.6-3.5z" style="fill:var(--sky-bolt);stroke:var(--sky-edge)" stroke-width=".8" stroke-linejoin="round"/></symbol>
   <symbol id="calm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z" fill="currentColor"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 3.5v5.2h-5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -126,7 +141,7 @@
     <section class="block">
       <div class="bh">
         <h2>Ciel et air</h2>
-        <p class="hint">Même modèle que Vent / Alti. Base des nuages estimée d'après l'écart entre température et point de rosée.</p>
+        <p class="hint">Même modèle que Vent / Alti. Première ligne : le ciel en un coup d'œil (soleil ou lune, nuages, brouillard, pluie, averse orageuse possible). Base des nuages estimée d'après l'écart entre température et point de rosée.</p>
       </div>
       <div class="scroll"><table id="skyTable" class="grid sky"></table></div>
     </section>
@@ -181,7 +196,7 @@
     <section class="block">
       <div class="bh">
         <h2>Windgram</h2>
-        <p class="hint">Altitude au-dessus de la mer, heure par heure : nuages en haut, vent en flèches avec sa vitesse, thermiques estimés en jaune, sol du modèle en gris, pluie en bas. Fais glisser pour voir toutes les heures ; touche une heure pour son sondage.</p>
+        <p class="hint">Altitude au-dessus de la mer, heure par heure : nuages en haut, vent en flèches avec sa vitesse, thermiques estimés en jaune, sol du modèle en gris, pluie en bas. Fais glisser pour voir toutes les heures ; touche une heure pour son émagramme.</p>
       </div>
       <nav id="wgModels" class="tabs small" role="tablist" aria-label="Modèle"></nav>
       <div class="wgopts">
@@ -195,7 +210,7 @@
       <p id="wgEmpty" class="modelnote" hidden></p>
       <div class="maphour wghour">
         <button id="wgPrev" class="mapbtn" type="button" aria-label="Heure précédente">‹</button>
-        <input id="wgHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure du sondage">
+        <input id="wgHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure de l'émagramme">
         <b id="wgHourLabel" class="maphourlabel"></b>
         <button id="wgNext" class="mapbtn" type="button" aria-label="Heure suivante">›</button>
       </div>
@@ -204,7 +219,7 @@
 
     <section class="block">
       <div class="bh">
-        <h2>Sondage</h2>
+        <h2>Émagramme</h2>
         <p class="hint" id="sdWhen"></p>
       </div>
       <div id="sdChart" class="sdchart"></div>
@@ -212,16 +227,16 @@
     </section>
 
     <details class="block legend">
-      <summary>Comment lire le windgram et le sondage</summary>
+      <summary>Comment lire le windgram et l'émagramme</summary>
       <div class="legbody">
         <p><b>Altitude</b> : en mètres au-dessus de la mer, de 0 au haut du graphique. Le gris du bas est le sol tel que le modèle le voit ; il peut différer de l'altitude réelle du terrain.</p>
-        <p><b>Flèches</b> : elles pointent là où va l'air, comme dans Prévision, et le chiffre à côté est la vitesse du vent. Plus le vent est fort, plus elles sont épaisses, et leur couleur passe du vert au violet (<span id="wgScaleUnit">km/h</span>) :</p>
+        <p><b>Flèches</b> : elles pointent là où va l'air, comme dans Prévision, et le chiffre à côté est la vitesse du vent. Leur couleur suit la force du vent, comme sur les sites de vol libre : fines et turquoise pour un vent faible, puis vert, jaune, orange, rouge et violet (<span id="wgScaleUnit">km/h</span>) :</p>
         <p id="wgScale" class="scale"></p>
-        <p>La ligne du bas, marquée « sol », est le vent à 10&nbsp;m. Hachures : au-dessus du dernier niveau calculé par le modèle, pas de donnée.</p>
-        <p><b>Jaune</b> : thermiques estimés, du sol jusqu'à leur plafond (pointillé). Plus c'est foncé, plus ils sont forts : <span class="chip wgthk th1">faibles</span> <span class="chip wgthk th2">modérés</span> <span class="chip wgthk th3">forts</span>. Petit nuage sur le pointillé : les thermiques s'arrêtent à la base des cumulus. Ce sont les mêmes estimations que dans Prévision.</p>
+        <p>La ligne du bas, marquée « sol », est le vent à 10&nbsp;m. Les autres lignes sont à leur vraie altitude, plus serrées près du sol, là où tu voles. Hachures : au-dessus du dernier niveau calculé par le modèle, pas de donnée.</p>
+        <p><b>Jaune</b> : thermiques estimés, du sol jusqu'à leur plafond (le haut du jaune). Plus c'est foncé, plus ils sont forts : <span class="chip wgthk th1">faibles</span> <span class="chip wgthk th2">modérés</span> <span class="chip wgthk th3">forts</span>. Le jaune est plus soutenu vers le premier tiers de la hauteur, là où les thermiques sont en général les plus forts. Petit nuage en haut du jaune : les thermiques s'arrêtent à la base des cumulus. Ce sont les mêmes estimations que dans Prévision.</p>
         <p><b>Gris</b> : en haut, les nuages hauts, moyens et bas ; dans le graphique, les nuages à cette altitude. Plus le gris est marqué, plus le ciel est couvert.</p>
-        <p><b>En bas</b> : pluie de l'heure en mm, puis les heures. L'heure en gras est celle du sondage ; en orange, l'heure actuelle. <b>Jour aéronautique</b> (du lever − 30 min au coucher + 30 min) : ses heures sur fond ambré, entre deux traits ambrés ; la nuit aéronautique est grisée.</p>
-        <p><b>Sondage</b> : la température (trait épais) et le point de rosée (bleu) selon l'altitude. Les lignes obliques sont les températures (isothermes). Quand les deux courbes se touchent, l'air est saturé : nuage ou pluie.</p>
+        <p><b>En bas</b> : pluie de l'heure en mm, puis les heures. L'heure en gras est celle de l'émagramme ; en orange, l'heure actuelle. <b>Jour aéronautique</b> (du lever − 30 min au coucher + 30 min) : ses heures sur fond ambré, entre deux traits ambrés ; la nuit aéronautique est grisée.</p>
+        <p><b>Émagramme</b> : la température (trait épais) et le point de rosée (bleu) selon l'altitude. Les lignes obliques sont les températures (isothermes). Quand les deux courbes se touchent, l'air est saturé : nuage ou pluie.</p>
         <p>Trait <span class="sdk abs">rouge</span> : l'air se refroidit plus vite que l'air qui monte, il est franchement instable. Trait <span class="sdk cond">vert</span> : instable seulement si l'air est saturé (instabilité conditionnelle). Les couches instables sont surlignées en jaune. Pointillé orange : plafond des thermiques estimé. À droite : le vent à chaque altitude.</p>
         <p>Ces deux graphiques montrent la prévision d'un modèle à la fois. Ton verdict reste dans Prévision, au pire des cinq modèles.</p>
       </div>
@@ -426,9 +441,9 @@
     <p>Les tableaux donnent le vent du sol à 1 500 m modèle par modèle, le ciel et l'air. Les <b>mesures en direct</b> des balises corrigent la prévision du jour vers le haut si le vent réel est plus fort que prévu, jamais vers le bas.</p>
     <p>Le bloc <b>Espace aérien</b> dit jusqu'où tu peux monter au-dessus du terrain et quelles zones éviter autour, selon que tu as une radio et un transpondeur.</p>
     <h3>Windgram</h3>
-    <p>La même présentation que les outils de vol libre : vent, thermiques et nuages de 0 à 4 000 m d'altitude, heure par heure, pour un modèle. Dessous, le sondage de l'heure choisie. Pratique pour comparer avec un autre site de prévision.</p>
+    <p>La même présentation que les outils de vol libre : vent, thermiques et nuages de 0 à 4 000 m d'altitude, heure par heure, pour un modèle. Dessous, l'émagramme de l'heure choisie. Pratique pour comparer avec un autre site de prévision.</p>
     <h3>Carte</h3>
-    <p>Vent prévu par AROME à la hauteur choisie, chargé tout seul là où tu regardes : plus tu zoomes (à deux doigts ou avec + et −), plus il y a de flèches, jusqu'à la maille du modèle. À côté de chaque flèche, le vent moyen ; en orange ou en rouge : proche ou au-delà de tes limites, rafales comprises (touche la flèche pour voir les rafales). Le bouton à quatre coins, au-dessus du zoom, met la carte en plein écran (sauf en vol, où le panneau de vol reste affiché). Pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
+    <p>Vent prévu par AROME à la hauteur choisie, chargé tout seul là où tu regardes : plus tu zoomes (à deux doigts ou avec + et −), plus il y a de flèches, jusqu'à la maille du modèle. Pour refermer une bulle d'informations : touche la carte ou le bouton ×. À côté de chaque flèche, le vent moyen ; en orange ou en rouge : proche ou au-delà de tes limites, rafales comprises (touche la flèche pour voir les rafales). Le bouton à quatre coins, au-dessus du zoom, met la carte en plein écran (sauf en vol, où le panneau de vol reste affiché). Pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
     <h3>Nav</h3>
     <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées). Renseigne d'abord ta machine (Réglages › Ma machine).</p>
     <h3>Vol</h3>

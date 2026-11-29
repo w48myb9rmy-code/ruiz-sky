@@ -258,6 +258,51 @@ export function buildProfileTable(d, cols, st, modelKey) {
 
 const cloudCls = (v) => (v >= 90 ? 'cl4' : v >= 75 ? 'cl3' : v >= 50 ? 'cl2' : v >= 25 ? 'cl1' : '');
 
+// Pictogramme du ciel d'une heure, tiré des données déjà téléchargées (aucun appel en plus) :
+// averse orageuse possible (pluie ≥ 0,5 mm et CAPE ≥ 800 J/kg), pluie (≥ 1 mm), pluie faible (≥ 0,1 mm),
+// brouillard (visibilité < 1 km), puis la couverture : le plus couvert des nuages bas et moyens,
+// les nuages hauts comptant pour moitié (un voile de cirrus laisse passer le soleil).
+export const SKY = {
+  storm: { id: 'sky-storm', label: 'Averse orageuse possible' },
+  rain2: { id: 'sky-rain2', label: 'Pluie' },
+  rain: { id: 'sky-rain', label: 'Pluie faible' },
+  fog: { id: 'sky-fog', label: 'Brouillard' },
+  overcast: { id: 'sky-overcast', label: 'Couvert' },
+  cloudy: { id: 'sky-cloudy', label: 'Nuageux' },
+  cloudyN: { id: 'sky-cloudy-n', label: 'Nuageux' },
+  few: { id: 'sky-few', label: 'Peu nuageux' },
+  fewN: { id: 'sky-few-n', label: 'Peu nuageux' },
+  clear: { id: 'sky-clear', label: 'Ciel dégagé' },
+  clearN: { id: 'sky-clear-n', label: 'Nuit dégagée' },
+};
+
+export function skyKind({ clow, cmid, chigh, precip, cape, vis, night = false }) {
+  const p = isNum(precip) ? precip : 0;
+  if (p >= 0.5 && isNum(cape) && cape >= 800) return SKY.storm;
+  if (p >= 1) return SKY.rain2;
+  if (p >= 0.1) return SKY.rain;
+  if (isNum(vis) && vis < 1000) return SKY.fog;
+  const parts = [clow, cmid, isNum(chigh) ? chigh / 2 : null].filter(isNum);
+  if (!parts.length) return null;
+  const cover = Math.max(...parts);
+  if (cover >= 85) return SKY.overcast;
+  if (cover >= 50) return night ? SKY.cloudyN : SKY.cloudy;
+  if (cover >= 20) return night ? SKY.fewN : SKY.few;
+  return night ? SKY.clearN : SKY.clear;
+}
+
+function skyRow(md, cols) {
+  let html = '<tr><th class="rh" scope="row">Ciel<small>aperçu</small></th>';
+  for (const c of cols.list) {
+    const k = at(md, c.t);
+    const s = k != null ? skyKind({ clow: md.clow[k], cmid: md.cmid[k], chigh: md.chigh[k], precip: md.precip[k], cape: md.cape[k], vis: md.vis ? md.vis[k] : null, night: c.night }) : null;
+    html += s
+      ? `<td class="skyc${colCls(c)}"><svg class="skyi" viewBox="0 0 24 24" role="img" aria-label="${esc(s.label)}"><title>${esc(s.label)}</title><use href="#${s.id}"/></svg></td>`
+      : `<td class="na${colCls(c)}">—</td>`;
+  }
+  return `${html}</tr>`;
+}
+
 function invText(inv, unit) {
   const f = (h) => (h <= 2 ? 'sol' : unit === 'ft' ? String(Math.round(h / 0.3048 / 100) * 100) : String(Math.round(h / 10) * 10));
   return `${f(inv.base)}–${f(inv.top)}`;
@@ -278,7 +323,7 @@ export function buildSkyTable(d, cols, st, modelKey) {
     { label: 'CAPE', sub: 'J/kg (instabilité)', get: (k) => md.cape[k], txt: (v) => String(Math.round(v)), cls: (v) => (v >= 1000 ? 'sp2' : v >= 300 ? 'sp1' : '') },
   ];
   let html = headRow(cols, '');
-  html += '<tbody>';
+  html += `<tbody>${skyRow(md, cols)}`;
   for (const r of rows) {
     html += `<tr><th class="rh" scope="row">${esc(r.label)}<small>${esc(r.sub)}</small></th>`;
     for (const c of cols.list) {

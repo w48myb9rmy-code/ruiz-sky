@@ -6,7 +6,7 @@ import { speedFromKmh, fmtSpeed, cardinal, fmtHeight } from '../js/units.js';
 import { aeroWindow, isAeroDay, minToHHMM, minutesOf } from '../js/sun.js';
 import { parseModel, parseAll, sourceVars, buildUrl, parseCoords } from '../js/meteo.js';
 import { MODELS, HEIGHT_ROWS } from '../js/config.js';
-import { buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, statsAt } from '../js/ui.js';
+import { buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, statsAt, skyKind, SKY } from '../js/ui.js';
 import { esc, dayLabel } from '../js/util.js';
 
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
@@ -198,6 +198,10 @@ test('assemblage complet, colonnes, tableaux', () => {
   assert.match(prof, /data-x="p\|arome\|2026-11-28T10:00\|1500">/);
 
   const sky = buildSkyTable(d, cols, st, 'arome');
+  // Première ligne : un pictogramme du ciel par heure
+  assert.match(sky, /<tbody><tr><th class="rh" scope="row">Ciel<small>/);
+  assert.equal((sky.match(/<svg class="skyi"/g) || []).length, (sky.match(/class="skyc/g) || []).length);
+  assert.ok((sky.match(/<use href="#sky-[a-z0-9-]+"\/>/g) || []).length >= 1);
   assert.match(sky, />2,0</); // écart T − Td = 7 − 5
   assert.match(sky, />250</); // base estimée 125 × 2 = 250 m
 
@@ -237,4 +241,26 @@ test('le plus fort : une rafale sous le vent moyen compte comme le vent moyen', 
   const d = parseAll({ arome: { ok: true, jsons: [json] } });
   const s = statsAt(d, '2026-11-28T10:00');
   assert.ok(near(s.maxG, s.maxW, 1e-9), `rafale ${s.maxG} / moyen ${s.maxW}`);
+});
+
+test('pictogramme du ciel : pluie, orage possible, brouillard, puis nuages (cirrus comptés pour moitié)', () => {
+  const base = { clow: 0, cmid: 0, chigh: 0, precip: 0, cape: 0, vis: 20000 };
+  assert.equal(skyKind(base), SKY.clear);
+  assert.equal(skyKind({ ...base, night: true }), SKY.clearN);
+  assert.equal(skyKind({ ...base, clow: 30 }), SKY.few);
+  assert.equal(skyKind({ ...base, cmid: 60, night: true }), SKY.cloudyN);
+  assert.equal(skyKind({ ...base, clow: 90 }), SKY.overcast);
+  // Voile de cirrus à 100 % : le soleil passe, « nuageux » au plus
+  assert.equal(skyKind({ ...base, chigh: 100 }), SKY.cloudy);
+  assert.equal(skyKind({ ...base, chigh: 30 }), SKY.clear);
+  // Précipitations d'abord, puis brouillard
+  assert.equal(skyKind({ ...base, precip: 0.05, clow: 100 }), SKY.overcast);
+  assert.equal(skyKind({ ...base, precip: 0.2 }), SKY.rain);
+  assert.equal(skyKind({ ...base, precip: 1.4 }), SKY.rain2);
+  assert.equal(skyKind({ ...base, precip: 0.6, cape: 900 }), SKY.storm);
+  assert.equal(skyKind({ ...base, precip: 0.3, cape: 900 }), SKY.rain, 'orage : il faut aussi de la pluie');
+  assert.equal(skyKind({ ...base, vis: 600, clow: 100 }), SKY.fog);
+  // Données manquantes : pas de pictogramme inventé
+  assert.equal(skyKind({ clow: null, cmid: null, chigh: null, precip: null, cape: null, vis: null }), null);
+  assert.equal(skyKind({ clow: null, cmid: 10, chigh: null }), SKY.clear);
 });

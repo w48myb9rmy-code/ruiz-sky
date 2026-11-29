@@ -276,7 +276,7 @@ async function checkWindgram(p, d) {
     const ks = cols.list.map((c) => md.idx.get(c.t)).filter((x) => x != null);
     if (ks.length) {
       const sd = renderSounding({ md, ext, k: ks[Math.min(12, ks.length - 1)], st, top: 4000, width: 360, xr: soundingRange(md, ext, ks, 4000) });
-      ok(!/NaN|undefined|Infinity/.test(sd.svg), `${label} : sondage avec une valeur invalide`);
+      ok(!/NaN|undefined|Infinity/.test(sd.svg), `${label} : émagramme avec une valeur invalide`);
     }
     const lp = (set) => [...set].sort((a, b) => b - a).join(', ') || 'aucun';
     const how = r.mode === 'full' ? 'complet' : r.mode === 'lite' ? 'sans les niveaux ajoutés' : 'sans les nuages';

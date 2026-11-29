@@ -818,10 +818,9 @@ function describeWg(t, alt) {
   const k = md ? md.idx.get(t) : undefined;
   if (k == null) return null;
   const pr = profileAt(md, wgExt(mk), k);
-  const { step, rows } = rowsFor(pr.elev, wgTop());
-  const drawn = (r) => (r.ground ? pr.elev + step / 2 : r.alt);
+  const { rows } = rowsFor(pr.elev, wgTop());
   let row = rows[0];
-  for (const r of rows) if (Math.abs(drawn(r) - alt) < Math.abs(drawn(row) - alt)) row = r;
+  for (const r of rows) if (Math.abs(r.at - alt) < Math.abs(row.at - alt)) row = r;
   const u = S.settings.speed;
   const hu = S.settings.height;
   const today = localNowIso(d).slice(0, 10);

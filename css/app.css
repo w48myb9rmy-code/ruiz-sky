@@ -24,8 +24,9 @@
   --c1: #e8ecf0; --c2: #d3dae2; --c3: #b8c2cd; --c4: #9aa6b3;
   --warn: #8a5300; --warnbg: #fff1d6; --bad: #b42318; --badbg: #fde5e2; --ok: #146c3c; --okbg: #dff4e7; --info: #164a8a; --infobg: #e3edfb;
   --rain: #d3e5ff; --inv: #efe5ff; --therm: #b54708;
-  --wg0: #63b84a; --wg1: #1d9443; --wg2: #c99a00; --wg3: #e57f00; --wg4: #dd3328; --wg5: #a3172d; --wg6: #7a3cc2;
-  --wg-th1: #fff4c9; --wg-th2: #ffe582; --wg-th3: #ffd02e; --wg-uns: #fff1bd; --wg-uns2: #ffe48a;
+  --wg-th1: #fffbc2; --wg-th2: #fff98a; --wg-th3: #fff56b; --wg-uns: #fff1bd; --wg-uns2: #ffe48a;
+  --wg-th1c: #fff38f; --wg-th2c: #fbe068; --wg-th3c: #f5c955; --wg-edge: #22262b; --wg-lt: #a5ece0; --wg-lt-edge: #148a78;
+  --sky-sun: #f5a400; --sky-moon: #c9b458; --sky-cloud: #eef1f5; --sky-cloud2: #c9d0d9; --sky-cloud3: #9ea9b6; --sky-edge: #7d8996; --sky-rain: #2b7de9; --sky-bolt: #f5b400; --sky-fog: #8f9aa6;
   --wg-cloud: #6f7b88; --wg-ground: #d3d9df; --wg-soil: #8d97a3; --wg-band: #eef1f5; --wg-dew: #1f6fd1; --wg-abs: #d9332b; --wg-cond: #1d9443;
   --wg-night: #c3cbd7; --wg-night-op: .55; --wg-day: #fdeab8; --wg-ja: #d99a00;
   --go: #178a4c; --care: #f2a20c; --care-ink: #2a1a00; --nogo: #cc2f26; --unk: #748291;
@@ -53,8 +54,9 @@
   --c1: #1c232b; --c2: #27303a; --c3: #343f4b; --c4: #46525f;
   --warn: #f4c06a; --warnbg: #30250f; --bad: #ff9a8f; --badbg: #3b1916; --ok: #86dfa9; --okbg: #12301f; --info: #9cc6ff; --infobg: #142a44;
   --rain: #17304d; --inv: #2c2241; --therm: #ffb454;
-  --wg0: #8fdc77; --wg1: #45c96d; --wg2: #ffd84d; --wg3: #ffa64d; --wg4: #ff6b5e; --wg5: #e8558a; --wg6: #b58cf5;
   --wg-th1: #2e2a17; --wg-th2: #514416; --wg-th3: #7f6311; --wg-uns: #2b2817; --wg-uns2: #3d3517;
+  --wg-th1c: #3d361b; --wg-th2c: #6b581b; --wg-th3c: #a07c14; --wg-edge: rgba(0, 0, 0, .7); --wg-lt: #5fd3c0; --wg-lt-edge: #0d4a42;
+  --sky-sun: #ffc233; --sky-moon: #f0e2a0; --sky-cloud: #d5dbe3; --sky-cloud2: #a3adb9; --sky-cloud3: #7c8896; --sky-edge: #4c5764; --sky-rain: #5fa8ff; --sky-bolt: #ffd34d; --sky-fog: #9aa5b1;
   --wg-cloud: #c9d2dc; --wg-ground: #262e37; --wg-soil: #5c6876; --wg-band: #1b2229; --wg-dew: #6fb0ff; --wg-abs: #ff6b5e; --wg-cond: #5fd27e;
   --wg-night: #05080c; --wg-night-op: .5; --wg-day: rgba(255, 190, 60, .2); --wg-ja: #f0b23a;
   --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
@@ -82,8 +84,9 @@
     --c1: #1c232b; --c2: #27303a; --c3: #343f4b; --c4: #46525f;
     --warn: #f4c06a; --warnbg: #30250f; --bad: #ff9a8f; --badbg: #3b1916; --ok: #86dfa9; --okbg: #12301f; --info: #9cc6ff; --infobg: #142a44;
     --rain: #17304d; --inv: #2c2241; --therm: #ffb454;
-    --wg0: #8fdc77; --wg1: #45c96d; --wg2: #ffd84d; --wg3: #ffa64d; --wg4: #ff6b5e; --wg5: #e8558a; --wg6: #b58cf5;
     --wg-th1: #2e2a17; --wg-th2: #514416; --wg-th3: #7f6311; --wg-uns: #2b2817; --wg-uns2: #3d3517;
+    --wg-th1c: #3d361b; --wg-th2c: #6b581b; --wg-th3c: #a07c14; --wg-edge: rgba(0, 0, 0, .7); --wg-lt: #5fd3c0; --wg-lt-edge: #0d4a42;
+    --sky-sun: #ffc233; --sky-moon: #f0e2a0; --sky-cloud: #d5dbe3; --sky-cloud2: #a3adb9; --sky-cloud3: #7c8896; --sky-edge: #4c5764; --sky-rain: #5fa8ff; --sky-bolt: #ffd34d; --sky-fog: #9aa5b1;
     --wg-cloud: #c9d2dc; --wg-ground: #262e37; --wg-soil: #5c6876; --wg-band: #1b2229; --wg-dew: #6fb0ff; --wg-abs: #ff6b5e; --wg-cond: #5fd27e;
     --wg-night: #05080c; --wg-night-op: .5; --wg-day: rgba(255, 190, 60, .2); --wg-ja: #f0b23a;
     --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
@@ -568,9 +571,14 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
 .mpop .leaflet-popup-content-wrapper { border-radius: 14px; background: var(--panel); color: var(--ink); box-shadow: var(--float), inset 0 0 0 1px var(--edge); }
 .mpop .leaflet-popup-tip { background: var(--panel); }
 .mpop .leaflet-popup-content { margin: 12px 14px; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif; }
-.mpop a.leaflet-popup-close-button { width: 36px; height: 36px; font-size: 22px; line-height: 34px; color: var(--muted); }
+.mpop a.leaflet-popup-close-button {
+  top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--fill); color: var(--ink); font-size: 26px; font-weight: 400; line-height: 39px; text-align: center;
+}
+.mpop a.leaflet-popup-close-button:hover, .mpop a.leaflet-popup-close-button:focus-visible { background: var(--sep); color: var(--ink); }
 .pp p { margin: 6px 0 0; }
-.pp .pph { display: block; font-size: 15px; padding-right: 22px; }
+.pp .pph { display: block; font-size: 15px; padding-right: 40px; }
+.pp .pph + small { padding-right: 40px; }
 .pp small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .pp .ppnote { font-size: 12px; color: var(--muted); }
 .pp .ppbig { font-size: 15px; }
@@ -732,32 +740,22 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 .sdchart svg { max-width: 100%; height: auto; }
 .wgsvg text { font-size: 11px; fill: var(--muted); }
 .wgsvg .wglab { font-size: 10px; }
-.wgsvg .wghr { font-size: 12px; }
+.wgsvg .wgax { font-size: 12px; fill: var(--ink); }
+.wgsvg .wghr { font-size: 13px; }
 .wgsvg .wghr.now { fill: var(--accent); font-weight: 600; }
-.wgsvg .wghr.on { fill: var(--ink); font-weight: 800; font-size: 13px; }
+.wgsvg .wghr.on { fill: var(--ink); font-weight: 800; font-size: 15px; }
 .wgsvg .wgrain { font-size: 10px; font-weight: 600; fill: var(--info); }
-.wgsvg .wgsp { font-size: 10.5px; font-weight: 600; fill: var(--ink); stroke: var(--panel); stroke-width: 2.6px; stroke-linejoin: round; paint-order: stroke; }
+.wgsvg .wgsp { font-size: 12px; font-weight: 500; fill: var(--ink); stroke: var(--panel); stroke-opacity: .85; stroke-width: 1.8px; stroke-linejoin: round; paint-order: stroke; }
 .wgband { fill: var(--wg-band); }
 .wgcl { fill: var(--wg-cloud); }
-.wgth.th1 { fill: var(--wg-th1); }
-.wgth.th2 { fill: var(--wg-th2); }
-.wgth.th3 { fill: var(--wg-th3); }
 .wgground { fill: var(--wg-ground); }
 .wgsoil { stroke: var(--wg-soil); stroke-width: 1.5; }
-.wggrid { stroke: var(--line); stroke-width: 1; }
-.wgframe { fill: none; stroke: var(--sep); stroke-width: 1; }
+.wgvl { stroke: var(--line); stroke-width: 1; pointer-events: none; }
 .wghl { stroke: var(--line); stroke-width: 1.6; }
-.wgceil { stroke: var(--therm); stroke-width: 1.6; stroke-dasharray: 3 2; }
 .wgcu circle { fill: var(--wg-cloud); fill-opacity: .6; }
-.wgah { fill: none; stroke: var(--panel); stroke-opacity: .9; stroke-linecap: round; stroke-linejoin: round; }
-.wga { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.wga.g0, .wgsw.g0 { stroke: var(--wg0); }
-.wga.g1, .wgsw.g1 { stroke: var(--wg1); }
-.wga.g2, .wgsw.g2 { stroke: var(--wg2); }
-.wga.g3, .wgsw.g3 { stroke: var(--wg3); }
-.wga.g4, .wgsw.g4 { stroke: var(--wg4); }
-.wga.g5, .wgsw.g5 { stroke: var(--wg5); }
-.wga.g6, .wgsw.g6 { stroke: var(--wg6); }
+/* flèches pleines cerclées de sombre (couleur donnée par la force du vent) ; vent faible : fines, turquoise */
+.wga { stroke: var(--wg-edge); stroke-width: .9; stroke-linejoin: round; }
+.wga.lt { fill: var(--wg-lt); stroke: var(--wg-lt-edge); }
 .wgcalm { fill: none; stroke: var(--muted); stroke-width: 1.4; }
 .wgnight { fill: var(--wg-night); opacity: var(--wg-night-op); pointer-events: none; }
 /* jour aéronautique : traits ambrés à ses bords, pastille ambrée derrière ses heures */
@@ -765,7 +763,7 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 .wgday { fill: var(--wg-day); pointer-events: none; }
 .wgsvg .wghr.day { fill: var(--ink); font-weight: 600; }
 .wgsvg .wghr.nt:not(.on):not(.now) { opacity: .7; }
-.wgsel { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.5; pointer-events: none; }
+.wgsel { fill: var(--ink); fill-opacity: .05; pointer-events: none; }
 .wghit { fill: transparent; cursor: pointer; }
 .sdu.cond { fill: var(--wg-uns); }
 .sdu.abs { fill: var(--wg-uns2); }
@@ -781,17 +779,20 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 .wgsvg .sdceilt { font-size: 11px; font-weight: 600; fill: var(--therm); }
 .wgsvg .sdws { font-size: 11px; font-weight: 600; fill: var(--ink); }
 .wgsvg .sdlab { font-size: 10.5px; }
+/* Ciel et air : pictogramme du ciel de chaque heure */
+.grid.sky td.skyc { padding-top: 3px; padding-bottom: 3px; }
+.skyi { display: block; width: 26px; height: 26px; margin: 0 auto; }
 .wghour { padding: 8px 10px 0; }
 .wgstatus { margin: 6px 14px 12px; }
 .wgstatus:empty { display: none; }
 .sdsum { margin: 2px 14px 14px; font-size: 14px; line-height: 1.45; }
 .sdsum:empty { display: none; }
 .chip.wgk { display: inline-flex; align-items: center; gap: 5px; margin: 0 4px 4px 0; background: var(--fill); color: var(--ink); }
-.wgsw { width: 12px; height: 12px; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.wgsw { width: 13px; height: 13px; overflow: visible; }
 .chip.wgthk { color: var(--ink); }
-.chip.wgthk.th1 { background: var(--wg-th1); }
-.chip.wgthk.th2 { background: var(--wg-th2); }
-.chip.wgthk.th3 { background: var(--wg-th3); }
+.chip.wgthk.th1 { background: linear-gradient(0deg, var(--wg-th1), var(--wg-th1c) 36%, var(--wg-th1)); }
+.chip.wgthk.th2 { background: linear-gradient(0deg, var(--wg-th2), var(--wg-th2c) 36%, var(--wg-th2)); }
+.chip.wgthk.th3 { background: linear-gradient(0deg, var(--wg-th3), var(--wg-th3c) 36%, var(--wg-th3)); }
 .sdk { font-weight: 700; }
 .sdk.abs { color: var(--wg-abs); }
 .sdk.cond { color: var(--wg-cond); }
@@ -806,8 +807,9 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
   --w0: #f2f6fa; --w1: #b9dcfb; --w2: #a9e8b9; --w3: #d6f07c; --w4: #ffe36b; --w5: #ffb25c; --w6: #ff8a73; --w7: #f2547a; --w8: #b25ad4; --wink: #000;
   --warn: #5c3200; --warnbg: #ffd98a; --bad: #7d0a05; --badbg: #ffc7bf; --ok: #064d25; --okbg: #bdf0cf; --info: #002a6b; --infobg: #cfe3ff;
   --go: #0c7a3e; --care: #f0a000; --nogo: #c41d14; --unk: #4b5563; --therm: #7a3a00;
-  --wg0: #3f9d2a; --wg1: #0f7a2e; --wg2: #a87e00; --wg3: #c85f00; --wg4: #c41d14; --wg5: #85071c; --wg6: #5d1ea8;
   --wg-th1: #ffef9e; --wg-th2: #ffd84a; --wg-th3: #f5b400; --wg-uns: #ffee99; --wg-uns2: #ffdc5c;
+  --wg-th1c: #ffe066; --wg-th2c: #f7c22f; --wg-th3c: #e39d00; --wg-edge: #000; --wg-lt: #8ee6d6; --wg-lt-edge: #000;
+  --sky-sun: #e08e00; --sky-moon: #8a7a2a; --sky-cloud: #eef1f5; --sky-cloud2: #b9c2cd; --sky-cloud3: #8d98a6; --sky-edge: #000; --sky-rain: #0b56b8; --sky-bolt: #e08e00; --sky-fog: #333;
   --wg-cloud: #4d5865; --wg-ground: #aab3bd; --wg-soil: #000; --wg-band: #e9edf2; --wg-dew: #0b56b8; --wg-abs: #c41d14; --wg-cond: #0f7a2e;
   --wg-night: #7f8a99; --wg-night-op: .5; --wg-day: #ffd34d; --wg-ja: #8a5200;
   --air-no: #9b0f08; --air-care: #7a4100; --air-free: #064d25;
@@ -851,8 +853,8 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 
 :root[data-theme=sun] .wgsvg text { fill: #000; font-weight: 600; }
 :root[data-theme=sun] .wgsvg .wgrain { fill: #0b3d91; }
-:root[data-theme=sun] .wggrid, :root[data-theme=sun] .sdiso { stroke: #9aa3ad; }
-:root[data-theme=sun] .wgframe { stroke: #000; }
-:root[data-theme=sun] .wgsel { stroke: #000; stroke-opacity: 1; stroke-width: 2; }
+:root[data-theme=sun] .sdiso { stroke: #9aa3ad; }
+:root[data-theme=sun] .wgvl { stroke: #9aa3ad; }
+:root[data-theme=sun] .wgsel { fill: #000; fill-opacity: .09; }
 :root[data-theme=sun] .sdt { stroke-width: 3; }
 :root[data-theme=sun] .wgsvg .wgsp { font-weight: 800; }
