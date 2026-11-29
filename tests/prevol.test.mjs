@@ -96,12 +96,28 @@ test('Prévol : la page liste toutes les parties et toutes les cases, ouvre la p
   assert.match(full, /class="block pvend ok"/);
 });
 
+test('Prévol : pas de bouton vers un onglet masqué dans les réglages', () => {
+  const st = { date: 'x', done: {} };
+  const gos = (html) => [...new Set([...html.matchAll(/data-go="([a-z]+)"/g)].map((m) => m[1]))].sort().join(',');
+  assert.equal(gos(renderPrevol(st, {})), 'forecast,map,nav,vol,windgram');
+  assert.equal(gos(renderPrevol(st, {}, { views: ['windgram', 'map', 'prevol'] })), 'forecast,map,windgram');
+  assert.equal(gos(renderPrevol(st, {}, { views: [] })), 'forecast');
+  // Le contenu ne change pas : toujours 62 cases, et la partie demandée s'ouvre
+  const html = renderPrevol(st, {}, { views: [], open: 'aile' });
+  assert.equal((html.match(/type="checkbox"/g) || []).length, PREVOL_TOTAL);
+  assert.match(html, /data-sec="aile" open/);
+  assert.doesNotMatch(html, /data-sec="decide" open/);
+});
+
 test('Prévol : onglet avant Vol dans la barre du bas, module mis en cache hors ligne', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const views = [...html.matchAll(/<button type="button" data-view="([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(views, ['forecast', 'windgram', 'map', 'nav', 'prevol', 'vol']);
   assert.match(html, /<section id="prevolView" class="prevol" aria-label="Prévol" hidden><\/section>/);
   assert.match(html, /<symbol id="i-prevol"/);
+  // Réglages : une case par onglet, Prévision toujours cochée
+  const boxes = [...html.matchAll(/<input type="checkbox" data-tab="([a-z]+)"([^>]*)>/g)].map((m) => `${m[1]}${/disabled/.test(m[2]) ? '!' : ''}`);
+  assert.deepEqual(boxes, ['forecast!', 'windgram', 'map', 'nav', 'prevol', 'vol']);
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   assert.match(sw, /'\.\/js\/prevol\.js'/);
 });

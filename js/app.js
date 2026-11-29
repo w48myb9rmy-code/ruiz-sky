@@ -28,7 +28,10 @@ const DEFAULTS = {
   speed: 'kmh', height: 'm', hours: 'aero', theme: 'auto', model: 'arome', sat: 'mtg_fd:rgb_geocolour',
   mapBase: 'plan', mapLayers: { wind: true, radar: false, sat: false, stations: true, zones: true, airports: true }, mapH: 0,
   wgModel: 'arome', wgTop: 4000, wgSeen: false,
+  tabs: { windgram: true, map: true, nav: true, prevol: true, vol: true }, // onglets de la barre du bas (Prévision : toujours)
 };
+const TAB_IDS = ['windgram', 'map', 'nav', 'prevol', 'vol'];
+const normTabs = (t) => Object.fromEntries(TAB_IDS.map((k) => [k, !(t && t[k] === false)]));
 const S = {
   settings: { ...DEFAULTS, ...store.load('settings', {}) },
   profile: normalizeProfile(store.load('profile', null)),
@@ -63,6 +66,7 @@ const S = {
   retryTimer: null,
   hadController: false,
 };
+S.settings.tabs = normTabs(S.settings.tabs);
 
 const pad3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0');
 
@@ -313,6 +317,7 @@ async function renderSat() {
 }
 
 function renderAll() {
+  applyTabs();
   renderLoc();
   renderStatus();
   const has = !!(S.data && S.data.times.length);
@@ -923,6 +928,7 @@ const mapCtx = {
     const b = $('#bottomNav button[data-view="vol"]');
     b.classList.toggle('flying', flying);
     b.lastChild.textContent = flying ? 'En vol' : 'Vol';
+    applyTabs();
   },
   openSettings: (sel) => {
     openSheet('#sheetSettings');
@@ -932,6 +938,27 @@ const mapCtx = {
   measure: () => measureBars(),
   toast,
 };
+
+// Onglets affichés (Réglages › Affichage) : Prévision toujours ; Vol aussi tant qu'un vol est en cours
+function tabOn(v) {
+  if (v === 'forecast') return true;
+  if (v === 'vol' && mapApi && mapApi.flying) return true;
+  return (S.settings.tabs || {})[v] !== false;
+}
+
+// Barre du bas et boutons qui mènent à un onglet : affichés seulement si l'onglet l'est
+function applyTabs() {
+  let n = 0;
+  document.querySelectorAll('#bottomNav button[data-view]').forEach((b) => {
+    const on = tabOn(b.dataset.view);
+    b.hidden = !on;
+    if (on) n += 1;
+  });
+  $('#bottomNav').hidden = n < 2; // Prévision seule : pas de barre
+  $('#airMap').parentElement.hidden = !tabOn('map');
+  $('#checkBlock').classList.toggle('nopv', !tabOn('prevol'));
+  measureBars();
+}
 
 function measureBars() {
   // Carte en plein écran : en-tête et onglets masqués, on garde leurs dernières mesures
@@ -1142,6 +1169,7 @@ function renderSettings() {
   for (const name of ['speed', 'height', 'hours', 'theme']) {
     document.querySelectorAll(`input[name="${name}"]`).forEach((inp) => { inp.checked = inp.value === S.settings[name]; });
   }
+  document.querySelectorAll('#sheetSettings input[data-tab]').forEach((inp) => { inp.checked = inp.dataset.tab === 'forecast' || S.settings.tabs[inp.dataset.tab] !== false; });
   const P = S.profile;
   const checks = { plevel: P.level, plaunch: P.launch, pradio: P.radio ? '1' : '0', ptransp: P.transponder ? '1' : '0' };
   for (const [name, val] of Object.entries(checks)) {
@@ -1168,6 +1196,15 @@ function saveProfile() {
 
 function onSettingChange(e) {
   const inp = e.target;
+  if (inp.dataset.tab) {
+    if (inp.dataset.tab === 'forecast') return;
+    S.settings.tabs = { ...S.settings.tabs, [inp.dataset.tab]: inp.checked };
+    store.save('settings', S.settings);
+    applyTabs();
+    if (!tabOn(S.view)) setView('forecast');
+    else if (S.view === 'prevol') renderPrevolView();
+    return;
+  }
   if (inp.dataset.mach) {
     const f = MACHINE_FIELDS.find((x) => x.key === inp.dataset.mach);
     const v = Number(String(inp.value).replace(',', '.'));
@@ -1251,7 +1288,9 @@ function clearData(btn) {
 }
 
 // ------------------------------------------------------- Prévol
-let pvResetArmed = 0; // premier toucher sur « Tout décocher » (il en faut deux)
+let pvResetArmed = 0; // heure du premier toucher sur « Tout décocher » (il en faut deux en 4 s)
+let pvResetTimer = null;
+const pvArm = (b) => { b.textContent = 'Confirmer : tout décocher'; b.classList.add('warn'); };
 // Cases cochées gardées pour la journée (heure du terrain), remises à zéro le lendemain
 const pvToday = () => zonedIso(Date.now(), tz(), 0).slice(0, 10);
 const pvLoad = () => prevolState(store.load('prevol', null), pvToday());
@@ -1283,10 +1322,12 @@ function pvFacts() {
 
 function renderPrevolView(keepOpen = true) {
   const box = $('#prevolView');
-  pvResetArmed = 0;
   const open = keepOpen ? [...box.querySelectorAll('details[open]')].map((x) => x.dataset.sec) : [];
-  box.innerHTML = renderPrevol(pvLoad(), pvFacts());
+  box.innerHTML = renderPrevol(pvLoad(), pvFacts(), { views: TAB_IDS.filter(tabOn) });
   if (open.length) box.querySelectorAll('details.pvsec').forEach((x) => { x.open = open.includes(x.dataset.sec); });
+  // Un nouvel affichage (données rafraîchies…) entre les deux touchers garde la confirmation en cours
+  const rb = box.querySelector('button[data-pv="reset"]');
+  if (rb && !rb.disabled && Date.now() - pvResetArmed < 4000) pvArm(rb);
   renderChecklist();
 }
 
@@ -1331,11 +1372,15 @@ function onPrevolClick(e) {
   const b = e.target.closest('button[data-pv="reset"]');
   if (!b) return;
   // Deux touchers pour tout décocher (pas de remise à zéro par erreur)
-  if (Date.now() - pvResetArmed > 4000) {
+  clearTimeout(pvResetTimer);
+  if (Date.now() - pvResetArmed >= 4000) {
     pvResetArmed = Date.now();
-    b.textContent = 'Confirmer : tout décocher';
-    b.classList.add('warn');
-    setTimeout(() => { if (b.isConnected && Date.now() - pvResetArmed >= 4000) { b.textContent = 'Tout décocher'; b.classList.remove('warn'); } }, 4100);
+    pvArm(b);
+    pvResetTimer = setTimeout(() => {
+      pvResetArmed = 0;
+      const nb = $('#prevolView button[data-pv="reset"]');
+      if (nb) { nb.textContent = 'Tout décocher'; nb.classList.remove('warn'); }
+    }, 4000);
     return;
   }
   pvResetArmed = 0;

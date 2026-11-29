@@ -165,10 +165,13 @@ export function prevolProgress(state) {
 const TAB_LABEL = { forecast: 'Prévision', windgram: 'Windgram', map: 'Carte', nav: 'Nav', vol: 'Vol' };
 
 // Page Prévol. today : { place, verdict: { level, sym, name, when }, slots: { cls, text }, ja: 'HH:MM → HH:MM', jaLeft }
-// (chaque clé est facultative)
-export function renderPrevol(state, today = {}, open = null) {
+// (chaque clé est facultative). opts.views : onglets affichés dans la barre du bas (par défaut tous) ;
+// pas de bouton vers un onglet masqué. opts.open : partie à ouvrir (par défaut la première à finir).
+export function renderPrevol(state, today = {}, opts = {}) {
   const pr = prevolProgress(state);
-  const firstOpen = open || (PREVOL.find((s, i) => pr.sections[i].done < pr.sections[i].total) || PREVOL[0]).id;
+  const views = opts.views || Object.keys(TAB_LABEL);
+  const shown = (v) => v === 'forecast' || views.includes(v);
+  const firstOpen = opts.open || (PREVOL.find((s, i) => pr.sections[i].done < pr.sections[i].total) || PREVOL[0]).id;
   const pct = Math.round((pr.done / pr.total) * 100);
   const out = [];
   out.push(`<section class="block pvhead"><div class="bh"><h2>Prévol</h2><p class="hint">Tout ce qu'il faut faire avant de voler, dans l'ordre. Coche au fur et à mesure : les cases restent cochées pour la journée et repartent à zéro le lendemain. Touche un titre pour ouvrir ou fermer sa partie.</p></div>`
@@ -183,7 +186,7 @@ export function renderPrevol(state, today = {}, open = null) {
   if (today.slots) rows.push(`<li><span>Créneaux du jour</span><b class="pvv ${esc(today.slots.cls)}">${esc(today.slots.text)}</b></li>`);
   if (today.ja) rows.push(`<li><span>Jour aéronautique</span><b>${esc(today.ja)}${today.jaLeft ? ` <small>(${esc(today.jaLeft)})</small>` : ''}</b></li>`);
   out.push(`<section class="block pvtoday"><h3>Aujourd'hui</h3>${rows.length ? `<ul class="pvfacts">${rows.join('')}</ul>` : '<p class="hint">Choisis un terrain pour voir ici son verdict et son jour aéronautique.</p>'}`
-    + `<p class="pvgo">${['forecast', 'map', 'nav'].map((v) => `<button type="button" class="btn small" data-go="${v}">${TAB_LABEL[v]}</button>`).join('')}</p></section>`);
+    + `<p class="pvgo">${['forecast', 'map', 'nav'].filter(shown).map((v) => `<button type="button" class="btn small" data-go="${v}">${TAB_LABEL[v]}</button>`).join('')}</p></section>`);
 
   PREVOL.forEach((s, i) => {
     const sp = pr.sections[i];
@@ -192,7 +195,7 @@ export function renderPrevol(state, today = {}, open = null) {
       const key = `${s.id}.${it.id}`;
       const on = !!state.done[key];
       const acts = [];
-      if (it.go) acts.push(`<button type="button" class="btn small" data-go="${it.go}">Ouvrir ${TAB_LABEL[it.go]}</button>`);
+      if (it.go && shown(it.go)) acts.push(`<button type="button" class="btn small" data-go="${it.go}">Ouvrir ${TAB_LABEL[it.go]}</button>`);
       for (const l of it.links || []) acts.push(`<a class="btn small" href="${L[l].href}" target="_blank" rel="noopener">${esc(L[l].label)}</a>`);
       return `<li class="pvitem${on ? ' on' : ''}"><label><input type="checkbox" data-pv="${esc(key)}"${on ? ' checked' : ''}><span class="pvt">${esc(it.t)}</span></label>`
         + `<p class="pvd">${esc(it.d)}</p>${acts.length ? `<p class="pvacts">${acts.join('')}</p>` : ''}</li>`;

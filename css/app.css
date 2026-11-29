@@ -340,6 +340,16 @@ summary::-webkit-details-marker { display: none; }
 }
 .segs input:checked + span { background: var(--thumb); color: var(--on-thumb); font-weight: 600; box-shadow: 0 1px 3px rgba(15, 26, 42, .16); }
 .segs input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* onglets affichés : une case par onglet, comme dans la barre du bas */
+.tabrows { padding: 0 12px; border-radius: 12px; background: var(--fill); }
+.tabchk { display: flex; align-items: center; gap: 12px; min-height: 50px; border-top: 1px solid var(--line); font-size: 16px; cursor: pointer; }
+.tabchk:first-child { border-top: 0; }
+.tabchk input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--sel); }
+.tabchk .ic { color: var(--muted); }
+.tabchk small { margin-left: 4px; color: var(--muted); font-size: 13px; }
+.tabchk:has(input:disabled) { cursor: default; }
+.check.nopv .bh, .check.nopv .checkgo { display: none; }
+.check.nopv .links { padding-top: 14px; }
 .about { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--muted); }
 .about b { color: var(--ink); font-weight: 600; }
 
@@ -818,6 +828,8 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 :root[data-theme=sun] .field input, :root[data-theme=sun] .saverow input, :root[data-theme=sun] .field select, :root[data-theme=sun] .limin input { border: 2px solid #000; box-shadow: none; }
 :root[data-theme=sun] .airbands li, :root[data-theme=sun] .navissues li, :root[data-theme=sun] .ppair li, :root[data-theme=sun] p.ppair { border: 2px solid #000; border-left: 6px solid var(--lvl); }
 :root[data-theme=sun] .segs input:checked + span { box-shadow: none; }
+:root[data-theme=sun] .tabrows { border: 2px solid #000; }
+:root[data-theme=sun] .tabchk .ic { color: #000; }
 :root[data-theme=sun] main .hint, :root[data-theme=sun] .fine, :root[data-theme=sun] main small, :root[data-theme=sun] .sheet small,
 :root[data-theme=sun] .maptime small, :root[data-theme=sun] .mpop small, :root[data-theme=sun] .mapinfo { color: #111 !important; }
 :root[data-theme=sun] .top #locSub { opacity: 1; font-weight: 600; }
