@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.5.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';

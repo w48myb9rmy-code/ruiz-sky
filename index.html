@@ -51,6 +51,7 @@
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-wgram" viewBox="0 0 24 24"><path d="M3.5 2.8v17.7h17.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 6.3h11.2m-3-3 3 3-3 3M7.5 11.4h7.6m-3-3 3 3-3 3M7.5 16.4h4.2m-2.6-2.6 2.6 2.6-2.6 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prevol" viewBox="0 0 24 24"><path d="M9 4.5H6.8a2.3 2.3 0 0 0-2.3 2.3v12.4a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3V6.8a2.3 2.3 0 0 0-2.3-2.3H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="9" y="2.5" width="6" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.4 13.6 2.5 2.5 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
@@ -157,11 +158,12 @@
       <p class="fine obsnote">Meteosat (EUMETSAT, service EUMETView), environ 260 km de côté, centré sur le terrain (point orange). Traits : côtes et frontières.</p>
     </section>
 
-    <details class="block check" id="checkBlock">
-      <summary>Check-list avant décollage <span id="checkCount" class="count"></span></summary>
-      <ul id="checklist" class="checklist"></ul>
+    <section class="block check" id="checkBlock">
+      <div class="bh"><h2>Check-list avant décollage <span id="checkCount" class="count"></span></h2>
+        <p class="hint">Elle est dans l'onglet Prévol : tout ce qu'il faut faire avant de voler, dans l'ordre, de la météo de la veille au check final.</p></div>
+      <div class="checkgo"><button type="button" class="btn wide" data-go="prevol"><svg class="ic" aria-hidden="true"><use href="#i-prevol"/></svg>Ouvrir Prévol</button></div>
       <p class="links">Liens officiels : <a href="https://aviation.meteo.fr/" rel="noopener">météo aéronautique (aviation.meteo.fr)</a> · <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">NOTAM (SOFIA-Briefing)</a></p>
-    </details>
+    </section>
 
     <section class="block">
       <div class="bh"><h2>Fraîcheur des données</h2></div>
@@ -242,6 +244,8 @@
       </div>
     </details>
   </section>
+
+  <section id="prevolView" class="prevol" aria-label="Prévol" hidden></section>
 </main>
 
 <footer class="foot">
@@ -336,6 +340,7 @@
   <button type="button" data-view="windgram" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-wgram"/></svg>Windgram</button>
   <button type="button" data-view="map" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Carte</button>
   <button type="button" data-view="nav" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>Nav</button>
+  <button type="button" data-view="prevol" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-prevol"/></svg>Prévol</button>
   <button type="button" data-view="vol" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-plane"/></svg>Vol</button>
 </nav>
 
@@ -446,6 +451,8 @@
     <p>Vent prévu par AROME à la hauteur choisie, chargé tout seul là où tu regardes : plus tu zoomes (à deux doigts ou avec + et −), plus il y a de flèches, jusqu'à la maille du modèle. Pour refermer une bulle d'informations : touche la carte ou le bouton ×. À côté de chaque flèche, le vent moyen ; en orange ou en rouge : proche ou au-delà de tes limites, rafales comprises (touche la flèche pour voir les rafales). Le bouton à quatre coins, au-dessus du zoom, met la carte en plein écran (sauf en vol, où le panneau de vol reste affiché). Pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
     <h3>Nav</h3>
     <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées). Renseigne d'abord ta machine (Réglages › Ma machine).</p>
+    <h3>Prévol</h3>
+    <p>La check-list avant vol, dans l'ordre : de la décision météo la veille au check final juste avant de décoller, en passant par l'espace aérien, les papiers, la visite du paramoteur et de l'aile, le secours et la chauffe. Chaque point est détaillé ; certains ouvrent l'onglet utile ou un site officiel. Les cases restent cochées pour la journée et repartent à zéro le lendemain. Elle ne remplace ni ta formation, ni la notice de ton matériel, ni ton moniteur.</p>
     <h3>Vol</h3>
     <p>Touche « Démarrer le vol » au sol, au terrain : l'altitude se cale et le son des alarmes s'active. Garde l'écran allumé et l'appli ouverte. Les alarmes : zone interdite proche ou traversée, plancher trop proche, carburant, fin du jour, GPS perdu.</p>
     <h3>Ce que l'appli ne sait pas</h3>

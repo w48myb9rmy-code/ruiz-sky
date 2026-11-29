@@ -4,11 +4,11 @@ import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
 import { interpolateProfile, condensationHeight } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
-import { aeroWindow, isAeroDay } from './sun.js';
+import { aeroWindow, isAeroDay, minToHHMM } from './sun.js';
 import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec } from './util.js';
 import {
   buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale, buildSlots,
-  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, thermalsAt,
+  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, VERDICT_SYM, thermalsAt, slotSummary,
 } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
 import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
@@ -18,6 +18,7 @@ import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
 import { loadAirData } from './airdata.js';
 import { limitState, BLOCK_MS } from './quota.js';
+import { renderPrevol, prevolState, prevolProgress, PREVOL_TOTAL } from './prevol.js';
 import { normalizeMachine, MACHINE_FIELDS, DEFAULT_MACHINE } from './nav.js';
 import {
   WG_MODELS, WG_TOPS, renderWindgram, renderSounding, soundingRange, fetchExtras, parseExtras, profileAt, rowsFor, wgScale, freezingLevel,
@@ -28,15 +29,6 @@ const DEFAULTS = {
   mapBase: 'plan', mapLayers: { wind: true, radar: false, sat: false, stations: true, zones: true, airports: true }, mapH: 0,
   wgModel: 'arome', wgTop: 4000, wgSeen: false,
 };
-const CHECKS = [
-  'Manche à air observée : vent régulier et dans mes limites',
-  'Ciel regardé : pas de nuages bas ni d’averse qui approche',
-  'Météo aéronautique officielle consultée',
-  'NOTAM et zones temporaires vérifiés (SOFIA-Briefing)',
-  'Moniteur ou base prévenus, talkie testé',
-  'Prévol faite : voile, suspentes, moteur, carburant',
-];
-
 const S = {
   settings: { ...DEFAULTS, ...store.load('settings', {}) },
   profile: normalizeProfile(store.load('profile', null)),
@@ -324,10 +316,14 @@ function renderAll() {
   renderLoc();
   renderStatus();
   const has = !!(S.data && S.data.times.length);
-  $('#onboarding').hidden = !!S.loc;
+  $('#onboarding').hidden = !!S.loc || S.view === 'prevol';
   $('#forecast').hidden = !S.loc || !has || S.view !== 'forecast';
   $('#wgView').hidden = !S.loc || !has || S.view !== 'windgram';
-  if (!has) { if (mapApi) mapApi.onData(); return; }
+  if (!has) {
+    if (mapApi) mapApi.onData();
+    if (S.view === 'prevol') renderPrevolView();
+    return;
+  }
   if (S.day >= S.data.dates.length) S.day = 0;
   if (!S.data.models[S.settings.model]) {
     const alt = MODEL_ORDER_FOR_PROFILE.find((k) => S.data.models[k]);
@@ -342,6 +338,7 @@ function renderAll() {
   renderModelTabs();
   renderTables();
   renderChecklist();
+  if (S.view === 'prevol') renderPrevolView();
   $('#runs').innerHTML = buildRuns(S.data, S.meta, S.fetchedAt, Date.now());
   $('#scale').innerHTML = buildScale(S.settings.speed);
   $('#scaleUnit').textContent = speedLabel(S.settings.speed);
@@ -349,11 +346,12 @@ function renderAll() {
   if (mapApi) mapApi.onData();
 }
 
-function renderSlots() {
+// Heures du jour aéronautique de chaque jour, et créneaux (aujourd'hui : heures à venir seulement)
+function slotDays() {
   const d = S.data;
   const nowIso = localNowIso(d);
   const today = nowIso.slice(0, 10);
-  const days = d.dates.map((date) => {
+  return d.dates.map((date) => {
     const sun = d.sun[date.date];
     const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
     const evals = date.idx.map((i) => d.times[i]).filter((t) => isAeroDay(t, win)).map((t) => ({ t, level: S.verdicts.get(t).level }));
@@ -361,7 +359,11 @@ function renderSlots() {
     const upcoming = date.date === today ? evals.filter((e) => e.t.slice(0, 13) >= nowIso.slice(0, 13)) : evals;
     return { date: date.date, evals, slots: upcoming.length ? daySlots(upcoming) : null };
   });
-  $('#slots').innerHTML = buildSlots(days, today, nowIso, S.day);
+}
+
+function renderSlots() {
+  const nowIso = localNowIso(S.data);
+  $('#slots').innerHTML = buildSlots(slotDays(), nowIso.slice(0, 10), nowIso, S.day);
   $('#chipProfile').textContent = profileLabel();
   const terr = terrain();
   const chip = $('#chipAxis');
@@ -643,6 +645,8 @@ function setLocation(loc) {
   };
   store.save('loc', S.loc);
   S.day = 0;
+  S.scroll.forecast = 0; // nouveau terrain : prévision et windgram repartent du haut
+  S.scroll.windgram = 0;
   closeSheets();
   loadCachedThenRefresh();
   if (mapApi) mapApi.onLocation();
@@ -937,13 +941,14 @@ function measureBars() {
   st.setProperty('--navh', `${Math.round($('#bottomNav').getBoundingClientRect().height)}px`);
 }
 
-const PAGES = ['forecast', 'windgram']; // vues qui défilent comme une page
+const PAGES = ['forecast', 'windgram', 'prevol']; // vues qui défilent comme une page
 
 async function setView(v) {
-  const view = ['map', 'nav', 'vol', 'windgram'].includes(v) ? v : 'forecast';
+  const view = ['map', 'nav', 'vol', 'windgram', 'prevol'].includes(v) ? v : 'forecast';
   const prev = S.view;
-  const swap = PAGES.includes(prev) && PAGES.includes(view) && prev !== view;
-  if (swap) S.scroll[prev] = window.scrollY;
+  // Chaque page garde sa position (aussi après un passage par Carte, Nav ou Vol)
+  const swap = PAGES.includes(view) && prev !== view;
+  if (PAGES.includes(prev) && prev !== view) S.scroll[prev] = window.scrollY;
   S.view = view;
   document.body.dataset.view = view;
   document.querySelectorAll('#bottomNav button').forEach((b) => b.setAttribute('aria-current', b.dataset.view === view ? 'page' : 'false'));
@@ -951,6 +956,8 @@ async function setView(v) {
   const has = !!(S.data && S.data.times.length);
   $('#forecast').hidden = view !== 'forecast' || !S.loc || !has;
   $('#wgView').hidden = view !== 'windgram' || !S.loc || !has;
+  $('#prevolView').hidden = view !== 'prevol';
+  $('#onboarding').hidden = !!S.loc || view === 'prevol';
   hideInfo();
   measureBars();
   if (PAGES.includes(view)) {
@@ -960,6 +967,7 @@ async function setView(v) {
       S.wg.reveal = true;
       renderWg();
     }
+    if (view === 'prevol') renderPrevolView();
     if (swap) window.scrollTo(0, S.scroll[view] || 0);
     return;
   }
@@ -1242,29 +1250,98 @@ function clearData(btn) {
   toast('Données effacées');
 }
 
-// Check-list avant décollage (remise à zéro chaque jour)
-function checkState() {
-  const today = zonedIso(Date.now(), tz(), 0).slice(0, 10);
-  const st = store.load('check', null);
-  if (!st || st.date !== today || !Array.isArray(st.done)) return { date: today, done: CHECKS.map(() => false) };
-  return st;
+// ------------------------------------------------------- Prévol
+let pvResetArmed = 0; // premier toucher sur « Tout décocher » (il en faut deux)
+// Cases cochées gardées pour la journée (heure du terrain), remises à zéro le lendemain
+const pvToday = () => zonedIso(Date.now(), tz(), 0).slice(0, 10);
+const pvLoad = () => prevolState(store.load('prevol', null), pvToday());
+
+// Ce que l'appli sait déjà pour aujourd'hui : terrain, verdict de l'heure, jour aéronautique
+function pvFacts() {
+  const out = {};
+  if (S.loc) out.place = S.loc.name;
+  const d = S.data;
+  if (!d || !d.times.length) return out;
+  const nowIso = localNowIso(d);
+  const hour = `${nowIso.slice(0, 13)}:00`;
+  // Verdicts à jour pour ces données (sinon on attend le prochain affichage)
+  const ready = S.verdicts && S.verdicts.has(d.times[0]) && S.verdicts.has(d.times[d.times.length - 1]);
+  const v = ready && S.verdicts.get(hour);
+  if (v) out.verdict = { level: v.level, sym: VERDICT_SYM[v.level], name: VERDICT_NAME[v.level], when: `Maintenant (${Number(hour.slice(11, 13))} h)` };
+  const day = ready && slotDays().find((x) => x.date === nowIso.slice(0, 10));
+  if (day && day.evals.length) out.slots = day.slots ? slotSummary(day.slots) : { cls: 'v3', text: 'Plus de créneau aujourd\'hui' };
+  const sun = d.sun[nowIso.slice(0, 10)];
+  const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
+  if (win) {
+    out.ja = `${minToHHMM(win.start)} → ${minToHHMM(win.end)}`;
+    const m = Number(nowIso.slice(11, 13)) * 60 + Number(nowIso.slice(14, 16));
+    const dur = (x) => (x >= 60 ? `${Math.floor(x / 60)}\u00a0h\u00a0${String(x % 60).padStart(2, '0')}` : `${x}\u00a0min`);
+    out.jaLeft = m < win.start ? `commence dans ${dur(win.start - m)}` : m <= win.end ? `fin dans ${dur(win.end - m)}` : 'terminé pour aujourd\'hui';
+  }
+  return out;
 }
 
-function renderChecklist() {
-  const st = checkState();
-  $('#checklist').innerHTML = CHECKS.map((c, i) => `<li><label><input type="checkbox" data-check="${i}"${st.done[i] ? ' checked' : ''}><span>${esc(c)}</span></label></li>`).join('');
-  const n = st.done.filter(Boolean).length;
-  $('#checkCount').textContent = `${n}/${CHECKS.length}`;
-  $('#checkCount').classList.toggle('done', n === CHECKS.length);
-}
-
-function onCheck(e) {
-  const inp = e.target.closest('input[data-check]');
-  if (!inp) return;
-  const st = checkState();
-  st.done[Number(inp.dataset.check)] = inp.checked;
-  store.save('check', st);
+function renderPrevolView(keepOpen = true) {
+  const box = $('#prevolView');
+  pvResetArmed = 0;
+  const open = keepOpen ? [...box.querySelectorAll('details[open]')].map((x) => x.dataset.sec) : [];
+  box.innerHTML = renderPrevol(pvLoad(), pvFacts());
+  if (open.length) box.querySelectorAll('details.pvsec').forEach((x) => { x.open = open.includes(x.dataset.sec); });
   renderChecklist();
+}
+
+// Prévision : rappel de la check-list, qui vit dans l'onglet Prévol
+function renderChecklist() {
+  const pr = prevolProgress(pvLoad());
+  $('#checkCount').textContent = `${pr.done} / ${PREVOL_TOTAL}`;
+  $('#checkCount').classList.toggle('done', pr.done === PREVOL_TOTAL);
+}
+
+function onPrevolChange(e) {
+  const inp = e.target.closest('input[data-pv]');
+  if (!inp) return;
+  const key = inp.dataset.pv;
+  const st = pvLoad();
+  if (inp.checked) st.done[key] = true;
+  else delete st.done[key];
+  store.save('prevol', st);
+  const secId = inp.closest('details.pvsec') && inp.closest('details.pvsec').dataset.sec;
+  const box = $('#prevolView');
+  renderPrevolView();
+  const again = box.querySelector(`input[data-pv="${key}"]`);
+  if (again) again.focus({ preventScroll: true });
+  if (!secId || !inp.checked) return;
+  // Partie terminée : elle se replie et la prochaine partie à faire s'ouvre en haut de l'écran
+  const pr = prevolProgress(st);
+  const i = pr.sections.findIndex((x) => x.id === secId);
+  if (i < 0 || pr.sections[i].done < pr.sections[i].total) return;
+  box.querySelector(`details[data-sec="${secId}"]`).open = false;
+  const next = pr.sections.slice(i + 1).find((x) => x.done < x.total) || pr.sections.find((x) => x.done < x.total);
+  const el = next ? box.querySelector(`details[data-sec="${next.id}"]`) : box.querySelector('.pvend');
+  if (!el) return;
+  if (next) { el.open = true; el.querySelector('summary').focus({ preventScroll: true }); }
+  const hdr = Math.round($('header.top').getBoundingClientRect().height);
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - hdr - 8), behavior: smooth ? 'smooth' : 'auto' });
+}
+
+function onPrevolClick(e) {
+  const go = e.target.closest('[data-go]');
+  if (go) { setView(go.dataset.go); window.scrollTo(0, 0); return; }
+  const b = e.target.closest('button[data-pv="reset"]');
+  if (!b) return;
+  // Deux touchers pour tout décocher (pas de remise à zéro par erreur)
+  if (Date.now() - pvResetArmed > 4000) {
+    pvResetArmed = Date.now();
+    b.textContent = 'Confirmer : tout décocher';
+    b.classList.add('warn');
+    setTimeout(() => { if (b.isConnected && Date.now() - pvResetArmed >= 4000) { b.textContent = 'Tout décocher'; b.classList.remove('warn'); } }, 4100);
+    return;
+  }
+  pvResetArmed = 0;
+  store.save('prevol', { date: pvToday(), done: {} });
+  renderPrevolView(false);
+  toast('Prévol remise à zéro');
 }
 
 // ------------------------------------------------------- service worker
@@ -1304,7 +1381,10 @@ function bind() {
   $('#limReset').addEventListener('click', resetLimits);
   $('#ssClear').addEventListener('click', (e) => clearData(e.currentTarget));
   $('#ssHelp').addEventListener('click', () => { closeSheets(); openSheet('#sheetHelp'); });
-  $('#checklist').addEventListener('change', onCheck);
+  $('#prevolView').addEventListener('change', onPrevolChange);
+  $('#prevolView').addEventListener('click', onPrevolClick);
+  $('#checkBlock').addEventListener('click', (e) => { if (e.target.closest('[data-go]')) { setView('prevol'); window.scrollTo(0, 0); } });
+  store.remove('check'); // ancienne check-list de Prévision (avant la v1.5.0)
   $('#slots').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-day]');
     if (!b) return;
