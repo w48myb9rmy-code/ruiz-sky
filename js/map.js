@@ -112,6 +112,8 @@ function initLeaflet() {
     minZoom: 5,
     maxZoom: 18,
     tapTolerance: 15,
+    // Pas de zoom au double toucher : zoom à deux doigts ou avec les boutons + et −
+    doubleClickZoom: false,
   });
   M.map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   M.zoneRenderer = canvas({ padding: 0.3 });

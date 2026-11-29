@@ -96,6 +96,9 @@
 [hidden] { display: none !important; }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
+/* Pas de zoom au double toucher (iPhone) : toucher deux fois vite un bouton, une heure ou un graphique
+   ne grossit plus la page ; le zoom à deux doigts reste possible */
+html, body, button, a, input, select, label, summary, .wgscroll, .wgchart, .sdchart, .maptime { touch-action: manipulation; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
