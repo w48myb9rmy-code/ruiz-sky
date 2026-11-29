@@ -18,7 +18,7 @@
   --chip-shadow: 0 1px 2px rgba(15, 26, 42, .16), 0 1px 5px rgba(15, 26, 42, .08);
   --mapbg: #e4e9ef;
   --a0: #8c99a8; --a1: #3f8fe8; --a2: #1fa85f; --a3: #8dbb1c; --a4: #f0bf0f; --a5: #ff8a26; --a6: #f04d32; --a7: #d92662; --a8: #9b4fd6; --arr-edge: rgba(15, 26, 42, .6);
-  --map-ink: #0f1a2a; --map-halo: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; --lim1-ink: #c45a00; --lim2-ink: #d0001b;
+  --map-ink: #0f1a2a; --map-halo: 0 0 1px #fff, 0 0 1px #fff, 0 0 2px #fff; --lim1-ink: #c45a00; --lim2-ink: #d0001b;
   --amk: #0b3d91; --amk-ulm: #6a3d9a; --amk-heli: #555; --amk-bg: #fff;
   --w0: #f0f3f7; --w1: #d2e8fb; --w2: #c8efd2; --w3: #e3f3ab; --w4: #ffee9c; --w5: #ffcc8f; --w6: #ffa797; --w7: #f27a91; --w8: #c27edb; --wink: #0f1a2a;
   --c1: #e8ecf0; --c2: #d3dae2; --c3: #b8c2cd; --c4: #9aa6b3;
@@ -44,7 +44,7 @@
   --chip-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 6px rgba(0, 0, 0, .3);
   --mapbg: #10151b;
   --a0: #a3afbd; --a1: #5ea7f5; --a2: #3cc57c; --a3: #a9d63a; --a4: #ffd23a; --a5: #ff9e47; --a6: #ff6a4f; --a7: #f04a80; --a8: #b878ec; --arr-edge: rgba(0, 0, 0, .7);
-  --map-ink: #eef2f6; --map-halo: 0 0 2px #0b0f14, 0 0 2px #0b0f14, 0 0 3px #0b0f14; --lim1-ink: #ffad33; --lim2-ink: #ff5c5c;
+  --map-ink: #eef2f6; --map-halo: 0 0 1px #0b0f14, 0 0 1px #0b0f14, 0 0 2px #0b0f14; --lim1-ink: #ffad33; --lim2-ink: #ff5c5c;
   --map-filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.6); --photo-filter: brightness(.8);
   --amk: #9cc3ff; --amk-ulm: #cfa8f5; --amk-heli: #aeb8c3; --amk-bg: #141a21;
   --w0: #1c232b; --w1: #1b3452; --w2: #183f30; --w3: #34421f; --w4: #504620; --w5: #583a20; --w6: #67302a; --w7: #6a2442; --w8: #4f2e74; --wink: #e6ebf1;
@@ -72,7 +72,7 @@
     --chip-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 1px 6px rgba(0, 0, 0, .3);
     --mapbg: #10151b;
     --a0: #a3afbd; --a1: #5ea7f5; --a2: #3cc57c; --a3: #a9d63a; --a4: #ffd23a; --a5: #ff9e47; --a6: #ff6a4f; --a7: #f04a80; --a8: #b878ec; --arr-edge: rgba(0, 0, 0, .7);
-    --map-ink: #eef2f6; --map-halo: 0 0 2px #0b0f14, 0 0 2px #0b0f14, 0 0 3px #0b0f14; --lim1-ink: #ffad33; --lim2-ink: #ff5c5c;
+    --map-ink: #eef2f6; --map-halo: 0 0 1px #0b0f14, 0 0 1px #0b0f14, 0 0 2px #0b0f14; --lim1-ink: #ffad33; --lim2-ink: #ff5c5c;
     --map-filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.88) saturate(.6); --photo-filter: brightness(.8);
     --amk: #9cc3ff; --amk-ulm: #cfa8f5; --amk-heli: #aeb8c3; --amk-bg: #141a21;
     --w0: #1c232b; --w1: #1b3452; --w2: #183f30; --w3: #34421f; --w4: #504620; --w5: #583a20; --w6: #67302a; --w7: #6a2442; --w8: #4f2e74; --wink: #e6ebf1;
@@ -529,23 +529,24 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='5 2 14 21'%3E%3Cpath d='M12 21.5V3.6M6.6 9 12 3.4 17.4 9' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-/* marqueurs du vent : une flèche fine de la couleur du vent et ses chiffres, sans cadre.
-   Chiffres en orange : proche de tes limites ; en rouge : au-delà.
-   Balises et METAR : la même flèche, à l'encre (mesure réelle). */
+/* marqueurs du vent : une petite flèche fine de la couleur du vent et le vent moyen, sans cadre,
+   assez discrets pour laisser lire la carte (noms des villes). Rafales : dans la bulle au toucher.
+   Chiffre en orange : proche de tes limites ; en rouge : au-delà (rafales comprises).
+   Balises et METAR : la même flèche, à l'encre (mesure réelle), avec la rafale mesurée. */
 .leaflet-marker-icon.mk { background: none; border: 0; }
 .wmk, .smk {
   position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center;
-  width: 26px; height: 26px; background: transparent; border: 0;
+  width: 18px; height: 18px; background: transparent; border: 0;
 }
-.wmk svg.arr, .smk svg.arr { width: 26px; height: 26px; margin: 0; overflow: visible; stroke: var(--arr-edge); }
-.wmk svg.arr.calm, .smk svg.arr.calm { width: 12px; height: 12px; }
+.wmk svg.arr, .smk svg.arr { width: 18px; height: 18px; margin: 0; overflow: visible; stroke: var(--arr-edge); }
+.wmk svg.arr.calm, .smk svg.arr.calm { width: 9px; height: 9px; }
 .wmk span, .smk span {
-  position: absolute; left: calc(100% + 1px); top: 50%; transform: translateY(-50%);
+  position: absolute; left: 100%; top: 50%; transform: translateY(-50%);
   display: flex; flex-direction: column; align-items: flex-start; line-height: 1; white-space: nowrap;
   color: var(--map-ink); font-variant-numeric: tabular-nums; text-shadow: var(--map-halo);
 }
-.wmk b, .smk b { font-size: 14px; font-weight: 700; }
-.wmk i, .smk i { font-style: normal; font-size: 11px; font-weight: 600; margin-top: 1px; }
+.wmk b, .smk b { font-size: 11.5px; font-weight: 700; }
+.wmk i, .smk i { font-style: normal; font-size: 9.5px; font-weight: 600; margin-top: 1px; }
 .wmk.w0 { color: var(--a0); } .wmk.w1 { color: var(--a1); } .wmk.w2 { color: var(--a2); }
 .wmk.w3 { color: var(--a3); } .wmk.w4 { color: var(--a4); } .wmk.w5 { color: var(--a5); }
 .wmk.w6 { color: var(--a6); } .wmk.w7 { color: var(--a7); } .wmk.w8 { color: var(--a8); }
@@ -815,9 +816,9 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 :root[data-theme=sun] .fcell b { font-size: 27px; font-weight: 800; }
 :root[data-theme=sun] .fcell small, :root[data-theme=sun] .fcell i { color: #000; font-weight: 700; }
 :root[data-theme=sun] .falerts p { border: 3px solid #000; font-size: 17px; }
-:root[data-theme=sun] .wmk, :root[data-theme=sun] .smk, :root[data-theme=sun] .wmk svg.arr, :root[data-theme=sun] .smk svg.arr { width: 30px; height: 30px; }
-:root[data-theme=sun] .wmk b, :root[data-theme=sun] .smk b { font-size: 16px; font-weight: 800; }
-:root[data-theme=sun] .wmk i, :root[data-theme=sun] .smk i { font-size: 12.5px; font-weight: 700; }
+:root[data-theme=sun] .wmk, :root[data-theme=sun] .smk, :root[data-theme=sun] .wmk svg.arr, :root[data-theme=sun] .smk svg.arr { width: 22px; height: 22px; }
+:root[data-theme=sun] .wmk b, :root[data-theme=sun] .smk b { font-size: 13.5px; font-weight: 800; }
+:root[data-theme=sun] .wmk i, :root[data-theme=sun] .smk i { font-size: 11px; font-weight: 700; }
 :root[data-theme=sun] #mapHeights { border: 2px solid #000; box-shadow: none; }
 :root[data-theme=sun] #mapHeights button { border: 0; }
 :root[data-theme=sun] .bottomnav { border-top: 2px solid #000; -webkit-backdrop-filter: none; backdrop-filter: none; }

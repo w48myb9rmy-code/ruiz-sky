@@ -579,8 +579,10 @@ function renderWind() {
     const s = h <= 10 ? surfaceAt(p, M.t) : null;
     const g = s ? s.gust : null;
     const lvl = limitLevel(L, h, w.speed, g);
+    // Un seul chiffre (vent moyen) pour laisser lire la carte ; les rafales comptent dans sa couleur
+    // (orange / rouge) et sont écrites dans la bulle au toucher
     const html = `<div class="wmk w${windClass(w.speed)} lim${lvl == null ? 0 : lvl}">${arrow(w.dir, w.speed, 'arm')}`
-      + `<span><b>${fmtSpeed(w.speed, u)}</b>${isNum(g) ? `<i>${fmtSpeed(g, u)}</i>` : ''}</span></div>`;
+      + `<span><b>${fmtSpeed(w.speed, u)}</b></span></div>`;
     marker([p.lat, p.lon], { icon: divIcon({ className: 'mk', html, iconSize: null }), keyboard: false, interactive: M.mode !== 'nav' })
       .on('click', (e) => openPopup(e.latlng, pointHtml(p, null)))
       .addTo(M.windLayer);
@@ -773,7 +775,7 @@ function renderLegend() {
   const edges = [0, ...WIND_STEPS];
   const chips = edges.map((lo, i) => `<span class="w${i}">${Math.round(speedFromKmh(lo, u))}</span>`).join('');
   $('#mapLegend').innerHTML = `<span class="mlscale">${chips}</span><small>${esc(speedLabel(u))}</small>`
-    + '<span class="mlring"><i class="lim1"></i>proche de tes limites <i class="lim2"></i>au-delà</span>'
+    + '<span class="mlring"><i class="lim1"></i>proche de tes limites <i class="lim2"></i>au-delà, rafales comprises</span>'
     + '<span class="mlring"><i class="sq"></i>mesure réelle</span>'
     + (layersOn().zones ? '<span class="mlring"><i class="zn"></i>zone interdite pour toi <i class="zc"></i>prudence</span>' : '');
 }
