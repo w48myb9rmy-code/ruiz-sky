@@ -17,6 +17,7 @@ import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from '.
 import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
 import { loadAirData } from './airdata.js';
+import { limitState, BLOCK_MS } from './quota.js';
 import { normalizeMachine, MACHINE_FIELDS, DEFAULT_MACHINE } from './nav.js';
 import {
   WG_MODELS, WG_TOPS, renderWindgram, renderSounding, soundingRange, fetchExtras, parseExtras, profileAt, rowsFor, wgScale, freezingLevel,
@@ -65,6 +66,9 @@ const S = {
   loading: false,
   offline: false,
   lastError: null,
+  lastLimit: null, // limite du serveur météo gratuit atteinte : 'minute', 'hour' ou 'day'
+  retryAt: 0, // nouvel essai automatique prévu (ms)
+  retryTimer: null,
   hadController: false,
 };
 
@@ -122,9 +126,16 @@ function renderStatus() {
   const age = S.fetchedAt ? (Date.now() - S.fetchedAt) / 3600e3 : Infinity;
   const when = S.fetchedAt ? fmtWhen(S.fetchedAt) : '';
   const tooOld = age > STALE_HOURS;
-  if (S.loading && !S.data) { banner('info', 'Téléchargement des prévisions…'); return; }
+  const minuteWait = limitState();
+  if (S.loading && !S.data) {
+    banner('info', minuteWait && minuteWait.scope === 'minute' ? 'Serveur météo gratuit très demandé : la prévision arrive dans une minute environ…' : 'Téléchargement des prévisions…');
+    return;
+  }
   if (S.offline || S.lastError) {
-    const why = S.offline ? 'Pas de réseau.' : `Serveur météo injoignable (${esc(S.lastError)}).`;
+    const next = S.retryAt > Date.now() ? ` Nouvel essai automatique vers ${clock(S.retryAt)}.` : ' Nouvel essai automatique à la prochaine ouverture.';
+    const why = S.offline ? 'Pas de réseau.'
+      : S.lastLimit ? `${LIMIT_BANNER[S.lastLimit] || 'Le serveur météo gratuit refuse pour l\'instant'}.${next}`
+        : `Serveur météo injoignable (${esc(S.lastError)}).`;
     if (S.data) {
       banner(tooOld ? 'bad' : 'warn', `${why} Affichage de la prévision téléchargée le ${esc(when)}.${tooOld ? ' <b>Trop ancienne pour décider.</b>' : ''}`);
     } else {
@@ -536,7 +547,11 @@ async function refresh({ manual = false } = {}) {
       const e = Object.values(raw).find((r) => r.error);
       S.lastError = e ? e.error : 'aucune donnée';
       S.offline = S.lastError === 'réseau indisponible';
+      S.lastLimit = (Object.values(raw).find((r) => r.limit) || {}).limit || null;
+      scheduleRetry(S.lastLimit);
     } else {
+      S.lastLimit = null;
+      scheduleRetry(null);
       S.raw = raw;
       S.meta = meta;
       S.rawEns = rawEns;
@@ -569,6 +584,37 @@ async function refresh({ manual = false } = {}) {
     setRefreshing(false);
     renderAll();
   }
+}
+
+// Bandeau quand le serveur météo gratuit refuse : quelle limite est atteinte
+const LIMIT_BANNER = {
+  minute: 'Trop de demandes en une minute au serveur météo gratuit',
+  hour: 'Limite horaire du serveur météo gratuit atteinte',
+  day: 'Limite du jour du serveur météo gratuit atteinte (10 000 demandes par jour depuis ta connexion)',
+};
+
+// Heure locale courte (« 11 h 42 »)
+function clock(ms) {
+  const d = new Date(ms);
+  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// Limite du serveur météo gratuit atteinte : nouvel essai automatique quand elle doit être levée
+// (une minute, ou 30 min pour l'heure et le jour), si l'appli est à l'écran ; sinon à la réouverture.
+function scheduleRetry(scope) {
+  clearTimeout(S.retryTimer);
+  S.retryTimer = null;
+  S.retryAt = 0;
+  if (!scope) return;
+  const lim = limitState();
+  const delay = Math.max(15e3, (lim ? lim.until - Date.now() : BLOCK_MS[scope] || 60e3) + 2000);
+  S.retryAt = Date.now() + delay;
+  S.retryTimer = setTimeout(() => {
+    S.retryTimer = null;
+    S.retryAt = 0;
+    if (document.visibilityState === 'visible') refresh();
+    else renderStatus();
+  }, delay);
 }
 
 function loadCachedThenRefresh() {
@@ -1342,6 +1388,7 @@ function bind() {
     if (mapApi && mapApi.flying) { e.preventDefault(); e.returnValue = ''; }
   });
   window.addEventListener('online', () => { S.offline = false; refresh(); });
+  window.addEventListener('omlimit', () => renderStatus());
   window.addEventListener('offline', () => { S.offline = true; renderStatus(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !S.loc) return;

@@ -1,8 +1,13 @@
-// RUIZ SKY — accès réseau à Open-Meteo : file d'attente et nouvelles tentatives.
+// RUIZ SKY — accès réseau à Open-Meteo : file d'attente, nouvelles tentatives et quota.
 // Open-Meteo refuse les demandes trop nombreuses en même temps (« Too many concurrent
 // requests », code 429). On en envoie donc au plus OM_MAX à la fois, les plus utiles
 // d'abord (prio basse = plus urgent), et quand le serveur est saturé on réessaie plus
 // tard, avec un délai qui s'allonge, au lieu d'abandonner le modèle.
+// Chaque demande est comptée (quota.js). Si le serveur répond qu'une limite de la minute, de
+// l'heure ou du jour est atteinte, on ne s'acharne pas : limite de la minute → la prévision
+// patiente une minute puis réessaie une fois ; limite de l'heure ou du jour → plus de demande
+// avant le délai noté (la prévision réessaie d'elle-même plus tard, la carte s'arrête).
+import { omWeight, recordUse, limitScope, noteLimit, clearLimit, limitState } from './quota.js';
 
 export const OM_MAX = 3;
 // Délais avant chaque nouvel essai quand le serveur est saturé (ms), plus un peu de hasard
@@ -30,8 +35,17 @@ function release() {
 }
 
 export const isOpenMeteo = (url) => /^https:\/\/([a-z0-9-]+\.)*open-meteo\.com\//i.test(String(url));
+// Serveurs de prévision (comptés et soumis aux limites) ; la recherche de lieux a ses propres règles
+export const isWeatherApi = (url) => /^https:\/\/(api|ensemble-api|customer-api)\.open-meteo\.com\//i.test(String(url));
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Limite du serveur atteinte (scope : 'minute', 'hour' ou 'day')
+export function limitError(scope, reason) {
+  const e = new Error(reason || `${scope} API request limit exceeded`);
+  e.limit = scope;
+  return e;
+}
 
 function busyError(reason, retryAfterS) {
   const e = new Error(reason || 'Too many concurrent requests');
@@ -49,6 +63,8 @@ async function once(url, timeout, signal) {
     const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
     const j = await r.json().catch(() => null);
     const reason = j && j.error ? String(j.reason || '') : '';
+    const scope = limitScope(reason);
+    if (scope) throw limitError(scope, reason);
     if (r.status === 429 || /too many|concurrent|limit exceeded/i.test(reason)) {
       throw busyError(reason, Number(r.headers && r.headers.get && r.headers.get('retry-after')));
     }
@@ -61,18 +77,45 @@ async function once(url, timeout, signal) {
   }
 }
 
-// Télécharge un JSON. Pour Open-Meteo : passe par la file d'attente et réessaie si saturé.
-export async function fetchJson(url, { signal, timeout = 20000, prio = 5 } = {}) {
+// Télécharge un JSON. Pour Open-Meteo : passe par la file d'attente, compte la demande et réessaie
+// si saturé. kind : 'map' pour la carte (elle n'attend pas : la prochaine fois suffira), 'core' sinon.
+export async function fetchJson(url, { signal, timeout = 20000, prio = 5, kind = 'core' } = {}) {
   const om = isOpenMeteo(url);
+  // Fichiers statiques (heure de calcul des modèles) : ni comptés ni bloqués, et leur réussite ne lève pas une limite
+  const metered = isWeatherApi(url) && !/\/static\//.test(url);
+  let minuteRetried = false;
   for (let attempt = 0; ; attempt++) {
+    if (metered) {
+      const lim = limitState();
+      if (lim) {
+        // Limite de la minute : la prévision patiente ; heure, jour (ou carte) : pas de demande
+        if (lim.scope === 'minute' && kind !== 'map' && !minuteRetried) {
+          minuteRetried = true;
+          // Attente par petites tranches : si une autre demande réussit entre-temps, on repart aussitôt
+          for (let l = lim; l && l.scope === 'minute'; l = limitState()) await wait(Math.min(1000, Math.max(0, l.until - Date.now())));
+        } else {
+          throw limitError(lim.scope, lim.reason);
+        }
+      }
+    }
     let pause = 0;
     if (om) await acquire(prio);
     try {
       if (signal && signal.aborted) throw new DOMException('Annulé', 'AbortError');
-      return await once(url, timeout, signal);
+      if (metered) recordUse(omWeight(url), kind);
+      const j = await once(url, timeout, signal);
+      if (metered) clearLimit();
+      return j;
     } catch (e) {
-      if (!om || !e.busy || attempt >= RETRY_DELAYS.length) throw e;
-      pause = Math.max(RETRY_DELAYS[attempt], (e.retryAfter || 0) * 1000) + Math.random() * 500;
+      if (metered && e.limit) {
+        noteLimit(e.limit, e.message);
+        // Limite de la minute : un seul nouvel essai, après la minute (en haut de la boucle)
+        if (e.limit !== 'minute' || kind === 'map' || minuteRetried) throw e;
+      } else if (!om || !e.busy || attempt >= RETRY_DELAYS.length) {
+        throw e;
+      } else {
+        pause = Math.max(RETRY_DELAYS[attempt], (e.retryAfter || 0) * 1000) + Math.random() * 500;
+      }
     } finally {
       if (om) release();
     }

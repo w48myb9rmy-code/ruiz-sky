@@ -173,7 +173,7 @@ export async function fetchExtras(loc, modelKey, opts = {}) {
     } catch (e) {
       last = e;
       const m = String((e && e.message) || e);
-      if ((e && e.name === 'AbortError') || /failed to fetch|networkerror|load failed|network|too many|concurrent|limit exceeded/i.test(m)) break;
+      if ((e && (e.name === 'AbortError' || e.limit)) || /failed to fetch|networkerror|load failed|network|too many|concurrent|limit exceeded/i.test(m)) break;
     }
   }
   return { ok: false, error: friendlyError(last) };

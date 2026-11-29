@@ -255,39 +255,6 @@ export function limitLevel(limits, h, speed, gust) {
   return 0;
 }
 
-// ------------------------------------------------------------ quotas d'Open-Meteo
-// Budget glissant : combien d'appels la carte peut encore faire dans la minute et dans l'heure.
-// log : [{ t, w }] (gardé sur le téléphone, pour qu'un rechargement de l'appli ne le remette pas à zéro)
-export function createBudget(perMin, perHour, log = []) {
-  const L = Array.isArray(log) ? log.filter((x) => x && isNum(x.t) && isNum(x.w)) : [];
-  const prune = (now) => { while (L.length && now - L[0].t >= 3600e3) L.shift(); };
-  const waitFor = (entries, used, w, cap, span, now) => {
-    if (used + w <= cap) return 0;
-    let freed = 0;
-    for (const x of entries) {
-      freed += x.w;
-      if (used - freed + w <= cap) return x.t + span - now;
-    }
-    return span;
-  };
-  return {
-    // délai (ms) avant de pouvoir dépenser w appels
-    wait(w, now = Date.now()) {
-      prune(now);
-      const minute = L.filter((x) => now - x.t < 60e3);
-      const usedMin = minute.reduce((a, x) => a + x.w, 0);
-      const usedHour = L.reduce((a, x) => a + x.w, 0);
-      return Math.max(0, Math.ceil(Math.max(waitFor(minute, usedMin, w, perMin, 60e3, now), waitFor(L, usedHour, w, perHour, 3600e3, now))));
-    },
-    spend(w, now = Date.now()) { prune(now); L.push({ t: now, w }); },
-    used(now = Date.now()) {
-      prune(now);
-      return { minute: L.filter((x) => now - x.t < 60e3).reduce((a, x) => a + x.w, 0), hour: L.reduce((a, x) => a + x.w, 0) };
-    },
-    log: () => L.slice(),
-  };
-}
-
 // ------------------------------------------------------------ garde hors ligne
 // Les points sont rangés en texte compact : séries arrondies au dixième, heures partagées.
 export function serializeRecords(recs) {

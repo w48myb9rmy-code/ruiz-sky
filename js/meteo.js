@@ -29,12 +29,20 @@ export function buildUrl(loc, src, primary) {
 }
 
 // Open-Meteo passe par une file d'attente (voir net.js) ; prio : 0 = le plus urgent
-export function getJson(url, { signal, timeout = 20000, prio = 5 } = {}) {
-  return fetchJson(url, { signal, timeout, prio });
+export function getJson(url, { signal, timeout = 20000, prio = 5, kind = 'core' } = {}) {
+  return fetchJson(url, { signal, timeout, prio, kind });
 }
+
+// Limites du serveur météo gratuit : ce que le pilote doit savoir
+export const LIMIT_TEXT = {
+  minute: 'trop de demandes en une minute au serveur météo gratuit ; nouvel essai automatique dans une minute',
+  hour: 'limite horaire du serveur météo gratuit atteinte ; nouvel essai automatique dans 30 min',
+  day: 'limite du jour du serveur météo gratuit atteinte (10 000 demandes par jour depuis ta connexion) ; nouvel essai automatique toutes les 30 min',
+};
 
 export function friendlyError(e) {
   if (e && e.name === 'AbortError') return 'délai dépassé';
+  if (e && LIMIT_TEXT[e.limit]) return LIMIT_TEXT[e.limit];
   const m = String((e && e.message) || e);
   if (/no data is available/i.test(m)) return 'pas de données pour ce lieu';
   if (/too many|concurrent|limit exceeded/i.test(m)) return 'serveur Open-Meteo saturé, réessaie dans une minute';
@@ -56,7 +64,7 @@ export async function fetchRaw(loc, opts = {}) {
       const jsons = await Promise.all(m.sources.map((src, si) => getJson(buildUrl(loc, src, si === 0), { prio: 1, ...opts })));
       return [m.key, { ok: true, jsons: jsons.map(slim) }];
     } catch (e) {
-      return [m.key, { ok: false, error: friendlyError(e) }];
+      return [m.key, { ok: false, error: friendlyError(e), limit: (e && e.limit) || null }];
     }
   }));
   return Object.fromEntries(entries);

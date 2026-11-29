@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.4.1';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -146,8 +146,7 @@ export const MAP = {
     margin: 0.08,     // marge chargée autour de l'écran, pour suivre un petit déplacement
     maxBatch: 80,     // points par demande au plus
     maxView: 400,     // points d'une vue au plus (sinon on espace davantage)
-    perMin: 500,      // appels Open-Meteo par minute réservés à la carte (sur 600)
-    perHour: 3000,    // et par heure (sur 5 000)
+    freshMin: 120,    // un point de moins de 2 h n'est pas redemandé (AROME : nouvelle prévision toutes les 3 h)
     keep: 1200,       // points gardés en mémoire
     store: 250,       // points gardés sur le téléphone pour le hors ligne
     hours: 54,        // heures de prévision demandées (AROME s'arrête vers +51 h)

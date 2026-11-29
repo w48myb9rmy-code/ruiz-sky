@@ -5,7 +5,7 @@
 // Tout ce que la carte montre vient d'un seul modèle (AROME) : le verdict du terrain,
 // calculé avec cinq modèles et les scénarios d'ensemble, reste la référence.
 import { map as createLeaflet, tileLayer, layerGroup, marker, divIcon, polyline, polygon, popup, canvas } from '../vendor/leaflet/leaflet.js';
-import { MAP, SAT, REFRESH_MIN, AERO_MARGIN_MIN, WIND_STEPS, AIR } from './config.js';
+import { MAP, SAT, AERO_MARGIN_MIN, WIND_STEPS, AIR } from './config.js';
 import { access as airAccess, limitAmslFt, isSurface } from './airspace.js';
 import { airStackHtml, zoneStyle } from './airui.js';
 import { createNavLayer } from './navmap.js';
@@ -14,10 +14,11 @@ import { MODELS } from './config.js';
 import { interpolateProfile } from './wind.js';
 import {
   lattice, chooseLattice, latticePoints, expandBounds, spacingKm, spacingText, fieldWeight, buildFieldUrl, parseFieldBatch,
-  windAt, surfaceAt, hasWindAt, recordTimes, nearestRecord, limitLevel, createBudget, serializeRecords, restoreRecords,
+  windAt, surfaceAt, hasWindAt, recordTimes, nearestRecord, limitLevel, serializeRecords, restoreRecords,
 } from './grid.js';
 import * as store from './store.js';
 import { getJson, friendlyError } from './meteo.js';
+import { mapWait, limitState } from './quota.js';
 import { distanceKm } from './obs.js';
 import { satLatestTime } from './obsui.js';
 import { arrow, VERDICT_SYM, VERDICT_NAME } from './ui.js';
@@ -63,7 +64,6 @@ const M = {
   storeTimer: null,
   restored: false,
   gen: 0,
-  budget: null,
   full: false, // carte en plein écran
   fsApi: false, // plein écran du navigateur demandé (Android, ordinateur)
   t: null,
@@ -105,6 +105,7 @@ export function createMap(context) {
 function initLeaflet() {
   const st = S();
   const c = st.loc ? [st.loc.lat, st.loc.lon] : [FRANCE.lat, FRANCE.lon];
+  store.remove('mapUse'); // ancien compte de la carte (avant la v1.4.1) : remplacé par quota.js
   M.map = createLeaflet('mapCanvas', {
     zoomControl: false,
     center: c,
@@ -323,14 +324,11 @@ function setBase(key) {
 
 // ------------------------------------------------------------- vents de la carte
 // Chargés tout seuls pour la partie visible (avec une marge), par lots, quand la carte ne bouge plus.
-// Un point déjà chargé et frais n'est jamais redemandé. La carte tient un budget d'appels pour ne pas
-// saturer le serveur gratuit d'Open-Meteo : quand il est atteint, elle attend son tour.
-const isFresh = (r) => Date.now() - r.at < REFRESH_MIN * 60e3;
-
-function budget() {
-  if (!M.budget) M.budget = createBudget(MAP.field.perMin, MAP.field.perHour, store.load('mapUse', []));
-  return M.budget;
-}
+// Un point déjà chargé et assez frais n'est pas redemandé (AROME ne sort une nouvelle prévision que
+// toutes les 3 heures). La carte ne se sert au serveur gratuit d'Open-Meteo que s'il reste de la marge
+// (quota.js) : la prévision du terrain passe toujours d'abord ; sinon la carte attend son tour.
+const isFresh = (r) => Date.now() - r.at < MAP.field.freshMin * 60e3;
+const hhmmOf = (ms) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 
 function boundsOf(f = 0) {
   const b = M.map.getBounds();
@@ -388,9 +386,9 @@ async function loadField() {
   if (M.error && since < MAP.field.retryMs) { scheduleField(MAP.field.retryMs - since); return; }
   const batch = missing.slice(0, MAP.field.maxBatch);
   const w = fieldWeight(v.key, batch.length);
-  const wait = budget().wait(w);
+  const wait = mapWait(w);
   if (wait > 0) {
-    // Budget atteint : on attend son tour (la vue peut changer d'ici là)
+    // Plus de marge sous les limites du serveur gratuit : on attend son tour (la vue peut changer d'ici là)
     M.waitUntil = Date.now() + wait;
     renderMsg();
     scheduleField(Math.min(wait, 15000) + 50);
@@ -400,10 +398,8 @@ async function loadField() {
   M.loading = true;
   const gen = M.gen;
   renderMsg();
-  budget().spend(w);
-  store.save('mapUse', budget().log());
   try {
-    const json = await getJson(buildFieldUrl(v.key, batch), { timeout: MAP.timeoutMs, prio: 2 });
+    const json = await getJson(buildFieldUrl(v.key, batch), { timeout: MAP.timeoutMs, prio: 2, kind: 'map' });
     if (gen !== M.gen) return;
     remember(parseFieldBatch(v.key, json, batch));
     M.error = null;
@@ -797,7 +793,14 @@ function renderMsg() {
   let small = true;
   if (!st.loc && !shown) { txt = 'Choisis un terrain, ou touche la carte pour voir la prévision d’un endroit.'; small = false; }
   if (windOn && M.map && !currentView()) txt = txt || 'Zoome pour voir les vents.';
-  else if (windOn && M.waitUntil > Date.now()) txt = 'Vents : courte pause pour ménager le serveur météo gratuit…';
+  else if (windOn && M.waitUntil > Date.now()) {
+    // Limite du serveur atteinte : la carte s'arrête (la prévision passe d'abord) ; sinon courte pause
+    const lim = limitState();
+    txt = lim && lim.scope !== 'minute'
+      ? `Vents de la carte en pause : limite ${lim.scope === 'day' ? 'du jour' : 'horaire'} du serveur météo gratuit atteinte, la prévision passe d'abord. Reprise vers ${hhmmOf(M.waitUntil)}.`
+      : 'Vents : courte pause pour ménager le serveur météo gratuit…';
+    small = !(lim && lim.scope !== 'minute');
+  }
   else if (windOn && M.loading) { txt = shown ? 'Chargement des vents…' : 'Chargement des vents AROME…'; small = shown; }
   else if (windOn && M.error) {
     txt = shown ? `Vents non mis à jour (${M.error}) : nouvel essai dans une minute.` : `Vents de la carte indisponibles : ${M.error}.`;

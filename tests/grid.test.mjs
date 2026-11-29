@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   pxPerDeg, strideFor, chooseLattice, latticePoints, expandBounds, spacingKm, spacingText, fieldVars, fieldWeight, buildFieldUrl,
-  parseFieldBatch, levelsAt, windAt, surfaceAt, hasWindAt, recordTimes, nearestRecord, limitLevel, createBudget,
+  parseFieldBatch, levelsAt, windAt, surfaceAt, hasWindAt, recordTimes, nearestRecord, limitLevel,
   serializeRecords, restoreRecords,
 } from '../js/grid.js';
 import { parseModel } from '../js/meteo.js';
 import { MAP } from '../js/config.js';
+import { MAP_CAPS } from '../js/quota.js';
 import { PRESETS } from '../js/verdict.js';
 
 const LAT = 45.63;
@@ -101,7 +102,7 @@ test('demande : un lot de points, les variables utiles, le coût compté', () =>
   assert.equal(new URL(buildFieldUrl('aromehd', pts)).searchParams.get('models'), HD.api);
   assert.equal(fieldVars('aromehd').length, 9);
   assert.ok(Math.abs(fieldWeight('aromehd', 10) - 10) < 1e-9, 'HD : moins de 10 variables, un appel par point');
-  assert.ok(fieldWeight('arome', MAP.field.maxBatch) <= MAP.field.perMin, 'un lot tient dans le budget d’une minute');
+  assert.ok(fieldWeight('arome', MAP.field.maxBatch) <= MAP_CAPS.minute, 'un lot tient dans la part de la carte sur une minute');
   assert.ok(u.toString().length < 6000);
 });
 
@@ -180,28 +181,6 @@ test('limites du pilote : sol (vent et rafales) et en l’air', () => {
   assert.equal(limitLevel(L, 300, 20, null), 1);
   assert.equal(limitLevel(L, 300, 26, null), 2);
   assert.equal(limitLevel(L, 300, null, null), null);
-});
-
-test('quotas : la carte attend plutôt que de saturer Open-Meteo', () => {
-  const b = createBudget(360, 3000);
-  const t0 = 1_000_000;
-  assert.equal(b.wait(224, t0), 0);
-  b.spend(224, t0);
-  assert.equal(b.wait(100, t0 + 1000), 0);
-  b.spend(100, t0 + 1000);
-  // 324 déjà dépensés dans la minute : 224 de plus dépasserait 360 → attendre la fin de la minute du 1er lot
-  assert.equal(b.wait(224, t0 + 2000), 58000);
-  assert.equal(b.wait(224, t0 + 60000), 0);
-  assert.deepEqual(b.used(t0 + 2000), { minute: 324, hour: 324 });
-  // Heure : 3000 au plus
-  const h = createBudget(1e9, 3000);
-  for (let k = 0; k < 14; k++) h.spend(200, t0 + k * 61000);
-  assert.ok(h.wait(224, t0 + 14 * 61000) > 0);
-  assert.equal(h.wait(224, t0 + 3600e3 + 10), 0);
-  // Journal repris après un redémarrage de l'appli
-  const again = createBudget(360, 3000, b.log());
-  assert.equal(again.wait(224, t0 + 2000), 58000);
-  assert.equal(createBudget(360, 3000, 'abîmé').wait(10, t0), 0);
 });
 
 test('garde hors ligne : aller-retour sans perte utile', () => {
