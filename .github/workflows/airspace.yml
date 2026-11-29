@@ -40,3 +40,21 @@ jobs:
           git add -A
           git commit -qm "Espaces aériens $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data-airspace
+
+  # GitHub coupe les tâches planifiées d'un dépôt public après 60 jours sans activité.
+  # Les deux tâches (espaces aériens, METAR) se réactivent l'une l'autre chaque jour par l'API,
+  # ce qui remet ce compteur à zéro : elles continuent même si le dépôt ne change plus.
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Garder actives les tâches planifiées
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in airspace.yml obs.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable"
+            echo "$wf : réactivée"
+          done
