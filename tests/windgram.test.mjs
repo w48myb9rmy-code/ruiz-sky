@@ -173,6 +173,35 @@ test('windgram : une colonne par heure, flèches, thermiques, nuages, pluie, heu
   assert.ok(ft.includes('>6000 ft<') && !/NaN/.test(ft));
 });
 
+test('jour aéronautique : nuit grisée, un trait à chaque bord, heures du jour sur une pastille', () => {
+  const { md, ext, cols } = setup();
+  // Jour aéronautique 07:50 → 17:53 : 7 h et 18 h sont de nuit
+  const win = { start: 7 * 60 + 50, end: 17 * 60 + 53 };
+  const list = cols.list.map((c) => { const m = Number(c.t.slice(11, 13)) * 60; return { ...c, night: m < win.start || m > win.end }; });
+  const r = renderWindgram({ md, ext, cols: { ...cols, win, list }, st: ST, top: 4000, sel: null, width: 390 });
+  const svg = r.svg;
+  const nights = list.filter((c) => c.night).length;
+  assert.equal(nights, 2);
+  assert.equal((svg.match(/class="wgnight"/g) || []).length, nights);
+  assert.equal((svg.match(/class="wgja"/g) || []).length, 2, 'un trait à chaque bord');
+  assert.equal((svg.match(/class="wgday"/g) || []).length, 1, 'une pastille');
+  assert.equal((svg.match(/class="wghr day"/g) || []).length, list.length - nights);
+  assert.equal((svg.match(/class="wghr nt"/g) || []).length, nights);
+  // Les traits tombent entre deux heures : avant 8 h et après 17 h
+  const xs = [...svg.matchAll(/class="wgja" x1="([\d.]+)"/g)].map((m) => +m[1]);
+  assert.ok(near(xs[0], r.cw, 0.2) && near(xs[1], 11 * r.cw, 0.2), `traits : ${xs}`);
+  // La pastille couvre exactement les heures du jour aéronautique
+  const pill = svg.match(/class="wgday" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/);
+  assert.ok(pill && near(+pill[1], r.cw + 1.5, 0.2) && near(+pill[1] + +pill[2], 11 * r.cw - 1.5, 0.3), `pastille : ${pill && pill.slice(1)}`);
+  // Sans lever ni coucher connus : rien de tout ça
+  const bare = renderWindgram({ md, ext, cols, st: ST, top: 4000, sel: null, width: 390 }).svg;
+  assert.ok(!bare.includes('wgja') && !bare.includes('wgday') && !bare.includes('wghr day') && !bare.includes('wgnight'));
+  // Jour aéronautique sur toutes les heures affichées : la pastille, sans trait
+  const allDay = { ...cols, win: { start: 0, end: 1439 }, list: cols.list.map((c) => ({ ...c, night: false })) };
+  const a = renderWindgram({ md, ext, cols: allDay, st: ST, top: 4000, sel: null, width: 390 }).svg;
+  assert.ok(a.includes('class="wgday"') && !a.includes('class="wgja"'));
+});
+
 test('windgram : jour sans données du modèle → signalé, sans planter', () => {
   const { md, cols } = setup();
   const other = { ...cols, list: cols.list.map((c) => ({ ...c, t: c.t.replace('2026-11-28', '2026-12-05') })) };

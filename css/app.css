@@ -27,6 +27,7 @@
   --wg0: #63b84a; --wg1: #1d9443; --wg2: #c99a00; --wg3: #e57f00; --wg4: #dd3328; --wg5: #a3172d; --wg6: #7a3cc2;
   --wg-th1: #fff4c9; --wg-th2: #ffe582; --wg-th3: #ffd02e; --wg-uns: #fff1bd; --wg-uns2: #ffe48a;
   --wg-cloud: #6f7b88; --wg-ground: #d3d9df; --wg-soil: #8d97a3; --wg-band: #eef1f5; --wg-dew: #1f6fd1; --wg-abs: #d9332b; --wg-cond: #1d9443;
+  --wg-night: #c3cbd7; --wg-night-op: .55; --wg-day: #fdeab8; --wg-ja: #d99a00;
   --go: #178a4c; --care: #f2a20c; --care-ink: #2a1a00; --nogo: #cc2f26; --unk: #748291;
   --air-no: #c4161c; --air-care: #a65400; --air-free: #19703f;
   --night: .4;
@@ -55,6 +56,7 @@
   --wg0: #8fdc77; --wg1: #45c96d; --wg2: #ffd84d; --wg3: #ffa64d; --wg4: #ff6b5e; --wg5: #e8558a; --wg6: #b58cf5;
   --wg-th1: #2e2a17; --wg-th2: #514416; --wg-th3: #7f6311; --wg-uns: #2b2817; --wg-uns2: #3d3517;
   --wg-cloud: #c9d2dc; --wg-ground: #262e37; --wg-soil: #5c6876; --wg-band: #1b2229; --wg-dew: #6fb0ff; --wg-abs: #ff6b5e; --wg-cond: #5fd27e;
+  --wg-night: #05080c; --wg-night-op: .5; --wg-day: rgba(255, 190, 60, .2); --wg-ja: #f0b23a;
   --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
   --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6;
   --night: .45;
@@ -83,6 +85,7 @@
     --wg0: #8fdc77; --wg1: #45c96d; --wg2: #ffd84d; --wg3: #ffa64d; --wg4: #ff6b5e; --wg5: #e8558a; --wg6: #b58cf5;
     --wg-th1: #2e2a17; --wg-th2: #514416; --wg-th3: #7f6311; --wg-uns: #2b2817; --wg-uns2: #3d3517;
     --wg-cloud: #c9d2dc; --wg-ground: #262e37; --wg-soil: #5c6876; --wg-band: #1b2229; --wg-dew: #6fb0ff; --wg-abs: #ff6b5e; --wg-cond: #5fd27e;
+    --wg-night: #05080c; --wg-night-op: .5; --wg-day: rgba(255, 190, 60, .2); --wg-ja: #f0b23a;
     --go: #1c8c50; --care: #e2a127; --care-ink: #241600; --nogo: #cf3d34; --unk: #5d6a78;
     --air-no: #ff8a80; --air-care: #ffc46b; --air-free: #7fe0a6;
     --night: .45;
@@ -753,7 +756,12 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
 .wga.g5, .wgsw.g5 { stroke: var(--wg5); }
 .wga.g6, .wgsw.g6 { stroke: var(--wg6); }
 .wgcalm { fill: none; stroke: var(--muted); stroke-width: 1.4; }
-.wgnight { fill: var(--panel); opacity: var(--night); pointer-events: none; }
+.wgnight { fill: var(--wg-night); opacity: var(--wg-night-op); pointer-events: none; }
+/* jour aéronautique : traits ambrés à ses bords, pastille ambrée derrière ses heures */
+.wgja { stroke: var(--wg-ja); stroke-width: 1.5; pointer-events: none; }
+.wgday { fill: var(--wg-day); pointer-events: none; }
+.wgsvg .wghr.day { fill: var(--ink); font-weight: 600; }
+.wgsvg .wghr.nt:not(.on):not(.now) { opacity: .7; }
 .wgsel { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.5; pointer-events: none; }
 .wghit { fill: transparent; cursor: pointer; }
 .sdu.cond { fill: var(--wg-uns); }
@@ -798,6 +806,7 @@ body.mapfull .toast { top: calc(env(safe-area-inset-top) + 96px); }
   --wg0: #3f9d2a; --wg1: #0f7a2e; --wg2: #a87e00; --wg3: #c85f00; --wg4: #c41d14; --wg5: #85071c; --wg6: #5d1ea8;
   --wg-th1: #ffef9e; --wg-th2: #ffd84a; --wg-th3: #f5b400; --wg-uns: #ffee99; --wg-uns2: #ffdc5c;
   --wg-cloud: #4d5865; --wg-ground: #aab3bd; --wg-soil: #000; --wg-band: #e9edf2; --wg-dew: #0b56b8; --wg-abs: #c41d14; --wg-cond: #0f7a2e;
+  --wg-night: #7f8a99; --wg-night-op: .5; --wg-day: #ffd34d; --wg-ja: #8a5200;
   --air-no: #9b0f08; --air-care: #7a4100; --air-free: #064d25;
   color-scheme: light;
 }

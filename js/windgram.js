@@ -292,6 +292,10 @@ export function renderWindgram(o) {
     return { c, ci, k, pr: profileAt(md, ext, k), th: thermalAt(md, k) };
   });
   const hasData = colData.some((cd) => cd.pr && cd.pr.wind.length);
+  // Jour aéronautique (lever − 30 min → coucher + 30 min) : ses heures, quand le lever et le coucher sont connus
+  const ja = cols.win ? colData.filter((cd) => !cd.c.night).map((cd) => cd.ci) : [];
+  const dayTop = hourY - 13; // pastille ambrée derrière les heures du jour aéronautique
+  const dayH = 18;
 
   // Axe des altitudes (reste en place quand le graphique défile)
   const A = [];
@@ -383,9 +387,20 @@ export function renderWindgram(o) {
     }
   }
 
-  // Nuit aéronautique : colonnes pâles
+  // Nuit aéronautique : colonnes grisées, pour que le jour aéronautique ressorte
   for (const cd of colData) {
     if (cd.c.night) P.push(`<rect class="wgnight" x="${r1(xOf(cd.ci))}" y="${bandTop}" width="${cwp}" height="${r1(precipY + 5 - bandTop)}"/>`);
+  }
+  // Jour aéronautique : un trait ambré à chaque bord (entre nuit et jour), du haut du graphique
+  // jusqu'à la pastille ambrée qui regroupe ses heures en bas
+  if (ja.length) {
+    const edges = [];
+    if (ja[0] > 0) edges.push(xOf(ja[0]));
+    if (ja[ja.length - 1] < n - 1) edges.push(xOf(ja[ja.length - 1] + 1));
+    for (const x of edges) P.push(`<line class="wgja" x1="${r1(x)}" x2="${r1(x)}" y1="${bandTop}" y2="${r1(dayTop)}"/>`);
+    const x0 = xOf(ja[0]) + 1.5;
+    const x1 = xOf(ja[ja.length - 1]) + cw - 1.5;
+    P.push(`<rect class="wgday" x="${r1(x0)}" y="${r1(dayTop)}" width="${r1(Math.max(4, x1 - x0))}" height="${dayH}" rx="${dayH / 2}"/>`);
   }
 
   // Heure choisie : encadrée, chiffre en gras
@@ -397,7 +412,7 @@ export function renderWindgram(o) {
     const cx = r1(xOf(cd.ci) + cw / 2);
     const v = cd.k != null ? md.precip[cd.k] : null;
     if (isNum(v) && v >= 0.05) P.push(`<text class="wgrain" x="${cx}" y="${precipY}" text-anchor="middle">${v < 10 ? fmtDec(v, 1) : Math.round(v)}</text>`);
-    const cls = `wghr${cd.c.t === sel ? ' on' : ''}${cd.c.now ? ' now' : ''}`;
+    const cls = `wghr${ja.length ? (cd.c.night ? ' nt' : ' day') : ''}${cd.c.t === sel ? ' on' : ''}${cd.c.now ? ' now' : ''}`;
     P.push(`<text class="${cls}" x="${cx}" y="${hourY}" text-anchor="middle">${Number(cd.c.t.slice(11, 13))}</text>`);
   }
   P.push(`<rect class="wgframe" x="0.5" y="${chartTop}" width="${r1(n * cw - 1)}" height="${chartH}"/>`);
