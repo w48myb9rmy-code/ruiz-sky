@@ -230,6 +230,7 @@ Relecture faite avec la consigne de la section 6, sur la v1.5.1 : tous les fichi
 - Interpolation verticale sur les composantes, sans extrapolation ; niveaux de pression sous le sol ou trop près des niveaux « sol » ignorés.
 - Géométrie : point dans un polygone (règle pair-impair, trous et morceaux séparés), distance au bord, échantillonnage des branches tous les 200 m.
 - Règles d'accès (section 5) et lecture d'Arvert sur les vraies données (1 509 zones, 1 504 aérodromes) : inchangée — libre jusqu'à 2 000 ft, TMA La Rochelle 3 en classe E au-dessus, RMZ de Rochefort à 14 km au NNE, zone D 18 A4 au large.
+- Import du 2 décembre 2026 avec l'outil corrigé (`status.json`, branche `data-airspace`) : 1 730 zones dans la source, 1 509 gardées. Écartées : 5 FIR, 1 route aérienne, 106 secteurs d'information de vol et 109 zones dont le plancher est au FL 115 ou au-dessus. Aucune limite absente, aucune zone en plusieurs morceaux, aucun itinéraire d'entraînement militaire de type 16 (le réseau très basse altitude français est publié en zones R, gardées). 1 504 aérodromes, dont 81 avec parachutage.
 
 ### Ce qui reste hors de portée de l'appli
 
