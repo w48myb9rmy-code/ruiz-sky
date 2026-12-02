@@ -3,7 +3,7 @@
 // carburant, réserve, demi-tour possible, coucher du soleil, espaces aériens traversés, briefing.
 import { isNum } from './util.js';
 import { cardinal } from './units.js';
-import { ACCESS, access, inZone, edgeDistance, limitAmslFt, isSurface, bboxDistance } from './airspace.js';
+import { ACCESS, access, inZone, edgeDistance, zoneBand, bboxDistance, airportsToWatch, airportsNear, airportName, APT } from './airspace.js';
 
 export const LEVEL = { OK: 0, CARE: 1, NO: 2 };
 export const DEFAULT_MACHINE = {
@@ -77,8 +77,10 @@ export function worstWind(course, tas, winds) {
   return best;
 }
 
-// Espaces aériens le long d'un segment, à l'altitude de croisière (ft au-dessus de la mer)
-export function airspaceAlong(zones, a, b, { altFt, groundFt = 0, qnh, profile = {}, stepKm = 0.2, marginKm = 0.5 } = {}) {
+// Espaces aériens le long d'un segment, à l'altitude de croisière (ft au-dessus de la mer).
+// marginFt : une zone interdite dont le plancher (ou le plafond) est à moins de cette marge au-dessus
+// (ou en dessous) de l'altitude de croisière est signalée : on ne tient pas une altitude à 100 ft près.
+export function airspaceAlong(zones, a, b, { altFt, groundFt = 0, qnh, profile = {}, stepKm = 0.2, marginKm = 0.5, marginFt = 300 } = {}) {
   const out = [];
   if (!Array.isArray(zones) || !zones.length) return out;
   const d = distanceKm(a, b);
@@ -86,25 +88,46 @@ export function airspaceAlong(zones, a, b, { altFt, groundFt = 0, qnh, profile =
   const mid = lerp(a, b, 0.5);
   const near = zones.filter((z) => z.b && z.g && bboxDistance(z, mid.lat, mid.lon) <= d / 2 + marginKm + 0.5);
   for (const z of near) {
-    const floor = isSurface(z.lo) ? groundFt : limitAmslFt(z.lo, groundFt, qnh);
-    const ceil = limitAmslFt(z.hi, groundFt, qnh);
-    if (!isNum(floor) || !isNum(ceil)) continue;
+    const { floor, ceil } = zoneBand(z, groundFt, qnh);
     const acc = access(z, profile);
     if (acc.level === ACCESS.FREE) continue;
     const inBand = altFt >= floor && altFt <= ceil;
-    const justBelow = altFt < floor && floor - altFt < 300; // plancher à moins de 300 ft au-dessus
+    const justBelow = altFt < floor && floor - altFt < marginFt; // plancher à moins de marginFt au-dessus
+    const justAbove = altFt > ceil && altFt - ceil < marginFt;   // plafond à moins de marginFt en dessous
+    const close = inBand || justBelow || justAbove;
     let inside = false;
     let minKm = Infinity;
     for (let i = 0; i < n; i++) {
       const p = lerp(a, b, i / (n - 1));
       if (inZone(z, p.lat, p.lon)) { inside = true; break; }
-      if (acc.level === ACCESS.NO && inBand) minKm = Math.min(minKm, edgeDistance(z, p.lat, p.lon).km);
+      if (acc.level === ACCESS.NO && close) minKm = Math.min(minKm, edgeDistance(z, p.lat, p.lon).km);
     }
     if (inside && inBand) out.push({ z, acc, kind: 'traverse' });
     else if (inside && justBelow && acc.level === ACCESS.NO) out.push({ z, acc, kind: 'dessous', gapFt: floor - altFt });
+    else if (inside && justAbove && acc.level === ACCESS.NO) out.push({ z, acc, kind: 'dessus', gapFt: altFt - ceil });
     else if (!inside && minKm <= marginKm) out.push({ z, acc, kind: 'frole', km: minKm });
   }
   return out;
+}
+
+// Aérodromes dont la branche s'approche trop (circuit de piste, parachutage), à la hauteur de croisière
+export function airportsAlong(list, a, b, heightM, stepKm = 0.2) {
+  const out = new Map();
+  if (!Array.isArray(list) || !list.length) return [];
+  const d = distanceKm(a, b);
+  const n = Math.max(2, Math.ceil(d / stepKm) + 1);
+  const mid = lerp(a, b, 0.5);
+  const reach = d / 2 + APT.paraKm + 1;
+  const near = list.filter((ap) => distanceKm(mid, { lat: ap.p[1], lon: ap.p[0] }) <= reach);
+  if (!near.length) return [];
+  for (let i = 0; i < n; i++) {
+    const p = lerp(a, b, i / (n - 1));
+    for (const x of airportsNear(near, p.lat, p.lon, heightM)) {
+      const cur = out.get(x.ap);
+      if (!cur || x.km < cur.km) out.set(x.ap, x);
+    }
+  }
+  return [...out.values()].sort((x, y) => x.km - y.km);
 }
 
 // Valeur proche d'une limite : une décimale si l'arrondi la rendrait égale à la limite (« 25,3 » et non « 25 »)
@@ -119,7 +142,8 @@ export { fmtMin };
 // Évaluation complète d'une route.
 // points : [{ lat, lon, name }] (au moins 2) ; opts :
 //   machine, depMs (départ, ms), isoAt(ms) → heure locale « AAAA-MM-JJTHH:00 », winds(lat, lon, iso, hM) → [{ speed, dir, src }],
-//   sunsetMs, nightMs, zones, profile, groundFt, qnh, aloftLimit (km/h), verdictAt(iso) → niveau 0..3 du terrain
+//   sunriseMs, sunsetMs, nightMs, zones, zonesMissing, airports, airportsMissing, profile, groundFt, qnh, aloftLimit (km/h),
+//   verdictAt(iso) → niveau 0..3 du terrain (ou null : pas de verdict à cette heure)
 export function evaluateRoute(points, opts) {
   const M = normalizeMachine(opts.machine);
   const issues = [];
@@ -133,6 +157,7 @@ export function evaluateRoute(points, opts) {
   let dist = 0;
   const legs = [];
   const windsAt = (p, ms) => (opts.winds ? opts.winds(p.lat, p.lon, opts.isoAt(ms), M.cruiseM) : []);
+  const watch = airportsToWatch(opts.airports, home);
 
   for (let i = 0; i < points.length - 1; i++) {
     const a = points[i];
@@ -141,8 +166,16 @@ export function evaluateRoute(points, opts) {
     const course = bearing(a, b);
     const mid = lerp(a, b, 0.5);
     // Première estimation à la vitesse air, puis vent au milieu de la branche à l'heure estimée
-    let ww = worstWind(course, M.tas, windsAt(mid, t + ((d / M.tas) / 2) * 3600e3));
-    if (ww && ww.gs > 0) ww = worstWind(course, M.tas, windsAt(mid, t + ((d / ww.gs) / 2) * 3600e3)) || ww;
+    let cands = windsAt(mid, t + ((d / M.tas) / 2) * 3600e3);
+    let ww = worstWind(course, M.tas, cands);
+    if (ww && ww.gs > 0) {
+      const c2 = windsAt(mid, t + ((d / ww.gs) / 2) * 3600e3);
+      const w2 = worstWind(course, M.tas, c2);
+      if (w2) { ww = w2; cands = c2; }
+    }
+    // Le vent le plus fort annoncé, quel que soit son sens : un fort vent de dos ne ralentit pas
+    // cette branche, mais il secoue autant et il faudra le remonter au retour
+    const strongest = (cands || []).filter((w) => isNum(w.speed) && isNum(w.dir)).reduce((m, w) => (!m || w.speed > m.speed ? w : m), null);
     const leg = { i, from: a, to: b, d, course, start: t, issues: [] };
     const legAdd = (level, text) => { leg.issues.push({ level, text }); add(level, text, i); };
     if (!ww) {
@@ -159,9 +192,10 @@ export function evaluateRoute(points, opts) {
       if (!ww.tri.ok || ww.gs < M.minGs) {
         legAdd(LEVEL.NO, `Branche ${i + 1} : vent ${Math.round(ww.w.speed)} km/h du ${cardinal(ww.w.dir)} (${ww.w.src}) — vitesse sol ${ww.gs > 0 ? Math.round(ww.gs) : 0} km/h : tu n'avancerais presque pas.`);
       }
-      if (isNum(opts.aloftLimit)) {
-        if (ww.w.speed > opts.aloftLimit) legAdd(LEVEL.NO, `Branche ${i + 1} : vent ${fv(ww.w.speed, opts.aloftLimit)} km/h à ${M.cruiseM} m (${ww.w.src}) · ta limite en l'air ${Math.round(opts.aloftLimit)}.`);
-        else if (ww.w.speed >= 0.8 * opts.aloftLimit) legAdd(LEVEL.CARE, `Branche ${i + 1} : vent ${Math.round(ww.w.speed)} km/h à ${M.cruiseM} m, proche de ta limite en l'air (${Math.round(opts.aloftLimit)}).`);
+      if (isNum(opts.aloftLimit) && strongest) {
+        leg.windMax = strongest;
+        if (strongest.speed > opts.aloftLimit) legAdd(LEVEL.NO, `Branche ${i + 1} : vent ${fv(strongest.speed, opts.aloftLimit)} km/h à ${M.cruiseM} m (${strongest.src}) · ta limite en l'air ${Math.round(opts.aloftLimit)}.`);
+        else if (strongest.speed >= 0.8 * opts.aloftLimit) legAdd(LEVEL.CARE, `Branche ${i + 1} : vent ${Math.round(strongest.speed)} km/h à ${M.cruiseM} m (${strongest.src}), proche de ta limite en l'air (${Math.round(opts.aloftLimit)}).`);
       }
     }
     const gs = Math.max(leg.gs, 1);
@@ -177,8 +211,18 @@ export function evaluateRoute(points, opts) {
     leg.air = airspaceAlong(opts.zones, a, b, { altFt, groundFt: opts.groundFt || 0, qnh: opts.qnh, profile: opts.profile });
     for (const x of leg.air) {
       if (x.kind === 'traverse') legAdd(x.acc.level === ACCESS.NO ? LEVEL.NO : LEVEL.CARE, `Branche ${i + 1} : traverse ${x.z.n} — ${x.acc.short || x.acc.why}.`);
-      else if (x.kind === 'dessous') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.round(x.gapFt / 10) * 10} ft sous ${x.z.n} (interdit pour toi au-dessus).`);
+      else if (x.kind === 'dessous') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.max(10, Math.ceil(x.gapFt / 10) * 10)} ft sous ${x.z.n} (interdit pour toi au-dessus).`);
+      else if (x.kind === 'dessus') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.max(10, Math.ceil(x.gapFt / 10) * 10)} ft au-dessus de ${x.z.n} (interdit pour toi en dessous) : marge trop faible.`);
       else legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à ${Math.round(x.km * 1000 / 50) * 50} m de ${x.z.n} (interdit pour toi).`);
+    }
+
+    // Aérodromes : circuits de piste et parachutage
+    leg.apts = airportsAlong(watch, a, b, M.cruiseM);
+    for (const x of leg.apts) {
+      const km = x.km < 0.2 ? 'à la verticale' : `à ${x.km.toFixed(1).replace('.', ',')} km`;
+      legAdd(LEVEL.CARE, x.ap.sk
+        ? `Branche ${i + 1} : passe ${km} de ${airportName(x.ap)}, terrain avec parachutage : passe au large (largages depuis plusieurs milliers de mètres).`
+        : `Branche ${i + 1} : passe ${km} de l'aérodrome ${airportName(x.ap)} : sans radio, reste à l'écart de son circuit de piste.`);
     }
 
     // Demi-tour possible depuis le point b (retour direct au départ, avec le vent, réserve gardée)
@@ -197,6 +241,8 @@ export function evaluateRoute(points, opts) {
   }
 
   const totals = { dist, min: (t - opts.depMs) / 60000, fuel: M.tank - fuel, fuelLeft: fuel, reserveL, arrival: t, depart: opts.depMs };
+  if (opts.zonesMissing) add(LEVEL.CARE, 'Zones aériennes non chargées : l\'espace aérien de cette route n\'est pas vérifié (carte OACI, SOFIA-Briefing).');
+  if (opts.airportsMissing) add(LEVEL.CARE, 'Aérodromes non chargés : circuits de piste et terrains de parachutage non vérifiés sur cette route (carte OACI).');
   if (fuel < 0) add(LEVEL.NO, `Carburant insuffisant : il manque ${(-fuel).toFixed(1).replace('.', ',')} L.`);
   else if (fuel < reserveL) add(LEVEL.NO, `Réserve entamée : il resterait ${fuel.toFixed(1).replace('.', ',')} L à l'arrivée pour ${reserveL.toFixed(1).replace('.', ',')} L de réserve (${M.reserveMin} min).`);
   if (isNum(opts.nightMs) && t > opts.nightMs) add(LEVEL.NO, 'Arrivée après la fin du jour aéronautique : vol de nuit interdit en ULM.');
@@ -206,14 +252,27 @@ export function evaluateRoute(points, opts) {
   if (opts.verdictAt) {
     let worst = -1;
     let at = null;
-    for (let ms = opts.depMs; ; ms += 3600e3) { // chaque heure touchée par le vol, arrivée comprise
-      const m = Math.min(ms, t);
-      const lv = opts.verdictAt(opts.isoAt(m));
-      if (isNum(lv) && lv !== 3 && lv > worst) { worst = lv; at = m; }
-      if (m >= t) break;
-    }
-    if (worst === 2) add(LEVEL.NO, `Verdict météo du terrain hors de tes limites pendant le vol (${opts.isoAt(at).slice(11, 13)} h).`);
-    else if (worst === 1) add(LEVEL.CARE, `Verdict météo du terrain « limite » pendant le vol (${opts.isoAt(at).slice(11, 13)} h).`);
+    let unknown = null;
+    const seen = new Set();
+    const check = (ms) => {
+      const iso = opts.isoAt(ms);
+      if (seen.has(iso)) return;
+      seen.add(iso);
+      const lv = opts.verdictAt(iso);
+      if (!isNum(lv) || lv === 3) { if (unknown == null) unknown = ms; return; }
+      if (lv > worst) { worst = lv; at = ms; }
+    };
+    for (let ms = opts.depMs; ms < t; ms += 3600e3) check(ms); // chaque heure touchée par le vol
+    check(t);
+    // L'heure pleine qui suit l'arrivée encadre la fin du vol (le temps de 11 h 20 est entre ceux de 11 h
+    // et de 12 h, et les rafales de 12 h sont celles de l'heure écoulée) ; pas si elle tombe dans la nuit
+    // aéronautique, jugée à part à la minute près
+    const after = Math.ceil(t / 3600e3) * 3600e3;
+    if (after > t && (!isNum(opts.nightMs) || after <= opts.nightMs)) check(after);
+    const hh = (ms) => Number(opts.isoAt(ms).slice(11, 13));
+    if (worst === 2) add(LEVEL.NO, `Verdict météo du terrain hors de tes limites pendant le vol (${hh(at)} h).`);
+    else if (worst === 1) add(LEVEL.CARE, `Verdict météo du terrain « limite » pendant le vol (${hh(at)} h).`);
+    if (unknown != null) add(LEVEL.CARE, `Pas de verdict météo du terrain pour une partie du vol (vers ${hh(unknown)} h) : prévision trop ancienne ou trop lointaine.`);
   }
   for (const leg of legs) leg.level = leg.issues.reduce((m, x) => Math.max(m, x.level), LEVEL.OK);
   const level = issues.reduce((m, x) => Math.max(m, x.level), LEVEL.OK);

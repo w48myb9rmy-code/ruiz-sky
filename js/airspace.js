@@ -27,6 +27,7 @@ const TYPES = {
   9: ['TSA', 'Zone ségréguée temporaire'],
   13: ['ATZ', 'Zone de circulation d’aérodrome'],
   14: ['MATZ', 'Zone de circulation d’aérodrome militaire'],
+  16: ['MTR', 'Itinéraire d’entraînement militaire'],
   17: ['Alerte', 'Zone d’alerte'],
   18: ['Avertissement', 'Zone d’avertissement'],
   19: ['Protégée', 'Zone protégée'],
@@ -39,7 +40,7 @@ const TYPES = {
   28: ['Sport', 'Activité sportive (parachutage, voltige, vol libre)'],
   29: ['Survol réglementé', 'Parc ou réserve : survol réglementé'],
   30: ['MRT', 'Route militaire'],
-  31: ['Temporaire', 'Restriction temporaire'],
+  31: ['Couloir TSA/TRA', 'Couloir d’accès à une zone militaire temporaire'],
   32: ['Secteur VFR', 'Secteur VFR'],
   34: ['LTA', 'Région inférieure de contrôle'],
   36: ['MCTR', 'Zone de contrôle militaire'],
@@ -66,6 +67,24 @@ export function limitAmslFt(lim, groundFt = 0, qnh = STD_HPA) {
 }
 
 export const isSurface = (lim) => Array.isArray(lim) && lim[0] === 0 && lim[2] === 0;
+
+// Plafond d'une zone (ft au-dessus de la mer). Un plafond donné en niveau de vol n'est jamais converti
+// avec une pression plus basse que la pression standard : la pression retenue pour les planchers est la
+// plus basse prévue (prudent pour un plancher), mais elle abaisserait à tort le haut des zones — et
+// l'appli croirait qu'on passe au-dessus d'une zone alors qu'on est encore dedans.
+export function topAmslFt(lim, groundFt = 0, qnh = STD_HPA) {
+  return limitAmslFt(lim, groundFt, isNum(qnh) ? Math.max(qnh, STD_HPA) : STD_HPA);
+}
+
+// Plancher et plafond d'une zone (ft au-dessus de la mer) ; surface : la zone commence au sol.
+// Une limite illisible n'écarte pas la zone : hypothèse prudente (plancher au sol, plafond illimité).
+export const UNLIMITED_FT = 99900;
+export function zoneBand(z, groundFt = 0, qnh = STD_HPA) {
+  const lo = isSurface(z.lo) ? null : limitAmslFt(z.lo, groundFt, qnh);
+  const hi = topAmslFt(z.hi, groundFt, qnh);
+  const surface = !isNum(lo);
+  return { floor: surface ? groundFt : lo, ceil: isNum(hi) ? hi : UNLIMITED_FT, surface };
+}
 
 const nf = (x) => Math.round(x).toLocaleString('fr-FR').replace(/ | /g, ' ');
 const round50 = (ft) => Math.round(ft / 50) * 50;
@@ -98,7 +117,7 @@ export function access(z, profile = {}) {
   const FREE = (why, short) => ({ level: ACCESS.FREE, why, short });
   switch (z.t) {
     case 3: return NO('Zone interdite : survol interdit en permanence.', 'survol interdit');
-    case 1: case 8: case 9: case 25: case 30: case 31:
+    case 1: case 8: case 9: case 16: case 25: case 30: case 31:
       return NO('Zone réglementée : interdite quand elle est active. Son activité se vérifie par NOTAM (SOFIA-Briefing) ; sans certitude, considère-la active.', 'réglementée, considère-la active');
     case 28: return NO('Activité sportive (parachutage, voltige, vol libre) : à éviter quand elle est active ; sans certitude, considère-la active.', 'activité sportive, considère-la active');
     case 29: return NO('Parc ou réserve : vol interdit dans ce volume (respecte la hauteur minimale de survol).', 'vol interdit dans ce volume');
@@ -111,6 +130,12 @@ export function access(z, profile = {}) {
     default: break;
   }
   const cls = className(z);
+  // Zone de contrôle d'aérodrome dont la classe manque dans les données : traitée comme contrôlée
+  if ((z.t === 4 || z.t === 36) && !cls) {
+    return radio
+      ? CARE('Zone de contrôle d’aérodrome (CTR) : autorisation du contrôle obligatoire avant d’entrer.', 'autorisation du contrôle')
+      : NO('Zone de contrôle d’aérodrome (CTR) : autorisation du contrôle par radio obligatoire, interdit sans radio.', 'autorisation radio obligatoire');
+  }
   if (cls === 'A') return NO('Classe A : interdite aux vols à vue.', 'classe A');
   if (cls === 'B' || cls === 'C' || cls === 'D') {
     return radio
@@ -185,9 +210,8 @@ export function analyse(zones, loc, { groundFt = 0, profile = {}, qnh = STD_HPA,
   for (const z of zones) {
     if (!z.g || !z.b) continue;
     if (bboxDistance(z, loc.lat, loc.lon) > radiusKm) continue;
-    const floor = isSurface(z.lo) ? groundFt : limitAmslFt(z.lo, groundFt, qnh);
-    const ceil = limitAmslFt(z.hi, groundFt, qnh);
-    if (!isNum(floor) || !isNum(ceil) || ceil <= groundFt) continue;
+    const { floor, ceil } = zoneBand(z, groundFt, qnh);
+    if (ceil <= groundFt) continue;
     const acc = access(z, profile);
     const item = { z, floor, ceil, acc, floorAgl: Math.max(0, floor - groundFt) };
     if (inZone(z, loc.lat, loc.lon)) {
@@ -239,4 +263,47 @@ export function directionText(dir) {
 export function dataAgeDays(data, nowMs = Date.now()) {
   const t = Date.parse((data && (data.sourceDate || data.generated)) || '');
   return Number.isFinite(t) ? (nowMs - t) / 86400e3 : null;
+}
+
+// ------------------------------------------------------------------ aérodromes
+// Un paramoteur sans radio reste à l'écart des circuits de piste, et loin des largages de parachutistes.
+// Aérodromes à surveiller : tous sauf les hélistations (4, 7), les terrains fermés (8) et le terrain de
+// départ lui-même. Rayons à valider avec le moniteur.
+export const APT = {
+  radiusKm: 2.5,   // circuit de piste
+  paraKm: 4,       // terrain avec parachutage
+  homeKm: 1.5,     // un aérodrome aussi près du terrain de départ est ce terrain : pas d'alerte
+  aboveM: 600,     // au-dessus de cette hauteur sol, on passe au-dessus des circuits (pas des parachutistes)
+};
+
+const aptPos = (ap) => (Array.isArray(ap.p) && isNum(ap.p[0]) && isNum(ap.p[1]) ? { lat: ap.p[1], lon: ap.p[0] } : null);
+const flatKm = (aLat, aLon, bLat, bLon) => Math.hypot((bLat - aLat) * KM_PER_DEG, (bLon - aLon) * KM_PER_DEG * Math.cos((aLat * Math.PI) / 180));
+
+export function airportsToWatch(airports, home = null) {
+  if (!Array.isArray(airports)) return [];
+  return airports.filter((ap) => {
+    const p = aptPos(ap);
+    if (!p || ap.t === 4 || ap.t === 7 || ap.t === 8) return false;
+    return !(home && isNum(home.lat) && isNum(home.lon) && flatKm(home.lat, home.lon, p.lat, p.lon) < APT.homeKm);
+  });
+}
+
+export const airportRadiusKm = (ap) => (ap.sk ? APT.paraKm : APT.radiusKm);
+export const airportName = (ap) => `${ap.n}${ap.icao ? ` (${ap.icao})` : ''}`;
+
+// Aérodromes dont on est trop près, à la hauteur sol donnée (m) : [{ ap, km, dir }], le plus proche d'abord.
+// Au-dessus de APT.aboveM, seuls les terrains avec parachutage comptent (les largages viennent d'en haut).
+export function airportsNear(list, lat, lon, heightM = 0) {
+  const out = [];
+  for (const ap of list || []) {
+    const p = aptPos(ap);
+    if (!p) continue;
+    if (!ap.sk && isNum(heightM) && heightM >= APT.aboveM) continue;
+    const km = flatKm(lat, lon, p.lat, p.lon);
+    if (km > airportRadiusKm(ap)) continue;
+    let dir = (Math.atan2((p.lon - lon) * Math.cos((lat * Math.PI) / 180), p.lat - lat) * 180) / Math.PI;
+    if (dir < 0) dir += 360;
+    out.push({ ap, km, dir });
+  }
+  return out.sort((a, b) => a.km - b.km);
 }

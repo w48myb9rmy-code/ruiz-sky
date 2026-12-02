@@ -64,7 +64,7 @@
   <button id="btnSettings" class="icbtn" type="button" aria-label="Réglages" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
 </header>
 
-<div id="updateBar" class="updatebar" hidden>Nouvelle version installée. <button id="updateBtn" type="button">Recharger</button></div>
+<div id="updateBar" class="updatebar" hidden>Nouvelle version prête. <button id="updateBtn" type="button">Recharger</button></div>
 <div id="banner" class="banner" role="status" hidden></div>
 
 <main id="main">
@@ -451,7 +451,7 @@
   <div class="helpbody">
     <p class="helpwarn"><b>RUIZ SKY t'aide à décider, il ne décide pas pour toi.</b> La manche à air, le ciel, ton moniteur, la météo aéronautique officielle, la carte OACI et les NOTAM restent la référence.</p>
     <h3>Prévision</h3>
-    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages › Mon profil), au pire des cinq modèles et des scénarios d'ensemble : ✓ dans tes limites, ! proche ou incertain, ✕ hors limites, ? impossible de conclure. Touche une case pour voir pourquoi.</p>
+    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages › Mon profil), au pire des cinq modèles et des scénarios d'ensemble : ✓ dans tes limites, ! proche ou incertain, ✕ hors limites, ? impossible de conclure. Touche une case pour voir pourquoi. Le verdict d'une heure vaut pour cette heure-là (les rafales sont celles de l'heure écoulée) : regarde toujours aussi la suivante. Tant que les zones aériennes ne sont pas téléchargées, il reste au mieux orange.</p>
     <p>Les tableaux donnent le vent du sol à 1 500 m modèle par modèle, le ciel et l'air. Les <b>mesures en direct</b> des balises corrigent la prévision du jour vers le haut si le vent réel est plus fort que prévu, jamais vers le bas.</p>
     <p>Le bloc <b>Espace aérien</b> dit jusqu'où tu peux monter au-dessus du terrain et quelles zones éviter autour, selon que tu as une radio et un transpondeur.</p>
     <h3>Windgram</h3>
@@ -459,18 +459,21 @@
     <h3>Carte</h3>
     <p>Vent prévu par AROME à la hauteur choisie, chargé tout seul là où tu regardes : plus tu zoomes (à deux doigts ou avec + et −), plus il y a de flèches, jusqu'à la maille du modèle. Pour refermer une bulle d'informations : touche la carte ou le bouton ×. À côté de chaque flèche, le vent moyen ; en orange ou en rouge : proche ou au-delà de tes limites, rafales comprises (touche la flèche pour voir les rafales). Le bouton à quatre coins, au-dessus du zoom, met la carte en plein écran (sauf en vol, où le panneau de vol reste affiché). Pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
     <h3>Nav</h3>
-    <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées). Renseigne d'abord ta machine (Réglages › Ma machine).</p>
+    <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées ou frôlées, aérodromes et terrains de parachutage trop proches). Renseigne d'abord ta machine (Réglages › Ma machine).</p>
     <h3>Prévol</h3>
     <p>La check-list avant vol, dans l'ordre : de la décision météo la veille au check final juste avant de décoller, en passant par l'espace aérien, les papiers, la visite du paramoteur et de l'aile, le secours et la chauffe. Chaque point est détaillé ; certains ouvrent l'onglet utile ou un site officiel. Les cases restent cochées pour la journée et repartent à zéro le lendemain. Elle ne remplace ni ta formation, ni la notice de ton matériel, ni ton moniteur.</p>
     <h3>Vol</h3>
-    <p>Touche « Démarrer le vol » au sol, au terrain : l'altitude se cale et le son des alarmes s'active. Garde l'écran allumé et l'appli ouverte. Les alarmes : zone interdite proche ou traversée, plancher trop proche, carburant, fin du jour, GPS perdu.</p>
+    <p>Touche « Démarrer le vol » au sol, au terrain : l'altitude se cale et le son des alarmes s'active. Garde l'écran allumé et l'appli ouverte. Les alarmes : zone interdite proche ou traversée, plancher ou plafond de zone trop proche, aérodrome ou parachutage proche, carburant, fin du jour, GPS perdu.</p>
     <h3>Ce que l'appli ne sait pas</h3>
     <ul>
       <li>Les NOTAM, les zones temporaires du jour et l'activité réelle du réseau militaire très basse altitude : consulte <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol.</li>
+      <li>Si un aérodrome ou un terrain de parachutage est en activité : elle signale qu'il est proche, pas ce qui s'y passe.</li>
       <li>Le relief sous toi en vol (la hauteur est comptée depuis le terrain de départ).</li>
       <li>Ce qui se passe écran verrouillé : le GPS s'arrête.</li>
       <li>Les effets très locaux (brise de mer, turbulences derrière un obstacle) que les modèles ne voient pas.</li>
     </ul>
+    <h3>Mises à jour</h3>
+    <p>Quand une nouvelle version est prête, un bandeau propose de recharger. Rien ne change tant que tu ne le touches pas (jamais pendant un vol) ; sinon elle s'installe à la prochaine ouverture de l'appli.</p>
     <h3>Sources</h3>
     <p>Prévisions : Open-Meteo (Météo-France, DWD, ECMWF). Mesures : OpenWindMap / Pioupiou, METAR. Satellite : EUMETSAT. Radar : RainViewer. Zones et aérodromes : OpenAIP. Fonds de carte : IGN, OpenStreetMap.</p>
     <p>Ce qu'il faut vérifier avant de faire confiance à l'appli est décrit dans le <a href="https://github.com/w48myb9rmy-code/ruiz-sky/blob/main/VERIFICATION.md" rel="noopener">cahier de vérification</a>.</p>

@@ -1,10 +1,11 @@
 // RUIZ SKY — préparation de navigation sur la carte (lot 6)
 // La route part du terrain ; chaque toucher sur la carte ajoute un point ; les points se déplacent au doigt.
 import { layerGroup, marker, divIcon, polyline } from '../vendor/leaflet/leaflet.js';
-import { AERO_MARGIN_MIN } from './config.js';
+import { AERO_MARGIN_MIN, AIR } from './config.js';
 import { evaluateRoute, briefingText, routeGpx, normalizeMachine, fmtMin, LEVEL } from './nav.js';
 import { fmtSpeed, speedLabel, cardinal } from './units.js';
-import { isNum, esc, $, zonedIso, dayLabel } from './util.js';
+import { isNum, esc, $, zonedIso, dayLabel, wallToMs } from './util.js';
+import { sunInstants } from './sun.js';
 
 const LEVEL_COLOR = ['#178a4c', '#e08a00', '#cc2f26'];
 const LEVEL_TEXT = ['Navigation possible selon la préparation', 'Navigation à revoir', 'Navigation à ne pas faire ainsi'];
@@ -39,7 +40,8 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
   function depMs() {
     const t = getTime();
     if (!t) return null;
-    return Date.parse(`${t}:00Z`) - off() * 1000;
+    const ms = wallToMs(t, tz(), off());
+    return Number.isFinite(ms) ? ms : null;
   }
 
   function evaluate() {
@@ -48,21 +50,23 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
     const dep = depMs();
     if (!pts || pts.length < 2 || dep == null) { last = null; return null; }
     const date = getTime().slice(0, 10);
-    const sun = st.data && st.data.sun && st.data.sun[date];
-    const toMs = (iso) => Date.parse(`${iso}:00Z`) - off() * 1000;
+    const sun = sunInstants(st.data && st.data.sun && st.data.sun[date], tz(), off());
     const an = st.airAn;
     last = evaluateRoute(pts, {
       machine: st.machine,
       depMs: dep,
       isoAt,
       winds,
-      sunriseMs: sun ? toMs(sun.sunrise) : null,
-      sunsetMs: sun ? toMs(sun.sunset) : null,
-      nightMs: sun ? toMs(sun.sunset) + AERO_MARGIN_MIN * 60e3 : null,
+      sunriseMs: sun ? sun.riseMs : null,
+      sunsetMs: sun ? sun.setMs : null,
+      nightMs: sun ? sun.setMs + AERO_MARGIN_MIN * 60e3 : null,
       zones: st.air && st.air.zones && st.air.zones.zones,
+      zonesMissing: !(st.air && st.air.zones && Array.isArray(st.air.zones.zones)),
+      airports: st.air && st.air.airports && st.air.airports.airports,
+      airportsMissing: !(st.air && st.air.airports && Array.isArray(st.air.airports.airports)),
       profile: st.profile,
       groundFt: st.data && isNum(st.data.elevation) ? st.data.elevation / 0.3048 : 0,
-      qnh: an && isNum(an.qnh) ? an.qnh : undefined,
+      qnh: an && isNum(an.qnh) ? an.qnh : AIR.qnhFallback,
       aloftLimit: st.profile && st.profile.limits ? st.profile.limits.aloft : null,
       verdictAt: (iso) => { const v = st.verdicts && st.verdicts.get(iso); return v ? v.level : null; },
     });
@@ -141,7 +145,7 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
       + `<p class="navtot"><b>${esc(nf1(T.dist))} km</b> · <b>${esc(fmtMin(T.min))}</b> · ${esc(nf1(T.fuel))} L (reste ${esc(nf1(Math.max(0, T.fuelLeft)))} L) · ${esc(day)}, départ ${esc(hhmm(T.depart))} → arrivée ${esc(hhmm(T.arrival))}</p>`;
     $('#navIssues').innerHTML = ev.issues.length
       ? ev.issues.map((x) => `<li class="l${x.level}">${x.level === LEVEL.NO ? '✕' : '!'} ${esc(x.text)}</li>`).join('')
-      : '<li class="l0">✓ Aucune alerte : vent, carburant, réserve, jour aéronautique et zones aériennes connues sont compatibles.</li>';
+      : '<li class="l0">✓ Aucune alerte : vent, carburant, réserve, jour aéronautique, zones aériennes et aérodromes connus sont compatibles.</li>';
     const pts = route();
     const name = (k) => (k === 0 || (n.loop && k === pts.length - 1) ? esc(pts[k].name) : `Point ${k + 1}`);
     $('#navLegs').innerHTML = ev.legs.map((l, k) => `<li class="l${l.level}"><b>${name(k)} → ${name(k + 1)}</b>`

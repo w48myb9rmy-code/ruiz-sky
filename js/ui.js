@@ -5,6 +5,7 @@ import { interpolateProfile, windClass, spreadClass, findInversion, condensation
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
 import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel } from './util.js';
 import { thermalAt } from './thermal.js';
+import { runIsLate } from './verdict.js';
 
 export const modelByKey = (k) => MODELS.find((m) => m.key === k);
 export const labelOf = (k) => (modelByKey(k) ? modelByKey(k).label : k);
@@ -176,8 +177,9 @@ export function buildSurfaceTable(d, cols, st, extra = {}) {
 
 // Liste des jours avec leurs créneaux (bandeau coloré du jour aéronautique)
 const hourTxt = (t) => `${Number(t.slice(11, 13))} h`;
+// Une heure seule est écrite « vers 14 h » : le verdict vaut pour 14 h, pas pour toute l'heure qui suit
 function rangesText(ranges) {
-  return ranges.map((r) => (r.start === r.end ? hourTxt(r.start) : `${hourTxt(r.start)}–${hourTxt(r.end)}`)).join(', ');
+  return ranges.map((r) => (r.start === r.end ? `vers ${hourTxt(r.start)}` : `${hourTxt(r.start)}–${hourTxt(r.end)}`)).join(', ');
 }
 export function slotSummary(slots) {
   if (!slots || !slots.ranges.length) return { cls: 'v2', text: 'Aucun créneau dans tes limites' };
@@ -356,8 +358,7 @@ export function buildRuns(d, meta, fetchedAt, nowMs) {
       status = '<em class="st">?</em>';
       detail = 'heure de calcul inconnue';
     } else {
-      const ageH = (nowMs - r.avail * 1000) / 3600e3;
-      const late = ageH > r.interval / 3600 + 3;
+      const late = runIsLate(r, nowMs) === true;
       status = late ? '<em class="st warn">en retard</em>' : '<em class="st ok">à jour</em>';
       detail = `calcul du ${esc(fmt(r.init * 1000))}, publié ${esc(fmt(r.avail * 1000).replace(/^.* à /, 'à '))}`;
     }

@@ -7,10 +7,10 @@ import { PREVOL, PREVOL_TOTAL, prevolState, prevolProgress, renderPrevol } from 
 const VIEWS = ['forecast', 'windgram', 'map', 'nav', 'vol'];
 const keys = () => PREVOL.flatMap((s) => s.items.map((it) => `${s.id}.${it.id}`));
 
-test('Prévol : 11 parties dans l\'ordre, 62 points, identifiants uniques et textes complets', () => {
+test('Prévol : 11 parties dans l\'ordre, 63 points, identifiants uniques et textes complets', () => {
   assert.equal(PREVOL.length, 11);
   assert.deepEqual(PREVOL.map((s) => s.id), ['decide', 'air', 'pilote', 'plan', 'site', 'machine', 'aile', 'secours', 'chauffe', 'deco', 'final']);
-  assert.equal(PREVOL_TOTAL, 62);
+  assert.equal(PREVOL_TOTAL, 63);
   assert.equal(new Set(keys()).size, PREVOL_TOTAL);
   assert.equal(new Set(PREVOL.map((s) => s.id)).size, PREVOL.length);
   for (const s of PREVOL) {
@@ -28,9 +28,13 @@ test('Prévol : 11 parties dans l\'ordre, 62 points, identifiants uniques et tex
 test('Prévol : les points qui comptent pour un débutant sans radio sont bien là', () => {
   const all = PREVOL.flatMap((s) => s.items.map((it) => `${it.t} ${it.d}`)).join('\n');
   for (const word of ['NOTAM', 'RTBA', 'RMZ', 'jour aéronautique', 'Vol de nuit'.toLowerCase(), 'brise', 'orage', 'réserve', 'hélice', 'coupe-circuit',
-    'suspente', 'parachute de secours'.toLowerCase(), 'cuissardes', 'assurance', 'préfecture', '150 m']) {
+    'suspente', 'parachute de secours'.toLowerCase(), 'cuissardes', 'assurance', 'arrêté du préfet', 'déclaration préalable au maire', '150 m',
+    'circuit de piste', 'saute en parachute', '0 800 24 54 66', 'Jamais plein gaz', 'pouce sur le coupe-circuit']) {
     assert.ok(all.toLowerCase().includes(word.toLowerCase()), word);
   }
+  // L'aérodrome et le parachutage viennent avec l'espace aérien, et ouvrent la carte
+  const apt = PREVOL.find((x) => x.id === 'air').items.find((it) => it.id === 'aerodromes');
+  assert.equal(apt.go, 'map');
   // Le check final se termine par la règle du doute
   assert.equal(PREVOL.at(-1).items.at(-1).id, 'f-doute');
 });
@@ -63,10 +67,10 @@ test('Prévol : la page liste toutes les parties et toutes les cases, ouvre la p
   assert.equal((empty.match(/ checked/g) || []).length, 0);
   assert.match(empty, /data-sec="decide" open/);
   assert.equal((empty.match(/<details[^>]* open>/g) || []).length, 1);
-  assert.match(empty, /id="pvCount" class="pvcount">0 \/ 62</);
+  assert.match(empty, /id="pvCount" class="pvcount">0 \/ 63</);
   assert.match(empty, /data-pv="reset" disabled/);
   assert.match(empty, /Choisis un terrain/);
-  assert.match(empty, /Encore 62 points à vérifier/);
+  assert.match(empty, /Encore 63 points à vérifier/);
   // Chaque lien officiel s'ouvre à part et chaque bouton d'onglet existe
   for (const href of ['https://aviation.meteo.fr/', 'https://sofia-briefing.aviation-civile.gouv.fr/', 'https://www.sia.aviation-civile.gouv.fr/', 'https://ffplum.fr/images/pdf/MEMO_BD.pdf']) {
     assert.ok(empty.includes(`href="${href}" target="_blank" rel="noopener"`), href);
@@ -91,7 +95,7 @@ test('Prévol : la page liste toutes les parties et toutes les cases, ouvre la p
   const all = {};
   for (const k of keys()) all[k] = true;
   const full = renderPrevol({ date: 'x', done: all }, {});
-  assert.match(full, /pvcount done">62 \/ 62</);
+  assert.match(full, /pvcount done">63 \/ 63</);
   assert.match(full, /Tout est vérifié\. Bon vol !/);
   assert.match(full, /class="block pvend ok"/);
 });
@@ -102,7 +106,7 @@ test('Prévol : pas de bouton vers un onglet masqué dans les réglages', () => 
   assert.equal(gos(renderPrevol(st, {})), 'forecast,map,nav,vol,windgram');
   assert.equal(gos(renderPrevol(st, {}, { views: ['windgram', 'map', 'prevol'] })), 'forecast,map,windgram');
   assert.equal(gos(renderPrevol(st, {}, { views: [] })), 'forecast');
-  // Le contenu ne change pas : toujours 62 cases, et la partie demandée s'ouvre
+  // Le contenu ne change pas : toujours 63 cases, et la partie demandée s'ouvre
   const html = renderPrevol(st, {}, { views: [], open: 'aile' });
   assert.equal((html.match(/type="checkbox"/g) || []).length, PREVOL_TOTAL);
   assert.match(html, /data-sec="aile" open/);

@@ -5,16 +5,16 @@ import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPl
 import { interpolateProfile, condensationHeight } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
 import { aeroWindow, isAeroDay, minToHHMM } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec } from './util.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel } from './util.js';
 import {
   buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale, buildSlots,
   sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, VERDICT_SYM, thermalsAt, slotSummary,
 } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
-import { evaluateHour, normalizeProfile, daySlots, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
+import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
 import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
-import { analyse as analyseAir, verdictReasons as airReasons } from './airspace.js';
+import { analyse as analyseAir, verdictReasons as airReasons, dataAgeDays } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
 import { loadAirData } from './airdata.js';
 import { limitState, BLOCK_MS } from './quota.js';
@@ -64,7 +64,10 @@ const S = {
   lastLimit: null, // limite du serveur météo gratuit atteinte : 'minute', 'hour' ou 'day'
   retryAt: 0, // nouvel essai automatique prévu (ms)
   retryTimer: null,
+  lastTry: 0, // dernière demande de prévision (ms)
+  clockKey: '', // heure affichée comme « maintenant » et ancienneté de la prévision, au dernier affichage
   hadController: false,
+  updated: false, // une nouvelle version de l'appli vient de s'installer (page à recharger)
 };
 S.settings.tabs = normTabs(S.settings.tabs);
 
@@ -203,6 +206,15 @@ function computeVerdicts() {
   computeObs();
   computeAir();
   const air = airReasons(S.airAn);
+  // Zones aériennes absentes ou trop anciennes : l'espace aérien n'est pas vérifié, pas de vert
+  if (!S.airAn) {
+    air.push({ level: 1, text: S.air.loading ? 'Zones aériennes en cours de chargement : espace aérien pas encore vérifié.' : 'Zones aériennes non chargées : espace aérien non vérifié (carte OACI, SOFIA-Briefing).' });
+  } else {
+    const age = dataAgeDays(S.air.zones);
+    if (isNum(age) && age > AIR.oldDays) air.push({ level: 1, text: `Zones aériennes vieilles de ${Math.floor(age)} jours : ouvre l'appli avec du réseau pour les mettre à jour, et vérifie la carte OACI.` });
+  }
+  // Tous les modèles reçus sont en retard sur leur rythme de calcul (panne à la source) : pas de vert
+  if (allRunsLate(d, S.meta)) air.push({ level: 1, text: 'Tous les modèles sont en retard sur leur rythme de calcul : prévision moins fraîche que d\'habitude (voir « Fraîcheur des données »).' });
   const nowIso = localNowIso(d);
   const nowHour = nowIso.slice(0, 13);
   const nextHour = zonedIso(Date.now() + 3600e3, tz(), d.utcOffset).slice(0, 13);
@@ -211,7 +223,7 @@ function computeVerdicts() {
     const sun = d.sun[t.slice(0, 10)];
     const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
     const h = t.slice(0, 13);
-    const opts = { win, stale, ens: S.ens, air };
+    const opts = { win, noSun: !sun, stale, ens: S.ens, air };
     if (S.obs && S.obs.recal && t.slice(0, 10) === today && h >= nowHour) opts.adjust = S.obs.recal;
     if (S.obs && S.obs.live && (h === nowHour || h === nextHour)) opts.live = S.obs.live;
     map.set(t, evaluateHour(d, t, S.profile, terr, opts));
@@ -330,6 +342,7 @@ function renderAll() {
     return;
   }
   if (S.day >= S.data.dates.length) S.day = 0;
+  S.clockKey = clockKey();
   if (!S.data.models[S.settings.model]) {
     const alt = MODEL_ORDER_FOR_PROFILE.find((k) => S.data.models[k]);
     if (alt) S.settings.model = alt;
@@ -349,6 +362,29 @@ function renderAll() {
   $('#scaleUnit').textContent = speedLabel(S.settings.speed);
   if (S.view === 'windgram') renderWg();
   if (mapApi) mapApi.onData();
+}
+
+// L'appli reste ouverte : l'heure « maintenant », les créneaux du jour et l'ancienneté de la prévision
+// doivent suivre l'horloge, sans attendre qu'on quitte l'appli et qu'on y revienne
+const clockKey = () => (S.data && S.data.times.length ? `${localNowIso(S.data).slice(0, 13)}|${isStale() ? 1 : 0}` : '');
+
+function clockTick() {
+  if (document.visibilityState !== 'visible' || !S.loc || S.loading) return;
+  const ageMin = S.fetchedAt ? (Date.now() - S.fetchedAt) / 60000 : Infinity;
+  // Prévision de plus de 30 min : nouvelle demande (au plus une toutes les 5 min si le serveur ne répond pas)
+  if (ageMin > REFRESH_MIN && navigator.onLine && !(S.retryAt > Date.now()) && Date.now() - S.lastTry > 5 * 60e3) { refresh(); return; }
+  if (S.data && S.data.times.length && clockKey() !== S.clockKey) renderAll();
+}
+
+// Verdict « maintenant » : le pire de l'heure en cours et de l'heure pleine suivante (voir nowLevel)
+function nowVerdict() {
+  const d = S.data;
+  if (!d || !S.verdicts) return null;
+  const h0 = `${localNowIso(d).slice(0, 13)}:00`;
+  const h1 = nextHourLabel(h0, tz(), d.utcOffset);
+  const sun = h1 ? d.sun[h1.slice(0, 10)] : null;
+  const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
+  return nowLevel((h) => S.verdicts.get(h), h0, h1, !!h1 && isAeroDay(h1, win));
 }
 
 // Heures du jour aéronautique de chaque jour, et créneaux (aujourd'hui : heures à venir seulement)
@@ -396,11 +432,26 @@ function renderTables() {
   const d = S.data;
   const date = d.dates[S.day];
   const cols = buildColumns(d, date, S.settings, localNowIso(d));
+  // Détail d'une case ouvert : il reste ouvert, mis à jour, quand les tableaux sont redessinés en
+  // arrière-plan (prévision actualisée, zones arrivées, heure qui change) et que la case existe toujours
+  const box = $('#cellInfo');
+  const sel = box.hidden ? null : document.querySelector('#surfaceTable td.sel, #profileTable td.sel');
+  const keep = sel ? { table: sel.closest('table').id, x: sel.dataset.x, top: box.scrollTop } : null;
   $('#sunLine').innerHTML = sunLine(cols);
   $('#surfaceTable').innerHTML = buildSurfaceTable(d, cols, S.settings, { verdicts: S.verdicts, profileLabel: LEVEL_NAMES[S.profile.level] });
   $('#profileTable').innerHTML = buildProfileTable(d, cols, S.settings, S.settings.model);
   $('#skyTable').innerHTML = buildSkyTable(d, cols, S.settings, S.settings.model);
   hideInfo();
+  if (keep) {
+    const td = [...document.querySelectorAll(`#${keep.table} td[data-x]`)].find((c) => c.dataset.x === keep.x);
+    const msg = td ? describe(keep.x) : null;
+    if (msg) {
+      td.classList.add('sel');
+      showInfo(msg);
+      box.scrollTop = keep.top;
+      return; // on lisait cette case : les tableaux ne sont pas ramenés sur l'heure en cours
+    }
+  }
   requestAnimationFrame(scrollToNow);
 }
 
@@ -542,6 +593,7 @@ async function refresh({ manual = false } = {}) {
     return;
   }
   S.loading = true;
+  S.lastTry = Date.now();
   S.offline = false;
   setRefreshing(true);
   renderStatus();
@@ -565,7 +617,7 @@ async function refresh({ manual = false } = {}) {
       S.fetchedAt = Date.now();
       S.lastError = null;
       S.data = parseAll(raw);
-      S.ens = parseEnsembles(rawEns);
+      S.ens = parseEnsembles(rawEns, S.data);
       S.rawObs = rawObs;
       S.stationFc = null;
       if (rawObs) {
@@ -635,7 +687,7 @@ function loadCachedThenRefresh() {
     S.rawObs = c.rawObs || null;
     S.stationFc = c.stationFc || null;
     S.fetchedAt = c.fetchedAt || 0;
-    try { S.data = parseAll(S.raw); S.ens = parseEnsembles(S.rawEns); } catch (e) { S.data = null; S.ens = null; }
+    try { S.data = parseAll(S.raw); S.ens = parseEnsembles(S.rawEns, S.data); } catch (e) { S.data = null; S.ens = null; }
   }
   renderAll();
   refresh();
@@ -999,6 +1051,13 @@ async function setView(v) {
     return;
   }
   try {
+    if (!mapApi && !mapPromise && S.updated) {
+      // Une nouvelle version s'est installée depuis l'ouverture : la carte n'est pas encore chargée, et la
+      // charger maintenant mélangerait deux versions. On recharge l'appli, qui rouvre cet onglet.
+      try { sessionStorage.setItem('ruizsky.view', view); } catch (e) { /* rien */ }
+      window.location.reload();
+      return;
+    }
     if (!mapApi) {
       mapPromise = mapPromise || import('./map.js').then((m) => m.createMap(mapCtx));
       mapApi = await mapPromise;
@@ -1302,11 +1361,10 @@ function pvFacts() {
   const d = S.data;
   if (!d || !d.times.length) return out;
   const nowIso = localNowIso(d);
-  const hour = `${nowIso.slice(0, 13)}:00`;
   // Verdicts à jour pour ces données (sinon on attend le prochain affichage)
   const ready = S.verdicts && S.verdicts.has(d.times[0]) && S.verdicts.has(d.times[d.times.length - 1]);
-  const v = ready && S.verdicts.get(hour);
-  if (v) out.verdict = { level: v.level, sym: VERDICT_SYM[v.level], name: VERDICT_NAME[v.level], when: `Maintenant (${Number(hour.slice(11, 13))} h)` };
+  const v = ready && nowVerdict();
+  if (v) out.verdict = { level: v.level, sym: VERDICT_SYM[v.level], name: VERDICT_NAME[v.level], when: `Maintenant (${v.hours.map((h) => `${Number(h.slice(11, 13))} h`).join('–')})` };
   const day = ready && slotDays().find((x) => x.date === nowIso.slice(0, 10));
   if (day && day.evals.length) out.slots = day.slots ? slotSummary(day.slots) : { cls: 'v3', text: 'Plus de créneau aujourd\'hui' };
   const sun = d.sun[nowIso.slice(0, 10)];
@@ -1390,18 +1448,45 @@ function onPrevolClick(e) {
 }
 
 // ------------------------------------------------------- service worker
+// Une nouvelle version s'installe à côté de celle qui tourne et attend : rien ne change sous une page
+// ouverte. Le bandeau « Recharger » la met en service ; sinon elle prend la suite à la prochaine ouverture.
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
-  S.hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').then((reg) => {
+  const sw = navigator.serviceWorker;
+  S.hadController = !!sw.controller;
+  const offer = (reg) => {
+    if (!reg.waiting || !sw.controller) return;
+    S.swReg = reg;
+    $('#updateBar').hidden = false;
+  };
+  sw.register('sw.js').then((reg) => {
+    offer(reg); // une version attend déjà (installée lors d'une ouverture précédente)
+    reg.addEventListener('updatefound', () => {
+      const nw = reg.installing;
+      if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed') offer(reg); });
+    });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') reg.update().catch(() => {});
     });
   }).catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (S.hadController) $('#updateBar').hidden = false;
+  sw.addEventListener('controllerchange', () => {
+    // La nouvelle version vient de prendre la main (bouton « Recharger », ou une autre fenêtre de l'appli) :
+    // cette page est rechargée pour ne pas mélanger deux versions — jamais toute seule pendant un vol
+    if (S.hadController) {
+      S.updated = true;
+      if (!(mapApi && mapApi.flying)) { window.location.reload(); return; }
+      $('#updateBar').hidden = false;
+    }
     S.hadController = true;
   });
+}
+
+function applyUpdate() {
+  if (mapApi && mapApi.flying) { toast('Termine d\'abord le vol : la mise à jour attendra'); return; }
+  const w = S.swReg && S.swReg.waiting;
+  if (!w) { window.location.reload(); return; }
+  w.postMessage('skipWaiting'); // la page se recharge dès que la nouvelle version a pris la main
+  setTimeout(() => window.location.reload(), 4000); // filet de sécurité
 }
 
 // ------------------------------------------------------------- démarrage
@@ -1458,7 +1543,7 @@ function bind() {
   $('#satImg').addEventListener('error', () => { $('#satTime').textContent = 'Image satellite indisponible pour le moment.'; });
   ['#surfaceTable', '#profileTable'].forEach((sel) => $(sel).addEventListener('click', onGridTap));
   $('#cellInfo').addEventListener('click', (e) => { if (e.target.closest('.infoclose')) hideInfo(); });
-  $('#updateBtn').addEventListener('click', () => window.location.reload());
+  $('#updateBtn').addEventListener('click', applyUpdate);
   $('#airMap').addEventListener('click', () => {
     S.settings.mapLayers = { ...(S.settings.mapLayers || {}), zones: true };
     store.save('settings', S.settings);
@@ -1531,9 +1616,14 @@ function init() {
   measureBars();
   bind();
   registerSW();
+  loadAir(); // lancé d'abord : le premier affichage sait que les zones aériennes sont en cours de chargement
   if (S.loc) loadCachedThenRefresh();
   else renderAll();
-  loadAir();
+  setInterval(clockTick, 60e3);
+  // Après un rechargement demandé par une mise à jour : retour sur l'onglet voulu
+  let want = null;
+  try { want = sessionStorage.getItem('ruizsky.view'); sessionStorage.removeItem('ruizsky.view'); } catch (e) { /* rien */ }
+  if (want && tabOn(want)) setView(want);
 }
 
 init();

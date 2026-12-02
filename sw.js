@@ -1,7 +1,7 @@
 // RUIZ SKY — service worker : garde l'appli sur le téléphone pour l'ouvrir sans réseau.
 // Les prévisions ne passent pas par ici : elles vont toujours chercher le réseau,
 // et l'appli garde elle-même la dernière prévision de chaque lieu.
-const VERSION = '1.5.1';
+const VERSION = '1.6.0';
 const CACHE = `ruizsky-${VERSION}`;
 const SHELL = [
   './',
@@ -46,8 +46,21 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
       .then((cache) => cache.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+      // Première installation : rien à attendre. Mise à jour : la nouvelle version, entièrement gardée,
+      // attend que l'appli le demande (bouton « Recharger ») ou qu'elle soit fermée puis rouverte. Elle ne
+      // change donc jamais les fichiers sous une page déjà ouverte (un vol en cours, par exemple).
+      .then(() => (self.registration.active ? caches.keys() : null))
+      .then((keys) => {
+        // Une appli encore en version 1.5 ou plus ancienne ne sait pas demander la mise en service, mais
+        // elle affiche son bandeau « Recharger » dès que la nouvelle version prend la main : on la prend.
+        if (!keys || keys.some((k) => /^ruizsky-(0|1\.[0-5])\./.test(k))) return self.skipWaiting();
+        return undefined;
+      }),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
@@ -59,19 +72,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// La page et son code viennent toujours de la copie gardée AVEC cette version : jamais une page récente
+// avec un ancien code (ou l'inverse), qui pouvait bloquer l'appli à la première ouverture après une mise
+// à jour. Une nouvelle version arrive par la mise à jour de ce service worker : il garde tous les
+// fichiers d'un coup, puis l'appli propose de recharger.
+const SCOPE = new URL('./', self.location).pathname;
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // météo : toujours en direct
   if (req.mode === 'navigate') {
-    // Page : réseau d'abord (pour avoir la dernière version), sinon la copie gardée
+    // Autres pages du site (autocontrôle) : réseau
+    if (url.pathname !== SCOPE && url.pathname !== `${SCOPE}index.html`) return;
     event.respondWith(
-      fetch(req).catch(() => caches.match('./index.html', { ignoreSearch: true })),
+      caches.open(CACHE)
+        .then((c) => c.match('./index.html'))
+        .then((hit) => hit || fetch(req))
+        .catch(() => fetch(req)),
     );
     return;
   }
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)),
-  );
+  event.respondWith((async () => {
+    // L'autocontrôle compare l'appli publiée à l'API : il prend toujours ses fichiers sur le réseau
+    try {
+      const client = event.clientId ? await self.clients.get(event.clientId) : null;
+      if (client && /selftest\.html/.test(client.url)) return await fetch(req);
+    } catch (e) { /* hors ligne : copie gardée ci-dessous */ }
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    return hit || fetch(req);
+  })());
 });

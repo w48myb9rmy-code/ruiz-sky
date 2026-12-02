@@ -25,7 +25,7 @@ import { arrow, VERDICT_SYM, VERDICT_NAME } from './ui.js';
 import { fmtSpeed, speedLabel, speedFromKmh, cardinal } from './units.js';
 import { windClass } from './wind.js';
 import { aeroWindow, minutesOf } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec } from './util.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel } from './util.js';
 
 const DATA_CACHE = 'ruizsky-data';
 const FIELD_KEY = './__vents-carte-2.json';
@@ -154,23 +154,29 @@ function initLeaflet() {
   M.flight = createFlight({ map: M.map, ctx, winds: navWinds });
 }
 
-// Vents candidats pour une branche de navigation : point AROME de la carte le plus proche (s'il est chargé)
-// et les cinq modèles du terrain, à la hauteur de croisière. Le calcul retient le pire.
+// Vents candidats pour une branche de navigation (ou le retour au terrain en vol) : point AROME de la
+// carte le plus proche (s'il est chargé) et les cinq modèles du terrain, à la hauteur de croisière.
+// L'instant du vol tombe entre deux heures de prévision : on prend l'heure en cours ET la suivante,
+// et le calcul retient le pire (un vent qui forcit dans l'heure n'est pas vu trop tard).
 function navWinds(lat, lon, iso, h) {
   const out = [];
-  const n = nearestRecord(M.recs.values(), lat, lon, (r) => r.lattice === 'arome' && hasWindAt(r, iso));
-  if (n && n.km <= 3) {
-    const w = windAt(n.rec, iso, h);
-    if (w) out.push({ speed: w.speed, dir: w.dir, src: 'AROME, carte' });
-  }
   const d = S().data;
-  if (d) {
+  const next = nextHourLabel(iso, tzOf(), offOf());
+  for (const t of [iso, next]) {
+    if (!t) continue;
+    const tag = t === iso ? '' : `, prévu ${Number(t.slice(11, 13))} h`;
+    const n = nearestRecord(M.recs.values(), lat, lon, (r) => r.lattice === 'arome' && hasWindAt(r, t));
+    if (n && n.km <= 3) {
+      const w = windAt(n.rec, t, h);
+      if (w) out.push({ speed: w.speed, dir: w.dir, src: `AROME, carte${tag}` });
+    }
+    if (!d) continue;
     for (const m of MODELS) {
       const md = d.models[m.key];
-      const k = md ? md.idx.get(iso) : undefined;
+      const k = md ? md.idx.get(t) : undefined;
       if (k == null) continue;
       const r = interpolateProfile(md.levels[k], h);
-      if (r) out.push({ speed: r.speed, dir: r.dir, src: m.label });
+      if (r) out.push({ speed: r.speed, dir: r.dir, src: `${m.label}${tag}` });
     }
   }
   return out;

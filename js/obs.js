@@ -174,11 +174,14 @@ export function recalage(compared) {
   };
 }
 
-// Mesure assez proche et récente pour juger l'heure en cours
+// Mesure assez proche et récente pour juger l'heure en cours. S'il y en a plusieurs, la plus forte
+// (vent ou rafale) : une balise abritée tout près ne doit pas masquer une balise exposée un peu plus loin.
 export function liveObservation(compared) {
-  const s = compared.find((x) => x.d <= OBS.liveRadiusKm && x.ageMin <= OBS.liveMaxAgeMin);
-  if (!s) return null;
-  return { name: s.name, d: s.d, ageMin: s.ageMin, wind: s.wind, gust: s.gust, dir: s.dir };
+  const near = (compared || []).filter((x) => x.d <= OBS.liveRadiusKm && x.ageMin <= OBS.liveMaxAgeMin && isNum(x.wind));
+  if (!near.length) return null;
+  const top = (x) => Math.max(x.wind, isNum(x.gust) ? x.gust : 0);
+  const s = near.reduce((a, b) => (top(b) > top(a) ? b : a));
+  return { name: s.name, d: s.d, ageMin: s.ageMin, wind: s.wind, gust: s.gust, dir: s.dir, count: near.length };
 }
 
 // ------------------------------------------------------------------ fiabilité locale (lot 8)

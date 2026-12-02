@@ -6,7 +6,10 @@ import { aeroWindow, isAeroDay } from './sun.js';
 import { interpolateProfile, fromUV } from './wind.js';
 import { buildColumns, buildSurfaceTable, buildProfileTable } from './ui.js';
 import { fmtSpeed } from './units.js';
-import { isNum, esc } from './util.js';
+import { isNum, esc, wallTimes } from './util.js';
+
+// Heures reçues de l'API remises à l'heure murale réelle, comme le fait l'appli (changement d'heure)
+const wall = (j) => wallTimes(j.hourly.time, j.utc_offset_seconds || 0, j.timezone || null);
 import { MAP } from './config.js';
 import { getJson } from './meteo.js';
 import { latticePoints, buildFieldUrl, parseFieldBatch, levelsAt, windAt, surfaceAt, recordTimes, lattice } from './grid.js';
@@ -40,9 +43,10 @@ async function checkPoint(p) {
     let hoursWithData = 0;
     m.sources.forEach((src, si) => {
       const H = r.jsons[si].hourly;
-      H.time.forEach((t, k) => {
+      wall(r.jsons[si]).forEach((t, k) => {
         const i = md.idx.get(t);
         if (i == null) { ok(false, `${m.label} ${t} absent de l'axe`); return; }
+        if (si === 0 && i !== k) return; // heure doublée du passage à l'heure d'hiver : seule la seconde est gardée
         // Vents près du sol : la valeur affichée doit être exactement la valeur brute
         for (const z of src.windHeights) {
           const s = H[`wind_speed_${z}m`][k];
@@ -132,7 +136,7 @@ async function checkPoint(p) {
         const rr = raw[m.key];
         if (!rr.ok) continue;
         const H = rr.jsons[0].hourly;
-        const k = H.time.indexOf(t);
+        const k = wall(rr.jsons[0]).lastIndexOf(t);
         if (k < 0) continue;
         const w = H.wind_speed_10m[k];
         const g = H.wind_gusts_10m[k];
@@ -158,7 +162,7 @@ async function checkPoint(p) {
         const re = rawEns[key];
         if (!re || !re.ok) continue;
         const H = re.json.hourly;
-        const k = H.time.indexOf(t);
+        const k = wall(re.json).lastIndexOf(t);
         if (k < 0) continue;
         let tot = 0; let over = 0;
         for (const name of Object.keys(H)) {
@@ -206,7 +210,7 @@ async function checkGrid(center) {
       maxOff = Math.max(maxOff, Math.abs(j.latitude - r.lat), Math.abs(j.longitude - r.lon));
       cells.add(`${j.latitude}|${j.longitude}`);
       const H = j.hourly;
-      H.time.forEach((t, k) => {
+      wall(j).forEach((t, k) => {
         for (const z of L.windHeights) {
           const sp = H[`wind_speed_${z}m`][k];
           const dir = H[`wind_direction_${z}m`][k];

@@ -8,7 +8,7 @@
 import { MAP, API_FORECAST } from './config.js';
 import { toUV, interpolateProfile } from './wind.js';
 import { ORANGE_RATIO } from './verdict.js';
-import { isNum } from './util.js';
+import { isNum, wallTimes } from './util.js';
 
 const KM_PER_DEG = 111.32;
 const fix4 = (v) => +v.toFixed(4);
@@ -134,12 +134,15 @@ export function parseFieldBatch(key, json, points, at = Date.now()) {
   const out = [];
   let times = null;
   let idx = null;
+  let first = null; // première heure reçue du lot en cours (telle qu'écrite par le serveur)
   points.forEach((p, n) => {
     const j = arr[n];
     const H = j && j.hourly;
     if (!H || !Array.isArray(H.time) || !H.time.length) return;
-    if (!times || times.length !== H.time.length || times[0] !== H.time[0]) {
-      times = H.time.slice();
+    if (!times || times.length !== H.time.length || first !== H.time[0]) {
+      first = H.time[0];
+      // Heures murales réelles (changement d'heure compris), comme dans les tableaux : voir meteo.js
+      times = wallTimes(H.time, j.utc_offset_seconds || 0, j.timezone || null).slice();
       idx = new Map(times.map((t, k) => [t, k]));
     }
     const S = {};

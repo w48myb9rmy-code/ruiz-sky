@@ -4,7 +4,7 @@
 // aéronautique, résumé et fichier GPX du vol.
 import { isNum } from './util.js';
 import { cardinal } from './units.js';
-import { ACCESS, access, inZone, edgeDistance, limitAmslFt, isSurface, bboxDistance } from './airspace.js';
+import { ACCESS, access, inZone, edgeDistance, zoneBand, bboxDistance, airportsNear, airportName } from './airspace.js';
 import { distanceKm, bearing, worstWind } from './nav.js';
 
 export const ALERT = { NONE: 0, WARN: 1, ALARM: 2 };
@@ -14,6 +14,9 @@ export const FLIGHT = {
   warnKm: 1.0,        // zone interdite à moins de 1 km : avertissement
   alarmKm: 0.3,       // à moins de 300 m : alarme
   warnBelowFt: 200,   // plancher interdit à moins de 200 ft au-dessus : avertissement
+  warnAboveFt: 200,   // plafond d'une zone interdite à moins de 200 ft en dessous : avertissement
+  altBadM: 25,        // précision verticale au-delà : altitude trop incertaine pour caler le départ
+  aptScanKm: 8,       // aérodromes examinés autour de la position
   gpsBadM: 50,        // précision horizontale au-delà : GPS imprécis
   gpsStaleS: 10,      // pas de position depuis : GPS perdu
   sunsetWarnMin: 20,  // marge avant la fin du jour aéronautique, temps de retour compris
@@ -61,26 +64,30 @@ export function airspaceAlerts(zones, pos, altFt, { profile = {}, qnh, groundFt 
     const acc = access(z, profile);
     if (acc.level === ACCESS.CARE && z.t === 2) {
       // Zone dangereuse (tirs, largages…) : avertissement si l'on y est, à son altitude
-      const f = isSurface(z.lo) ? -Infinity : limitAmslFt(z.lo, groundFt, qnh);
-      const c = limitAmslFt(z.hi, groundFt, qnh);
-      if (isNum(c) && altFt <= c && (f === -Infinity || altFt >= f) && inZone(z, pos.lat, pos.lon)) {
+      const b = zoneBand(z, groundFt, qnh);
+      if (altFt <= b.ceil && (b.surface || altFt >= b.floor) && inZone(z, pos.lat, pos.lon)) {
         items.push({ level: ALERT.WARN, z, text: `Dans la zone dangereuse ${z.n} : activité possible (tirs, largages). Sors-en si elle est active.` });
       }
       continue;
     }
     if (acc.level !== ACCESS.NO) continue;
-    const floor = isSurface(z.lo) ? -Infinity : limitAmslFt(z.lo, groundFt, qnh);
-    const ceil = limitAmslFt(z.hi, groundFt, qnh);
-    if (!isNum(ceil) || (floor !== -Infinity && !isNum(floor))) continue;
+    const band = zoneBand(z, groundFt, qnh);
+    const floor = band.surface ? -Infinity : band.floor; // zone au sol : jamais « en dessous »
+    const ceil = band.ceil;
     const inside = inZone(z, pos.lat, pos.lon);
     const inBand = altFt >= floor && altFt <= ceil;
     const below = floor !== -Infinity && altFt < floor;
+    const nearBelow = below && floor - altFt < FLIGHT.warnBelowFt;            // la zone commence juste au-dessus
+    const nearAbove = altFt > ceil && altFt - ceil < FLIGHT.warnAboveFt;      // la zone finit juste en dessous
+    const r10 = (ft) => Math.round(ft / 10) * 10;
     if (inside && below && (!ceiling || floor < ceiling.ft)) ceiling = { ft: floor, z };
     if (inside && inBand) {
       items.push({ level: ALERT.ALARM, z, text: `Tu es dans ${z.n} (${acc.short || 'interdit pour toi'}) : sors-en.` });
-    } else if (inside && below && floor - altFt < FLIGHT.warnBelowFt) {
-      items.push({ level: ALERT.WARN, z, text: `${z.n} juste au-dessus : plancher à ${Math.round(floor / 10) * 10} ft, tu es à ${Math.round(altFt / 10) * 10} ft. Descends.` });
-    } else if (!inside && (inBand || (below && floor - altFt < FLIGHT.warnBelowFt))) {
+    } else if (inside && nearBelow) {
+      items.push({ level: ALERT.WARN, z, text: `${z.n} juste au-dessus : plancher à ${r10(floor)} ft, tu es à ${r10(altFt)} ft. Descends.` });
+    } else if (inside && nearAbove) {
+      items.push({ level: ALERT.WARN, z, text: `${z.n} juste en dessous : son plafond est à ${r10(ceil)} ft, tu es à ${r10(altFt)} ft. Ne descends pas.` });
+    } else if (!inside && (inBand || nearBelow || nearAbove)) {
       const e = edgeDistance(z, pos.lat, pos.lon);
       if (e.km <= FLIGHT.alarmKm) items.push({ level: ALERT.ALARM, z, text: `${z.n} à ${Math.round(e.km * 1000 / 10) * 10} m, direction ${cardinal(e.dir)} : fais demi-tour.` });
       else if (e.km <= FLIGHT.warnKm) items.push({ level: ALERT.WARN, z, text: `${z.n} à ${Math.round(e.km * 1000 / 50) * 50} m, direction ${cardinal(e.dir)}.` });
@@ -88,6 +95,21 @@ export function airspaceAlerts(zones, pos, altFt, { profile = {}, qnh, groundFt 
   }
   items.sort((a, b) => b.level - a.level);
   return { level: items.length ? items[0].level : ALERT.NONE, items, ceiling };
+}
+
+// Aérodromes trop proches (circuit de piste, parachutage), à la hauteur sol courante (m)
+// list : aérodromes à surveiller (airportsToWatch). Retour : [{ level, text, ap }]
+export function airportAlerts(list, pos, heightM) {
+  return airportsNear(list, pos.lat, pos.lon, heightM).slice(0, 2).map((x) => {
+    const where = x.km < 0.2 ? 'à ta verticale' : `à ${x.km.toFixed(1).replace('.', ',')} km, direction ${cardinal(x.dir)}`;
+    return {
+      level: ALERT.WARN,
+      ap: x.ap,
+      text: x.ap.sk
+        ? `Parachutage à ${airportName(x.ap)}, ${where} : éloigne-toi.`
+        : `Aérodrome ${airportName(x.ap)} ${where} : reste à l'écart de son circuit de piste.`,
+    };
+  });
 }
 
 // Retour au terrain : distance, route, temps et carburant avec le pire vent connu
@@ -99,7 +121,8 @@ export function returnHome(pos, home, { tas = 40, burn = 4, winds = [] } = {}) {
   const gs = ww ? ww.gs : tas;
   if (!(gs > 0)) return { d, course, min: Infinity, fuel: Infinity, gs: 0, wind: ww && ww.w };
   const min = (d / gs) * 60;
-  return { d, course, min, fuel: (min / 60) * burn, gs, wind: ww && ww.w };
+  // noWind : aucun vent connu à cette heure (prévision absente ou trop ancienne), calcul sans vent
+  return { d, course, min, fuel: (min / 60) * burn, gs, wind: ww && ww.w, noWind: !ww };
 }
 
 // Carburant restant estimé (L) d'après le temps moteur
@@ -108,7 +131,8 @@ export function fuelLeft(machine, elapsedMin) {
 }
 
 // Alertes de vol hors espace aérien : carburant, nuit, GPS
-export function flightAlerts({ fuel, reserveL, back, nowMs, nightMs, gps }) {
+//  nightUnknown : en vol, heure de fin du jour aéronautique inconnue (prévision absente pour aujourd'hui)
+export function flightAlerts({ fuel, reserveL, back, nowMs, nightMs, gps, nightUnknown = false }) {
   const items = [];
   if (gps && gps.stale) items.push({ level: ALERT.ALARM, text: 'Position GPS perdue : les alertes ne fonctionnent plus.' });
   else if (gps && gps.bad) items.push({ level: ALERT.WARN, text: `GPS imprécis (± ${Math.round(gps.acc)} m).` });
@@ -118,10 +142,14 @@ export function flightAlerts({ fuel, reserveL, back, nowMs, nightMs, gps }) {
     else if (margin < 0) items.push({ level: ALERT.ALARM, text: `Carburant : rentre maintenant (retour ${Math.round(back.min)} min, réserve entamée).` });
     else if (margin < reserveL * 0.5) items.push({ level: ALERT.WARN, text: `Carburant : pense au retour (${Math.round(back.min)} min de retour).` });
   }
-  if (isNum(nightMs) && isNum(nowMs) && back && Number.isFinite(back.min)) {
-    const left = (nightMs - nowMs) / 60000 - back.min;
+  if (isNum(nightMs) && isNum(nowMs)) {
+    // Sans terrain de retour connu (ou retour impossible), la fin du jour compte quand même
+    const backMin = back && Number.isFinite(back.min) ? back.min : 0;
+    const left = (nightMs - nowMs) / 60000 - backMin;
     if (left < 0) items.push({ level: ALERT.ALARM, text: 'Fin du jour aéronautique : rentre et pose-toi.' });
-    else if (left < FLIGHT.sunsetWarnMin) items.push({ level: ALERT.WARN, text: `Fin du jour aéronautique dans ${Math.round((nightMs - nowMs) / 60000)} min (retour ${Math.round(back.min)} min).` });
+    else if (left < FLIGHT.sunsetWarnMin) items.push({ level: ALERT.WARN, text: `Fin du jour aéronautique dans ${Math.round((nightMs - nowMs) / 60000)} min${backMin ? ` (retour ${Math.round(backMin)} min)` : ''}.` });
+  } else if (nightUnknown) {
+    items.push({ level: ALERT.WARN, text: 'Heure de fin du jour inconnue (prévision trop ancienne) : surveille le coucher du soleil.' });
   }
   items.sort((a, b) => b.level - a.level);
   return items;

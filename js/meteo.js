@@ -1,7 +1,7 @@
 // Téléchargement et mise en forme des prévisions Open-Meteo
 import { API_FORECAST, API_GEOCODE, API_ENSEMBLE, apiMeta, MODELS, ENSEMBLES, SURFACE_VARS, FORECAST_DAYS } from './config.js';
 import { toUV } from './wind.js';
-import { isNum } from './util.js';
+import { isNum, wallTime, wallTimes, instantOf } from './util.js';
 import { fetchJson } from './net.js';
 
 export function sourceVars(src, primary) {
@@ -88,7 +88,7 @@ export async function fetchEnsembles(loc, opts = {}) {
   const entries = await Promise.all(ENSEMBLES.map(async (e) => {
     try {
       const j = await getJson(buildEnsembleUrl(loc, e), { prio: 2, ...opts });
-      return [e.key, { ok: true, json: { latitude: j.latitude, longitude: j.longitude, hourly: j.hourly } }];
+      return [e.key, { ok: true, json: { latitude: j.latitude, longitude: j.longitude, timezone: j.timezone, utc_offset_seconds: j.utc_offset_seconds, hourly: j.hourly } }];
     } catch (err) {
       return [e.key, { ok: false, error: friendlyError(err) }];
     }
@@ -97,7 +97,8 @@ export async function fetchEnsembles(loc, opts = {}) {
 }
 
 // { clé: { label, grid, idx: Map(heure → indice), members: [{ w: [...], g: [...] }] } }
-export function parseEnsembles(raw) {
+// zone : { timezone, utcOffset } de la prévision, pour d'anciennes données gardées sans leur fuseau
+export function parseEnsembles(raw, zone = null) {
   const out = {};
   if (!raw) return out;
   for (const e of ENSEMBLES) {
@@ -107,7 +108,10 @@ export function parseEnsembles(raw) {
     const suffixes = Object.keys(H).filter((k) => /^wind_speed_10m(_member\d+)?$/.test(k)).map((k) => k.slice('wind_speed_10m'.length));
     const members = suffixes.map((sfx) => ({ w: H[`wind_speed_10m${sfx}`] || [], g: H[`wind_gusts_10m${sfx}`] || [] }));
     if (!members.length) continue;
-    out[e.key] = { label: e.label, grid: { lat: r.json.latitude, lon: r.json.longitude }, idx: new Map(H.time.map((t, i) => [t, i])), members };
+    // Heures murales réelles (voir parseModel)
+    const off = isNum(r.json.utc_offset_seconds) ? r.json.utc_offset_seconds : (zone && zone.utcOffset) || 0;
+    const T = wallTimes(H.time, off, r.json.timezone || (zone && zone.timezone) || null);
+    out[e.key] = { label: e.label, grid: { lat: r.json.latitude, lon: r.json.longitude }, idx: new Map(T.map((t, i) => [t, i])), members };
   }
   return out;
 }
@@ -144,7 +148,11 @@ function dedupe(list) {
 export function parseModel(model, jsons) {
   const P = jsons[0];
   const H = P.hourly;
-  const times = H.time;
+  // Open-Meteo écrit toutes les heures avec le décalage horaire du jour de la demande : après un
+  // changement d'heure (fin mars, fin octobre), elles seraient fausses d'une heure. On les remet à
+  // l'heure murale réelle du lieu (aucun effet les autres jours).
+  const off = P.utc_offset_seconds || 0;
+  const times = wallTimes(H.time, off, P.timezone);
   const n = times.length;
   const col = (name) => (Array.isArray(H[name]) ? H[name] : new Array(n).fill(null));
   const elevation = isNum(P.elevation) ? P.elevation : 0;
@@ -153,8 +161,9 @@ export function parseModel(model, jsons) {
   // Correspondance des heures pour les sources secondaires
   const idxMaps = model.sources.map((_, si) => {
     if (si === 0) return null;
-    const T = jsons[si] && jsons[si].hourly && jsons[si].hourly.time;
-    return T ? new Map(T.map((t, k) => [t, k])) : new Map();
+    const J = jsons[si];
+    const T = J && J.hourly && J.hourly.time;
+    return T ? new Map(wallTimes(T, isNum(J.utc_offset_seconds) ? J.utc_offset_seconds : off, J.timezone || P.timezone).map((t, k) => [t, k])) : new Map();
   });
 
   const md = {
@@ -164,7 +173,7 @@ export function parseModel(model, jsons) {
     elevation,
     grid: { lat: P.latitude, lon: P.longitude },
     timezone: P.timezone,
-    utcOffset: P.utc_offset_seconds || 0,
+    utcOffset: off,
     daily: P.daily,
     w10: col('wind_speed_10m'),
     d10: col('wind_direction_10m'),
@@ -245,20 +254,36 @@ export function parseAll(raw) {
 
   const tset = new Set();
   list.forEach((md) => md.times.forEach((t) => tset.add(t)));
-  const times = [...tset].sort();
-  const dates = [];
-  times.forEach((t, i) => {
-    const date = t.slice(0, 10);
-    if (!dates.length || dates[dates.length - 1].date !== date) dates.push({ date, idx: [] });
-    dates[dates.length - 1].idx.push(i);
-  });
+  let times = [...tset].sort();
+  const group = (ts) => {
+    const out = [];
+    ts.forEach((t, i) => {
+      const date = t.slice(0, 10);
+      if (!out.length || out[out.length - 1].date !== date) out.push({ date, idx: [] });
+      out[out.length - 1].idx.push(i);
+    });
+    return out;
+  };
+  let dates = group(times);
+  // Après un passage à l'heure d'été, la dernière heure reçue tombe à minuit du jour suivant :
+  // ce « jour » en trop, d'une heure, n'est pas affiché
+  const last = dates[dates.length - 1];
+  if (dates.length > FORECAST_DAYS && last.idx.length < 6) {
+    times = times.slice(0, last.idx[0]);
+    dates = group(times);
+  }
 
+  // Lever et coucher du soleil, à l'heure murale réelle, avec leur instant exact (ms)
   const sun = {};
   for (const md of list) {
     const d = md.daily;
-    if (!d || !d.time) continue;
-    d.time.forEach((day, j) => {
-      if (!sun[day] && d.sunrise && d.sunset && d.sunrise[j] && d.sunset[j]) sun[day] = { sunrise: d.sunrise[j], sunset: d.sunset[j] };
+    if (!d || !Array.isArray(d.sunrise) || !Array.isArray(d.sunset)) continue;
+    d.sunrise.forEach((r0, j) => {
+      const s0 = d.sunset[j];
+      if (!r0 || !s0) return;
+      const sunrise = wallTime(r0, md.utcOffset, md.timezone);
+      const day = sunrise.slice(0, 10);
+      if (!sun[day]) sun[day] = { sunrise, sunset: wallTime(s0, md.utcOffset, md.timezone), sunriseMs: instantOf(r0, md.utcOffset), sunsetMs: instantOf(s0, md.utcOffset) };
     });
   }
   return { models, errors, times, dates, sun, elevation: first.elevation, utcOffset: first.utcOffset, timezone: first.timezone };

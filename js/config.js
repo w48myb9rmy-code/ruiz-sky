@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.6.0';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -194,6 +194,7 @@ export const AIR = {
   airportsUrl: `https://raw.githubusercontent.com/${REPO}/data-airspace/airports.json`,
   refreshHours: 12,   // nouvelle tentative de téléchargement au-delà
   staleDays: 7,       // au-delà, les données sont signalées comme anciennes
+  oldDays: 35,        // au-delà, le verdict passe à l'orange (les cartes changent tous les 28 jours)
   radiusKm: 15,       // zones proches listées sous le terrain
   mapFloorFt: 5000,   // carte : zones dont le plancher est plus bas (zones hors de portée masquées)
   qnhFallback: 993,   // pression prudente (hPa) si la prévision n'en donne pas

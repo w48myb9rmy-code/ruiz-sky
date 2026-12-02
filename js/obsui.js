@@ -41,7 +41,7 @@ export function obsSummary(recal, live, compared, unit) {
   const near = compared.filter((s) => s.nModels && s.d <= 25);
   if (!near.length) return { cls: '', text: compared.length ? 'Pas de station assez proche (25 km) pour corriger la prévision.' : 'Pas de mesure disponible pour l’instant.' };
   let txt = `Les mesures proches confirment la prévision (aucune ne dépasse de plus de 15 % le modèle le plus fort).`;
-  if (live) txt += ` Au plus près : ${live.name}, ${fmtSpeed(live.wind, unit)} ${speedLabel(unit)}${isNum(live.gust) ? `, rafales ${fmtSpeed(Math.max(live.gust, live.wind), unit)}` : ''}.`;
+  if (live) txt += ` ${live.count > 1 ? 'Le plus fort mesuré près du terrain' : 'Près du terrain'} : ${live.name}, ${fmtSpeed(live.wind, unit)} ${speedLabel(unit)}${isNum(live.gust) ? `, rafales ${fmtSpeed(Math.max(live.gust, live.wind), unit)}` : ''}.`;
   return { cls: 'ok', text: txt };
 }
 

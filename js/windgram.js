@@ -15,7 +15,7 @@ import { MODELS, FORECAST_DAYS, API_FORECAST } from './config.js';
 import { toUV, interpolateProfile } from './wind.js';
 import { thermalAt, DRY_LAPSE } from './thermal.js';
 import { fmtSpeed, speedFromKmh, speedLabel, fmtHeight, M_PER_FT } from './units.js';
-import { isNum, esc, fmtDec } from './util.js';
+import { isNum, esc, fmtDec, wallTimes } from './util.js';
 import { getJson, friendlyError } from './meteo.js';
 
 // Modèles qui calculent le vent en altitude (AROME HD s'arrête à 100 m)
@@ -169,7 +169,7 @@ export async function fetchExtras(loc, modelKey, opts = {}) {
     try {
       const j = await getJson(url, { prio: 3, ...opts });
       if (!j || !j.hourly || !Array.isArray(j.hourly.time)) throw new Error('réponse vide');
-      return { ok: true, mode, json: { elevation: j.elevation, hourly: j.hourly } };
+      return { ok: true, mode, json: { elevation: j.elevation, timezone: j.timezone, utc_offset_seconds: j.utc_offset_seconds, hourly: j.hourly } };
     } catch (e) {
       last = e;
       const m = String((e && e.message) || e);
@@ -184,7 +184,9 @@ export function parseExtras(md, json) {
   if (!md || !json || !json.hourly || !Array.isArray(json.hourly.time)) return null;
   const H = json.hourly;
   const pres = [...new Set(Object.keys(H).map((k) => k.match(/^geopotential_height_(\d+)hPa$/)).filter(Boolean).map((m) => +m[1]))];
-  const at = new Map(H.time.map((t, i) => [t, i]));
+  // Heures murales réelles, comme la prévision (changement d'heure compris)
+  const off = isNum(json.utc_offset_seconds) ? json.utc_offset_seconds : md.utcOffset || 0;
+  const at = new Map(wallTimes(H.time, off, json.timezone || md.timezone || null).map((t, i) => [t, i]));
   const val = (name, i) => (Array.isArray(H[name]) && isNum(H[name][i]) ? H[name][i] : null);
   const elev = isNum(md.elevation) ? md.elevation : 0;
   return md.times.map((t) => {

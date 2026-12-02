@@ -76,6 +76,13 @@ export function modelValues(md, k, terrain) {
     const r = interpolateProfile(lv, h);
     if (r && (aloft == null || r.speed > aloft)) { aloft = r.speed; aloftH = h; }
   }
+  // Les niveaux calculés par le modèle dans cette tranche comptent aussi : entre deux niveaux dont le vent
+  // tourne, l'interpolation donne un vent plus faible que chacun d'eux (un niveau à 250 m serait manqué)
+  for (const l of lv) {
+    if (!(l.h >= 50 && l.h <= 300)) continue;
+    const sp = Math.hypot(l.u, l.v);
+    if (aloft == null || sp > aloft + 1e-9) { aloft = sp; aloftH = Math.round(l.h / 10) * 10; }
+  }
   let shear = null;
   let shearH = null;
   const r10 = interpolateProfile(lv, 10);
@@ -154,6 +161,8 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
 
   if (opts.stale) add(LEVEL.UNKNOWN, 'Prévision trop ancienne : actualise avant de décider.');
   if (opts.win && !isAeroDay(t, opts.win)) add(LEVEL.RED, 'Nuit aéronautique : le vol de nuit est interdit en ULM.');
+  // Lever et coucher du soleil inconnus pour ce jour : la nuit ne peut pas être exclue
+  if (opts.noSun) add(LEVEL.ORANGE, 'Heures de lever et de coucher du soleil inconnues pour ce jour : jour aéronautique non vérifié.');
   // Espace aérien au-dessus du terrain (zone interdite dès le sol, plafond trop bas)
   if (Array.isArray(opts.air)) for (const r of opts.air) add(r.level, r.text);
 
@@ -214,6 +223,10 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
     spreadT: pick((v) => v.spreadT, false),
   };
 
+  // Donnée essentielle absente chez tous les modèles : le critère ne peut pas être jugé, pas de vert
+  if (!worst.g) add(LEVEL.ORANGE, 'Rafales non fournies par les modèles à cette heure : prévision incomplète.');
+  if (!worst.aloft) add(LEVEL.ORANGE, 'Vent en l\'air (50 à 300 m) non fourni par les modèles à cette heure : prévision incomplète.');
+
   checkMax(worst.w, L.wind, (b) => `Vent moyen ${fv(b.val, L.wind)} km/h (${b.m.label})`);
   checkMax(worst.g, L.gust, (b) => `Rafales ${fv(b.val, L.gust)} km/h (${b.m.label})`);
   checkMax(worst.spread, L.spread, (b) => `Écart rafales − vent moyen ${fv(b.val, L.spread)} km/h (${b.m.label})`);
@@ -223,8 +236,10 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
   // Vent de travers : sans axe renseigné, on ne peut pas l'exclure
   if (terrain && (terrain.anyDir || isNum(terrain.axis))) {
     checkMax(worst.cross, L.cross, (b) => `Vent de travers ${fv(b.val, L.cross)} km/h en rafales (${b.m.label})`);
-  } else if (worst.g && worst.g.val >= L.cross) {
-    add(LEVEL.ORANGE, `Axe de décollage non renseigné : le vent de travers pourrait atteindre ${fmt(worst.g.val)} km/h · ta limite ${fmt(L.cross)}`);
+  } else {
+    // Sans rafales annoncées, le vent moyen sert de repère
+    const ref = worst.g || worst.w;
+    if (ref && ref.val >= L.cross) add(LEVEL.ORANGE, `Axe de décollage non renseigné : le vent de travers pourrait atteindre ${fmt(ref.val)} km/h · ta limite ${fmt(L.cross)}`);
   }
 
   // Décollage à pied sans vent : tous les modèles sous 5 km/h
@@ -310,6 +325,32 @@ export function evaluateHour(d, t, profile, terrain, opts = {}) {
     if (ref) heading = { deg: takeoffHeading(terrain.axis, ref.v.dir), head: ref.v.w * Math.cos((ref.v.dir - takeoffHeading(terrain.axis, ref.v.dir)) * D2R) };
   }
   return { level, reasons, n: vals.length, worst, proba, heading };
+}
+
+// Calcul d'un modèle « en retard » : publié depuis plus longtemps que son rythme habituel + 3 h.
+// r : { avail (s), interval (s) } lu dans le fichier « heure de calcul » d'Open-Meteo ; null si inconnu.
+export function runIsLate(r, nowMs = Date.now()) {
+  if (!r || !isNum(r.avail) || !isNum(r.interval)) return null;
+  return (nowMs - r.avail * 1000) / 3600e3 > r.interval / 3600 + 3;
+}
+
+// Tous les modèles reçus (au moins deux d'heure de calcul connue) sont-ils en retard ? La prévision
+// affichée date alors de calculs anciens : elle ne doit pas donner de vert.
+export function allRunsLate(d, meta, nowMs = Date.now()) {
+  if (!d || !meta) return false;
+  const st = MODELS.filter((m) => d.models[m.key]).map((m) => runIsLate(meta[m.sources[0].meta], nowMs)).filter((x) => x != null);
+  return st.length >= 2 && st.every(Boolean);
+}
+
+// Verdict « maintenant » : l'instant présent est entre deux heures de prévision. On retient le pire de
+// l'heure en cours (h0) et de l'heure pleine suivante (h1) quand celle-ci est encore de jour : à 12 h 50,
+// c'est surtout la prévision de 13 h qui compte, et ses rafales sont celles de l'heure qui s'écoule.
+// get(heure) → verdict { level } ou rien. Retour : { level, hours } ou null.
+export function nowLevel(get, h0, h1, h1IsDay) {
+  const v0 = get(h0);
+  if (!v0) return null;
+  const v1 = h1 && h1IsDay ? get(h1) : null;
+  return v1 ? { level: Math.max(v0.level, v1.level), hours: [h0, h1] } : { level: v0.level, hours: [h0] };
 }
 
 // Créneaux d'une journée : plages consécutives du meilleur niveau atteint (dans le jour aéronautique)

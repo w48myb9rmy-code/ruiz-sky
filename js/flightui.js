@@ -3,7 +3,9 @@
 // en arrière-plan. L'écran est donc maintenu allumé pendant le vol (quand le téléphone le permet).
 import { layerGroup, marker, divIcon, polyline, circle } from '../vendor/leaflet/leaflet.js';
 import { AERO_MARGIN_MIN, AIR } from './config.js';
-import { ALERT, FLIGHT, motion, smooth, smoothAngle, zonesAround, airspaceAlerts, returnHome, flightAlerts, fuelLeft, shouldRecord, trackSummary, trackGpx, mToFt } from './flight.js';
+import { ALERT, FLIGHT, motion, smooth, smoothAngle, zonesAround, airspaceAlerts, airportAlerts, returnHome, flightAlerts, fuelLeft, shouldRecord, trackSummary, trackGpx, mToFt } from './flight.js';
+import { airportsToWatch } from './airspace.js';
+import { sunInstants } from './sun.js';
 import { normalizeMachine, distanceKm, fmtMin } from './nav.js';
 import { fmtSpeed, speedLabel, cardinal } from './units.js';
 import { isNum, esc, $, zonedIso, shortDateTime } from './util.js';
@@ -29,7 +31,7 @@ export function createFlight({ map, ctx, winds }) {
   const F = {
     active: false, flying: false, watchId: null, wake: null, audio: null, muted: false, follow: true,
     pos: null, gs: null, trk: null, start: null, altOffset: 0, startAlts: [], track: [],
-    zones: [], zonesAt: null, alerts: [], level: 0, lastBeep: 0, timer: null, saveTimer: null, gpsError: null,
+    zones: [], zonesAt: null, zonesKnown: false, apts: [], aptsKnown: false, alerts: [], level: 0, lastBeep: 0, timer: null, saveTimer: null, gpsError: null,
     me: null, accCircle: null, line: null, flights: [],
   };
 
@@ -107,13 +109,22 @@ export function createFlight({ map, ctx, winds }) {
     const hd = isNum(c.heading) && c.heading >= 0 && isNum(sp) && sp > 3 ? c.heading : m && m.track != null && m.speed > 3 ? m.track : null;
     if (isNum(hd)) F.trk = smoothAngle(F.trk, hd);
     F.pos = fix;
-    if (!F.flying && isNum(fix.alt)) { F.startAlts.push(fix.alt); if (F.startAlts.length > 5) F.startAlts.shift(); }
+    // Altitudes au sol avant le départ, pour caler l'altitude : seulement quand le GPS est assez précis
+    // en vertical (une altitude fausse de 40 m au départ fausserait toute la suite du vol)
+    if (!F.flying && isNum(fix.alt) && !(isNum(fix.altAcc) && fix.altAcc > FLIGHT.altBadM)) { F.startAlts.push(fix.alt); if (F.startAlts.length > 5) F.startAlts.shift(); }
     if (F.flying && shouldRecord(F.track[F.track.length - 1], fix)) {
       F.track.push({ lat: +fix.lat.toFixed(6), lon: +fix.lon.toFixed(6), alt: isNum(fix.alt) ? +(fix.alt + F.altOffset).toFixed(1) : null, t: fix.t });
     }
     if (!F.zonesAt || distanceKm(F.zonesAt, fix) > 2 || Date.now() - F.zonesAt.t > 60000) {
       const st = S();
-      F.zones = zonesAround(st.air && st.air.zones && st.air.zones.zones, fix);
+      const all = st.air && st.air.zones && st.air.zones.zones;
+      F.zonesKnown = Array.isArray(all);
+      F.zones = zonesAround(all, fix);
+      // Aérodromes autour (hors hélistations, terrains fermés et le terrain de départ)
+      const allApts = st.air && st.air.airports && st.air.airports.airports;
+      F.aptsKnown = Array.isArray(allApts);
+      const apts = airportsToWatch(allApts, st.loc);
+      F.apts = apts.filter((ap) => distanceKm(fix, { lat: ap.p[1], lon: ap.p[0] }) <= FLIGHT.aptScanKm);
       F.zonesAt = { lat: fix.lat, lon: fix.lon, t: Date.now() };
     }
     evaluate();
@@ -132,29 +143,48 @@ export function createFlight({ map, ctx, winds }) {
     const gps = F.pos ? { stale: (now - F.pos.t) / 1000 > FLIGHT.gpsStaleS, bad: F.pos.acc > FLIGHT.gpsBadM, acc: F.pos.acc } : null;
     let air = { level: 0, items: [], ceiling: null };
     const a = altM();
-    if (F.pos && isNum(a)) {
-      const an = st.airAn;
-      air = airspaceAlerts(F.zones, F.pos, mToFt(a), { profile: st.profile, qnh: an && isNum(an.qnh) ? an.qnh : AIR.qnhFallback, groundFt: mToFt(groundM()) });
-      items.push(...air.items);
-    } else if (F.pos && !isNum(a)) {
-      items.push({ level: ALERT.WARN, text: 'Altitude GPS indisponible : alertes verticales impossibles.' });
-    }
-    F.ceiling = air.ceiling;
     const M = normalizeMachine(st.machine);
+    // Sans altitude GPS, les alertes sont calculées à la hauteur de croisière réglée (mieux qu'aucune alerte)
+    const assumed = F.pos && !isNum(a);
+    const altUse = assumed ? groundM() + M.cruiseM : a;
+    F.altAssumed = assumed;
+    if (F.pos && !F.zonesKnown) {
+      items.push({ level: ALERT.WARN, text: 'Zones aériennes non chargées : aucune alerte d\'espace aérien. Carte OACI en main.' });
+    } else if (F.pos) {
+      const an = st.airAn;
+      air = airspaceAlerts(F.zones, F.pos, mToFt(altUse), { profile: st.profile, qnh: an && isNum(an.qnh) ? an.qnh : AIR.qnhFallback, groundFt: mToFt(groundM()) });
+      items.push(...air.items);
+    }
+    if (assumed) items.push({ level: ALERT.WARN, text: `Altitude GPS indisponible : alertes de zone calculées pour ${M.cruiseM} m au-dessus du terrain.` });
+    if (F.pos && F.zonesKnown && !F.aptsKnown) items.push({ level: ALERT.WARN, text: 'Aérodromes non chargés : aucune alerte de circuit de piste ni de parachutage.' });
+    if (F.pos) items.push(...airportAlerts(F.apts, F.pos, altUse - groundM()));
+    F.ceiling = air.ceiling;
     const home = st.loc ? { lat: st.loc.lat, lon: st.loc.lon } : null;
     F.back = F.pos && home ? returnHome(F.pos, home, { tas: M.tas, burn: M.burn, winds: winds(F.pos.lat, F.pos.lon, isoAt(now), M.cruiseM) }) : null;
     const date = isoAt(now).slice(0, 10);
-    const sun = st.data && st.data.sun && st.data.sun[date];
-    const nightMs = sun ? Date.parse(`${sun.sunset}:00Z`) - off() * 1000 + AERO_MARGIN_MIN * 60e3 : null;
+    const sun = sunInstants(st.data && st.data.sun && st.data.sun[date], tz(), off());
+    const nightMs = sun ? sun.setMs + AERO_MARGIN_MIN * 60e3 : null;
     F.nightMs = nightMs;
     const elapsed = F.flying ? (now - F.start) / 60000 : 0;
     F.fuel = F.flying ? fuelLeft(M, elapsed) : M.tank;
-    items.push(...flightAlerts({ fuel: F.flying ? F.fuel : null, reserveL: (M.reserveMin / 60) * M.burn, back: F.back, nowMs: now, nightMs: F.flying ? nightMs : null, gps }));
+    items.push(...flightAlerts({ fuel: F.flying ? F.fuel : null, reserveL: (M.reserveMin / 60) * M.burn, back: F.back, nowMs: now, nightMs: F.flying ? nightMs : null, gps, nightUnknown: F.flying && nightMs == null }));
     items.sort((x, y) => y.level - x.level);
     F.alerts = items;
     const level = items.length ? items[0].level : 0;
-    // Son : à chaque aggravation, puis toutes les 10 s tant que l'alarme dure (en vol seulement)
-    if (F.flying && (level > F.level || (level >= ALERT.ALARM && now - F.lastBeep > 10000))) { sound(level); F.lastBeep = now; }
+    // Son (en vol seulement) : à chaque alerte nouvelle — même si une autre du même niveau est déjà
+    // affichée —, puis toutes les 10 s tant qu'une alarme dure. Une alerte qui disparaît et revient
+    // dans la minute (GPS qui hésite) ne resonne pas.
+    const seen = F.seen || (F.seen = new Map());
+    let fresh = 0;
+    for (const x of items) {
+      const k = `${x.level}|${x.z ? `z${x.z.id || x.z.n}` : x.ap ? `a${x.ap.id || x.ap.n}` : x.text.replace(/[\d,]+/g, '#')}`;
+      const last = seen.get(k);
+      if (last == null || now - last > 60000) fresh = Math.max(fresh, x.level);
+      seen.set(k, now);
+    }
+    for (const [k, t] of seen) if (now - t > 120000) seen.delete(k);
+    const play = fresh >= ALERT.WARN ? Math.max(fresh, level >= ALERT.ALARM ? level : 0) : (level >= ALERT.ALARM && now - F.lastBeep > 10000 ? level : 0);
+    if (F.flying && play) { sound(play); F.lastBeep = now; }
     F.level = level;
   }
 
@@ -194,11 +224,13 @@ export function createFlight({ map, ctx, winds }) {
       const marginFt = isNum(a) ? F.ceiling.ft - mToFt(a) : null;
       set('#fCeil', `${Math.round(F.ceiling.ft / 10) * 10}`);
       set('#fCeilU', isNum(marginFt) ? `ft · marge ${Math.round(marginFt / 10) * 10}` : 'ft');
+    } else if (!F.pos) { set('#fCeil', '—'); set('#fCeilU', '');
+    } else if (!F.zonesKnown) { set('#fCeil', '?'); set('#fCeilU', 'non vérifié');
     } else { set('#fCeil', 'libre'); set('#fCeilU', 'sous FL 115'); }
     if (F.back && st.loc) {
       set('#fHome', `${nf1(F.back.d)} km`);
       set('#fHomeDir', `cap ${String(Math.round(F.back.course)).padStart(3, '0')}° (${cardinal(F.back.course)})`);
-      set('#fBack', Number.isFinite(F.back.min) ? fmtMin(F.back.min) : 'impossible');
+      set('#fBack', Number.isFinite(F.back.min) ? `${fmtMin(F.back.min)}${F.back.noWind ? ' (vent inconnu)' : ''}` : 'impossible');
     } else { set('#fHome', '—'); set('#fHomeDir', ''); set('#fBack', '—'); }
     set('#fTime', F.flying ? fmtMin((Date.now() - F.start) / 60000) : '—');
     set('#fFuel', isNum(F.fuel) ? nf1(Math.max(0, F.fuel)) : '—');
@@ -217,6 +249,7 @@ export function createFlight({ map, ctx, winds }) {
     if (F.pos) parts.push(`GPS ± ${Math.round(F.pos.acc)} m${isNum(F.pos.altAcc) ? `, altitude ± ${Math.round(F.pos.altAcc)} m` : ''}`);
     if (F.flying) parts.push(`${F.track.length} points enregistrés${F.wake ? ' · écran maintenu allumé' : ' · écran : garde-le allumé toi-même'}`);
     if (F.flying && F.altOffset) parts.push(`altitude calée sur le terrain (${F.altOffset > 0 ? '+' : ''}${Math.round(F.altOffset)} m)`);
+    else if (F.flying && F.calNote) parts.push(F.calNote);
     set('#fStatus', parts.join(' · '));
   }
 
@@ -236,14 +269,20 @@ export function createFlight({ map, ctx, winds }) {
     const g = groundM();
     // Altitude calée sur le terrain si l'on décolle près de lui (corrige l'écart du GPS)
     F.altOffset = 0;
-    if (st.loc && F.pos && distanceKm(F.pos, st.loc) < 1.5 && F.startAlts.length) {
-      const avg = F.startAlts.reduce((x, y) => x + y, 0) / F.startAlts.length;
-      F.altOffset = g - avg;
+    F.calNote = '';
+    if (st.loc && F.pos && distanceKm(F.pos, st.loc) < 1.5) {
+      if (F.startAlts.length) {
+        const avg = F.startAlts.reduce((x, y) => x + y, 0) / F.startAlts.length;
+        F.altOffset = g - avg;
+      } else {
+        F.calNote = 'altitude non calée (GPS trop imprécis en vertical au départ)';
+      }
     }
     F.flying = true;
     F.start = Date.now();
     F.track = [];
     F.level = 0;
+    F.seen = new Map(); // les alertes déjà affichées au sol sonnent une fois au départ
     F.follow = true;
     keepAwake();
     F.saveTimer = setInterval(() => cachePut(KEY_CUR, { start: F.start, altOffset: F.altOffset, track: F.track }), 30000);

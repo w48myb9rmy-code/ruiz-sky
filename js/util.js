@@ -7,16 +7,74 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 export const $ = (sel, root = document) => root.querySelector(sel);
 
 // Date/heure "murale" d'un fuseau, au format AAAA-MM-JJTHH:MM (gère l'heure d'été).
+const FMT = new Map(); // un seul formateur par fuseau (leur création est lente)
+function formatter(timeZone) {
+  let f = FMT.get(timeZone);
+  if (f === undefined) {
+    try {
+      f = new Intl.DateTimeFormat('sv-SE', {
+        timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+      });
+    } catch (e) { f = null; /* fuseau inconnu : repli sur le décalage fixe */ }
+    FMT.set(timeZone, f);
+  }
+  return f;
+}
+
 export function zonedIso(ms, timeZone, offsetSec = 0) {
-  try {
-    const s = new Intl.DateTimeFormat('sv-SE', {
-      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).format(new Date(ms));
-    const m = s.match(/(\d{4})-(\d{2})-(\d{2})\D+(\d{2}):(\d{2})/);
-    if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
-  } catch (e) { /* fuseau inconnu : repli sur le décalage fixe */ }
+  const f = timeZone ? formatter(timeZone) : null;
+  if (f) {
+    try {
+      const m = f.format(new Date(ms)).match(/(\d{4})-(\d{2})-(\d{2})\D+(\d{2}):(\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
+    } catch (e) { /* date illisible : repli */ }
+  }
   return new Date(ms + offsetSec * 1000).toISOString().slice(0, 16);
+}
+
+// ------------------------------------------------------------ heures d'Open-Meteo
+// Open-Meteo écrit toutes les heures d'une réponse avec le décalage horaire du moment de la demande
+// (utc_offset_seconds), sans tenir compte d'un changement d'heure dans la période. L'instant réel
+// d'une heure reçue est donc : heure écrite − ce décalage.
+const naiveMs = (iso) => Date.parse(`${String(iso).slice(0, 16)}:00Z`);
+export const instantOf = (iso, offsetSec = 0) => naiveMs(iso) - offsetSec * 1000;
+
+// Heure murale réelle (celle de la montre, heure d'été ou d'hiver comprise) d'une heure reçue d'Open-Meteo
+export function wallTime(iso, offsetSec = 0, timeZone = null) {
+  const ms = instantOf(iso, offsetSec);
+  return Number.isFinite(ms) ? zonedIso(ms, timeZone, offsetSec) : iso;
+}
+
+// Toute une série d'heures. Sans changement d'heure dans la période (le cas de presque tous les jours),
+// la série est rendue telle quelle ; sinon les heures d'après le changement sont remises à l'heure murale.
+export function wallTimes(times, offsetSec = 0, timeZone = null) {
+  if (!Array.isArray(times) || !times.length || !timeZone) return times;
+  const n = times.length;
+  if (wallTime(times[0], offsetSec, timeZone) === times[0] && wallTime(times[n - 1], offsetSec, timeZone) === times[n - 1]) return times;
+  return times.map((t) => wallTime(t, offsetSec, timeZone));
+}
+
+// Instant (ms) d'une heure murale du fuseau. offsetSec : décalage supposé au départ (affiné ensuite).
+export function wallToMs(iso, timeZone, offsetSec = 0) {
+  const naive = naiveMs(iso);
+  if (!Number.isFinite(naive)) return NaN;
+  let ms = naive - offsetSec * 1000;
+  for (let i = 0; i < 3; i++) {
+    const diff = naive - naiveMs(zonedIso(ms, timeZone, offsetSec));
+    if (!diff) break;
+    ms += diff;
+  }
+  return ms;
+}
+
+// Heure murale pleine suivante (« 2026-10-25T02:00 » après « 01:00 », changement d'heure compris)
+export function nextHourLabel(iso, timeZone, offsetSec = 0) {
+  const ms = wallToMs(iso, timeZone, offsetSec);
+  if (!Number.isFinite(ms)) return null;
+  let next = `${zonedIso(ms + 3600e3, timeZone, offsetSec).slice(0, 13)}:00`;
+  if (next === `${String(iso).slice(0, 13)}:00`) next = `${zonedIso(ms + 2 * 3600e3, timeZone, offsetSec).slice(0, 13)}:00`; // heure doublée d'octobre
+  return next;
 }
 
 const WD = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
