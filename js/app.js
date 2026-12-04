@@ -1,8 +1,8 @@
 // RUIZ SKY — contrôleur de l'application (lots 1 à 4)
 import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT, AIR } from './config.js';
 import * as store from './store.js';
-import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
-import { interpolateProfile, condensationHeight } from './wind.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
+import { interpolateProfile, cloudBaseAt } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
 import { aeroWindow, isAeroDay, minToHHMM } from './sun.js';
 import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel } from './util.js';
@@ -11,7 +11,7 @@ import {
   sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, VERDICT_SYM, thermalsAt, slotSummary,
 } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
-import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
+import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, dayWhy, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
 import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
 import { analyse as analyseAir, verdictReasons as airReasons, dataAgeDays } from './airspace.js';
@@ -42,6 +42,7 @@ const S = {
   navs: store.load('navs', []),
   raw: null,
   rawEns: null,
+  rawHum: null, // humidité en altitude des modèles (base des nuages), téléchargée à part
   meta: null,
   data: null,
   ens: null,
@@ -208,13 +209,13 @@ function computeVerdicts() {
   const air = airReasons(S.airAn);
   // Zones aériennes absentes ou trop anciennes : l'espace aérien n'est pas vérifié, pas de vert
   if (!S.airAn) {
-    air.push({ level: 1, text: S.air.loading ? 'Zones aériennes en cours de chargement : espace aérien pas encore vérifié.' : 'Zones aériennes non chargées : espace aérien non vérifié (carte OACI, SOFIA-Briefing).' });
+    air.push({ level: 1, tag: 'zones', text: S.air.loading ? 'Zones aériennes en cours de chargement : espace aérien pas encore vérifié.' : 'Zones aériennes non chargées : espace aérien non vérifié (carte OACI, SOFIA-Briefing).' });
   } else {
     const age = dataAgeDays(S.air.zones);
-    if (isNum(age) && age > AIR.oldDays) air.push({ level: 1, text: `Zones aériennes vieilles de ${Math.floor(age)} jours : ouvre l'appli avec du réseau pour les mettre à jour, et vérifie la carte OACI.` });
+    if (isNum(age) && age > AIR.oldDays) air.push({ level: 1, tag: 'zones', text: `Zones aériennes vieilles de ${Math.floor(age)} jours : ouvre l'appli avec du réseau pour les mettre à jour, et vérifie la carte OACI.` });
   }
   // Tous les modèles reçus sont en retard sur leur rythme de calcul (panne à la source) : pas de vert
-  if (allRunsLate(d, S.meta)) air.push({ level: 1, text: 'Tous les modèles sont en retard sur leur rythme de calcul : prévision moins fraîche que d\'habitude (voir « Fraîcheur des données »).' });
+  if (allRunsLate(d, S.meta)) air.push({ level: 1, tag: 'late', text: 'Tous les modèles sont en retard sur leur rythme de calcul : prévision moins fraîche que d\'habitude (voir « Fraîcheur des données »).' });
   const nowIso = localNowIso(d);
   const nowHour = nowIso.slice(0, 13);
   const nextHour = zonedIso(Date.now() + 3600e3, tz(), d.utcOffset).slice(0, 13);
@@ -395,7 +396,7 @@ function slotDays() {
   return d.dates.map((date) => {
     const sun = d.sun[date.date];
     const win = sun ? aeroWindow(sun.sunrise, sun.sunset, AERO_MARGIN_MIN) : null;
-    const evals = date.idx.map((i) => d.times[i]).filter((t) => isAeroDay(t, win)).map((t) => ({ t, level: S.verdicts.get(t).level }));
+    const evals = date.idx.map((i) => d.times[i]).filter((t) => isAeroDay(t, win)).map((t) => { const v = S.verdicts.get(t); return { t, level: v.level, reasons: v.reasons }; });
     // Aujourd'hui : les créneaux ne portent que sur les heures à venir
     const upcoming = date.date === today ? evals.filter((e) => e.t.slice(0, 13) >= nowIso.slice(0, 13)) : evals;
     return { date: date.date, evals, slots: upcoming.length ? daySlots(upcoming) : null };
@@ -599,6 +600,8 @@ async function refresh({ manual = false } = {}) {
   renderStatus();
   const loc = S.loc;
   try {
+    // Humidité en altitude (base des nuages) : à part, sans faire attendre la prévision
+    const humP = fetchHumidity(loc).catch(() => null);
     const [raw, meta, rawEns, rawObs] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null), fetchEnsembles(loc).catch(() => null), fetchObsRaw().catch(() => null)]);
     if (loc !== S.loc) return; // lieu changé entre-temps
     const okCount = Object.values(raw).filter((r) => r.ok).length;
@@ -618,6 +621,17 @@ async function refresh({ manual = false } = {}) {
       S.lastError = null;
       S.data = parseAll(raw);
       S.ens = parseEnsembles(rawEns, S.data);
+      // L'humidité de la prévision précédente ne vaut plus : en attendant la nouvelle, la base des
+      // nuages est estimée depuis le sol (le choix prudent)
+      S.rawHum = null;
+      const fetchedAt = S.fetchedAt;
+      humP.then((hum) => {
+        if (!hum || loc !== S.loc || S.raw !== raw || !S.data) return;
+        S.rawHum = hum;
+        attachHumidity(S.data, hum);
+        saveHumCache(loc, hum, fetchedAt);
+        if (!S.loading) renderAll();
+      });
       S.rawObs = rawObs;
       S.stationFc = null;
       if (rawObs) {
@@ -677,7 +691,7 @@ function scheduleRetry(scope) {
 }
 
 function loadCachedThenRefresh() {
-  S.data = null; S.raw = null; S.rawEns = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null; S.rawObs = null; S.stationFc = null; S.obs = null;
+  S.data = null; S.raw = null; S.rawEns = null; S.rawHum = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null; S.rawObs = null; S.stationFc = null; S.obs = null;
   loadWgCache();
   const c = S.loc ? store.loadForecast(S.loc) : null;
   if (c && c.raw) {
@@ -688,9 +702,19 @@ function loadCachedThenRefresh() {
     S.stationFc = c.stationFc || null;
     S.fetchedAt = c.fetchedAt || 0;
     try { S.data = parseAll(S.raw); S.ens = parseEnsembles(S.rawEns, S.data); } catch (e) { S.data = null; S.ens = null; }
+    const h = store.load(humKey(S.loc), null);
+    if (S.data && h && h.raw && h.at === S.fetchedAt) { S.rawHum = h.raw; try { attachHumidity(S.data, h.raw); } catch (e) { S.rawHum = null; } }
   }
   renderAll();
   refresh();
+}
+
+// Humidité en altitude gardée avec la prévision d'un seul lieu (elle ne sert qu'avec cette prévision-là)
+const humKey = (loc) => `hum.${store.locKey(loc)}`;
+function saveHumCache(loc, raw, at) {
+  const key = humKey(loc);
+  store.removeOthers('hum.', key);
+  store.save(key, { at, raw });
 }
 
 function setLocation(loc) {
@@ -819,7 +843,7 @@ function soundingSummary(md, k, sd) {
     parts.push(`Thermiques ${TH_NAMES[th.cls]} ≈ ${fmtDec(th.w, 1)} m/s, ${top}${th.cu != null ? ', arrêtés par les cumulus' : ''}.`);
   } else if (th) parts.push('Pas de thermiques notables.');
   else parts.push('Thermiques : pas d’estimation à cette heure.');
-  const cb = condensationHeight(md.t2[k], md.td2[k]);
+  const cb = (cloudBaseAt(md, k) || {}).base;
   if (isNum(cb)) parts.push(`Base des nuages estimée ≈ ${cb > 3000 ? 'plus de 3000 m' : fmtHeight(cb, hu)} sol.`);
   const fz = freezingLevel(sd.profile.temp);
   if (fz != null) parts.push(`0 °C vers ${fmtHeight(sd.profile.elev + fz, hu)} d'altitude.`);
@@ -1336,6 +1360,7 @@ function clearData(btn) {
   S.data = null;
   S.raw = null;
   S.rawEns = null;
+  S.rawHum = null;
   S.ens = null;
   S.rawObs = null;
   S.stationFc = null;
@@ -1364,7 +1389,13 @@ function pvFacts() {
   // Verdicts à jour pour ces données (sinon on attend le prochain affichage)
   const ready = S.verdicts && S.verdicts.has(d.times[0]) && S.verdicts.has(d.times[d.times.length - 1]);
   const v = ready && nowVerdict();
-  if (v) out.verdict = { level: v.level, sym: VERDICT_SYM[v.level], name: VERDICT_NAME[v.level], when: `Maintenant (${v.hours.map((h) => `${Number(h.slice(11, 13))} h`).join('–')})` };
+  if (v) {
+    out.verdict = { level: v.level, sym: VERDICT_SYM[v.level], name: VERDICT_NAME[v.level], when: `Maintenant (${v.hours.map((h) => `${Number(h.slice(11, 13))} h`).join('–')})` };
+    // Les raisons principales, d'un mot, quand ce n'est pas vert
+    const w = dayWhy(v.hours.map((h) => S.verdicts.get(h)).filter((x) => x && x.level === v.level));
+    const why = v.level === 2 ? w.red : v.level === 1 ? w.orange : v.level === 3 ? w.unknown : [];
+    if (why.length) out.verdict.why = why.join(', ');
+  }
   const day = ready && slotDays().find((x) => x.date === nowIso.slice(0, 10));
   if (day && day.evals.length) out.slots = day.slots ? slotSummary(day.slots) : { cls: 'v3', text: 'Plus de créneau aujourd\'hui' };
   const sun = d.sun[nowIso.slice(0, 10)];

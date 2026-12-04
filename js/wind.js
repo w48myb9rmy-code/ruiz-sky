@@ -76,3 +76,72 @@ export function condensationHeight(t, td) {
   if (!isNum(t) || !isNum(td)) return null;
   return 125 * Math.max(0, t - td);
 }
+
+// Point de rosée (°C) d'après la température et l'humidité relative (formule de Magnus)
+export function dewPoint(tc, rh) {
+  const r = Math.min(100, Math.max(1, rh));
+  const a = 17.62;
+  const b = 243.12;
+  const g = Math.log(r / 100) + (a * tc) / (b + tc);
+  return (b * g) / (a - g);
+}
+
+// ---------------------------------------------------------------- base des nuages
+// Humidité à partir de laquelle un niveau du modèle est dans une couche nuageuse (ou juste dessous)
+export const CLOUD_RH = 94;
+// Au-delà de cette hauteur, une couche n'est plus un « nuage bas »
+const CLOUD_TOP_M = 3000;
+
+// Base de la couche nuageuse la plus basse d'un modèle, en m au-dessus du sol.
+//   s0     : écart température − point de rosée à 2 m (°C)
+//   levels : [{ h (m sol), t (°C), rh (%) }] — humidité des niveaux de pression du modèle
+// Retour : { base, method } ; method = 'sol' (125 m par °C d'écart au sol) ou 'profil'.
+//
+// L'estimation depuis le sol suppose que l'air du sol monte jusqu'au nuage. Elle est juste quand
+// l'air est brassé, trop basse quand une mince couche humide et froide colle au sol sous une
+// couche de nuages plus haute (fréquent l'hiver, le matin et le soir). Le profil d'humidité du
+// modèle permet de le voir. Elle n'est abandonnée que si les trois conditions sont réunies :
+//   1. l'air n'est pas saturé au sol (écart de plus de 1 °C) ;
+//   2. le premier niveau au-dessus du sol, situé à la hauteur de cette base ou en dessous, est
+//      nettement plus sec que ne le serait l'air du sol monté jusque-là ;
+//   3. le modèle montre une couche saturée plus haut : c'est elle, la couche de nuages.
+// Un niveau humide sous cette couche garde sa propre base possible (nuage mince entre deux niveaux).
+// Dans tous les autres cas, l'estimation depuis le sol, la plus basse, est gardée.
+export function cloudBase(s0, levels) {
+  if (!isNum(s0)) return null;
+  const b0 = 125 * Math.max(0, s0);
+  const L = (levels || [])
+    .filter((l) => l && isNum(l.h) && isNum(l.t) && isNum(l.rh) && l.h >= 30 && l.h <= CLOUD_TOP_M)
+    .sort((a, b) => a.h - b.h)
+    .map((l) => {
+      const s = Math.max(0, l.t - dewPoint(l.t, l.rh));
+      return { h: l.h, rh: l.rh, b: l.h + 125 * s, sat: l.rh >= CLOUD_RH };
+    });
+  if (s0 <= 1 || !L.length) return { base: b0, method: 'sol' };
+  const c = L.findIndex((l) => l.sat);
+  if (c < 0) return { base: b0, method: 'sol' }; // aucune couche repérée : on ne sait pas où est le nuage
+  const first = L[0];
+  const decoupled = !first.sat && first.h <= b0 + 100 && first.b >= b0 + 200;
+  const cands = decoupled ? [] : [b0];
+  // Niveaux non saturés sous la couche : un nuage mince caché avant le niveau suivant reste possible
+  for (let j = 0; j < c - 1; j++) if (L[j].b <= L[j + 1].h - 100) cands.push(L[j].b);
+  if (c === 0) cands.push(Math.min(first.h, b0));
+  else {
+    // Base de la couche repérée, à partir du dernier niveau non saturé en dessous : là où cet air
+    // se condense s'il est brassé ; sinon, là où l'humidité atteint le seuil entre les deux niveaux
+    const a = L[c - 1];
+    const top = L[c];
+    cands.push(a.b <= top.h + 125 ? Math.min(a.b, top.h) : a.h + ((CLOUD_RH - a.rh) / (top.rh - a.rh)) * (top.h - a.h));
+  }
+  const base = Math.min(...cands);
+  return { base, method: decoupled || base < b0 ? 'profil' : 'sol' };
+}
+
+// Base des nuages d'un modèle à une heure (m sol) : { base, method } ou null
+export function cloudBaseAt(md, k) {
+  if (!md || k == null) return null;
+  const t = md.t2[k];
+  const td = md.td2[k];
+  if (!isNum(t) || !isNum(td)) return null;
+  return cloudBase(t - td, md.hum && md.hum[k]);
+}

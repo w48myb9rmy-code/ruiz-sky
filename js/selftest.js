@@ -1,9 +1,9 @@
 // Autocontrôle en direct : compare ce que l'appli affiche aux données brutes de l'API.
 import { MODELS, HEIGHT_ROWS } from './config.js';
-import { fetchRaw, fetchMeta, fetchEnsembles, parseAll, parseEnsembles } from './meteo.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, humiditySource, parseAll, parseEnsembles, HUM_MIN_P } from './meteo.js';
 import { evaluateHour, defaultProfile, LEVEL } from './verdict.js';
 import { aeroWindow, isAeroDay } from './sun.js';
-import { interpolateProfile, fromUV } from './wind.js';
+import { interpolateProfile, fromUV, cloudBaseAt, condensationHeight } from './wind.js';
 import { buildColumns, buildSurfaceTable, buildProfileTable } from './ui.js';
 import { fmtSpeed } from './units.js';
 import { isNum, esc, wallTimes } from './util.js';
@@ -289,6 +289,56 @@ async function checkWindgram(p, d) {
   return { res, lines };
 }
 
+// Base des nuages : humidité en altitude téléchargée pour chaque modèle (niveaux réellement fournis),
+// valeurs plausibles, et estimation jamais absente ni invalide
+async function checkCloudBase(p, d) {
+  const res = { pass: 0, fail: 0, notes: [] };
+  const ok = (cond, msg) => { if (cond) res.pass++; else { res.fail++; if (res.notes.length < 25) res.notes.push(msg); } };
+  const lines = [];
+  const raw = await fetchHumidity(p);
+  ok(!!raw, 'humidité en altitude indisponible pour tous les modèles');
+  attachHumidity(d, raw);
+  for (const m of MODELS) {
+    const md = d.models[m.key];
+    if (!md) { lines.push(`${m.label} : prévision indisponible`); continue; }
+    const src = humiditySource(m);
+    const want = src ? src.pressure.filter((x) => x >= HUM_MIN_P) : [];
+    if (!md.hum) {
+      ok(!want.length && !md.humFrom, `${m.label} : humidité en altitude non reçue`);
+      lines.push(`${m.label} : pas d'humidité en altitude, base estimée depuis le sol`);
+      continue;
+    }
+    const got = new Set();
+    let hours = 0;
+    let byProfile = 0;
+    let lifted = 0;
+    let maxGain = 0;
+    md.times.forEach((t, k) => {
+      const lv = md.hum[k];
+      if (lv && lv.length) {
+        hours++;
+        for (let i = 0; i < lv.length; i++) {
+          got.add(lv[i].p);
+          ok(lv[i].rh >= 0 && lv[i].rh <= 100.5, `${m.label} ${t} ${lv[i].p} hPa : humidité ${lv[i].rh}`);
+          ok(lv[i].h > 0 && (i === 0 || lv[i].h > lv[i - 1].h), `${m.label} ${t} : niveaux d'humidité non triés`);
+        }
+      }
+      const cb = cloudBaseAt(md, k);
+      const ground = condensationHeight(md.t2[k], md.td2[k]);
+      if (ground == null) return;
+      ok(cb && Number.isFinite(cb.base) && cb.base >= 0, `${m.label} ${t} : base des nuages invalide`);
+      if (!cb) return;
+      if (cb.method === 'profil') byProfile++;
+      if (cb.base > ground + 1) { lifted++; maxGain = Math.max(maxGain, cb.base - ground); ok(md.t2[k] - md.td2[k] > 1, `${m.label} ${t} : base relevée alors que l'air est saturé au sol`); }
+    });
+    ok(hours > 24, `${m.label} : humidité en altitude sur ${hours} h seulement`);
+    if (!md.humFrom) for (const x of want) ok(got.has(x) || x === 1000, `${m.label} : humidité absente à ${x} hPa`);
+    lines.push(`${m.label} : humidité ${md.humFrom ? `reprise de ${MODELS.find((x) => x.key === md.humFrom).label}` : `à ${[...got].sort((a, b) => b - a).join(', ')} hPa`} sur ${hours} h · base lue sur le profil ${byProfile} h, relevée par rapport au sol ${lifted} h${lifted ? ` (jusqu'à +${Math.round(maxGain)} m)` : ''}`);
+  }
+  attachHumidity(d, null);
+  return { res, lines };
+}
+
 // Espaces aériens : fichier du jour cohérent, et lecture de deux terrains connus
 async function checkAirspace() {
   const res = { pass: 0, fail: 0, notes: [] };
@@ -352,6 +402,19 @@ async function main() {
     } catch (e) {
       fails++;
       log(`<section><h2>Windgram — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
+    }
+  }
+  if (first) {
+    try {
+      const { res, lines } = await checkCloudBase(first.p, first.d);
+      total += res.pass + res.fail;
+      fails += res.fail;
+      log(`<section><h2>Base des nuages : humidité en altitude, ${esc(first.p.name)} — ${res.fail ? `<span class="bad">${res.fail} ÉCHEC(S)</span>` : '<span class="ok">OK</span>'} (${res.pass} contrôles réussis)</h2>
+        <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+        ${res.notes.length ? `<ul class="notes">${res.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</section>`);
+    } catch (e) {
+      fails++;
+      log(`<section><h2>Base des nuages — <span class="bad">ERREUR</span></h2><pre>${esc(e.stack || e)}</pre></section>`);
     }
   }
   try {

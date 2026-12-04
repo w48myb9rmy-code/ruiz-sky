@@ -190,11 +190,13 @@ export function parseModel(model, jsons) {
     pmsl: col('pressure_msl'),
     levels: new Array(n),
     temps: new Array(n),
+    plev: new Array(n), // niveaux de pression au-dessus du sol : [{ p, h (m sol), t }]
   };
 
   for (let i = 0; i < n; i++) {
     const lv = [];
     const tl = [];
+    const pl = [];
     model.sources.forEach((src, si) => {
       const J = jsons[si];
       if (!J || !J.hourly) return;
@@ -215,6 +217,7 @@ export function parseModel(model, jsons) {
         if (!isNum(g)) continue;
         const agl = g - elevation;
         const t = h[`temperature_${p}hPa`] && h[`temperature_${p}hPa`][k];
+        if (isNum(t) && agl > 0) pl.push({ p, h: agl, t });
         if (isNum(t) && agl > maxTempNS + 25) tl.push({ h: agl, t, p });
         // Un niveau de pression trop proche des niveaux "sol" (ou sous le sol) est ignoré
         if (agl <= maxWindNS + 25) continue;
@@ -228,8 +231,89 @@ export function parseModel(model, jsons) {
     tl.sort((a, b) => a.h - b.h);
     md.levels[i] = dedupe(lv);
     md.temps[i] = dedupe(tl);
+    md.plev[i] = pl.sort((a, b) => a.h - b.h);
   }
   return md;
+}
+
+// ---------------------------------------------------------------- humidité en altitude
+// Pour situer la base des nuages, le verdict lit l'humidité des niveaux de pression bas de chaque
+// modèle (jusqu'à 850 hPa, environ 1 500 m). C'est un téléchargement à part, léger et facultatif :
+// s'il échoue, la base des nuages reste estimée depuis le sol, ce qui est le choix prudent.
+export const HUM_MIN_P = 850;
+// AROME HD ne diffuse pas l'altitude : il reprend le profil d'AROME (même modèle, grille de 2,5 km)
+const HUM_FROM = { aromehd: 'arome' };
+
+export const humiditySource = (model) => (model && model.sources.find((x) => x.pressure && x.pressure.length)) || null;
+
+export function buildHumidityUrl(loc, model) {
+  const src = humiditySource(model);
+  if (!src) return null;
+  const ps = src.pressure.filter((p) => p >= HUM_MIN_P);
+  if (!ps.length) return null;
+  const p = new URLSearchParams({
+    latitude: (+loc.lat).toFixed(4),
+    longitude: (+loc.lon).toFixed(4),
+    hourly: ps.map((x) => `relative_humidity_${x}hPa`).join(','),
+    models: src.api,
+    timezone: 'auto',
+    forecast_days: String(FORECAST_DAYS),
+  });
+  return `${API_FORECAST}?${p}`;
+}
+
+// { clé du modèle : { timezone, utc_offset_seconds, hourly } } ou null si rien n'a pu être téléchargé
+export async function fetchHumidity(loc, opts = {}) {
+  const out = {};
+  await Promise.all(MODELS.map(async (m) => {
+    const url = buildHumidityUrl(loc, m);
+    if (!url) return;
+    try {
+      const j = await getJson(url, { prio: 4, timeout: 12000, ...opts });
+      if (j && j.hourly && Array.isArray(j.hourly.time)) out[m.key] = { timezone: j.timezone, utc_offset_seconds: j.utc_offset_seconds, hourly: j.hourly };
+    } catch (e) { /* facultatif : le verdict garde l'estimation depuis le sol */ }
+  }));
+  return Object.keys(out).length ? out : null;
+}
+
+// Range l'humidité reçue dans chaque modèle : md.hum[heure] = [{ p, h (m sol), t, rh }], du bas vers le haut.
+// Sans données pour un modèle, md.hum est retiré (estimation depuis le sol).
+export function attachHumidity(d, rawHum) {
+  if (!d || !d.models) return d;
+  const built = {};
+  for (const m of MODELS) {
+    const md = d.models[m.key];
+    if (!md) continue;
+    delete md.hum;
+    const r = rawHum && rawHum[m.key];
+    if (!r || !r.hourly || !Array.isArray(r.hourly.time) || !md.plev) continue;
+    const H = r.hourly;
+    const off = isNum(r.utc_offset_seconds) ? r.utc_offset_seconds : md.utcOffset || 0;
+    const at = new Map(wallTimes(H.time, off, r.timezone || md.timezone || null).map((t, i) => [t, i]));
+    let any = false;
+    const hum = md.times.map((t, i) => {
+      const k = at.get(t);
+      if (k == null) return null;
+      const lv = [];
+      for (const L of md.plev[i] || []) {
+        const col = H[`relative_humidity_${L.p}hPa`];
+        const rh = col ? col[k] : null;
+        if (isNum(rh)) lv.push({ p: L.p, h: L.h, t: L.t, rh });
+      }
+      if (lv.length) any = true;
+      return lv.length ? lv : null;
+    });
+    if (any) built[m.key] = md.hum = hum;
+  }
+  // Modèles sans altitude propre : profil du modèle parent, heure par heure
+  for (const [key, from] of Object.entries(HUM_FROM)) {
+    const md = d.models[key];
+    const src = d.models[from];
+    if (!md || md.hum || !src || !built[from]) continue;
+    md.hum = md.times.map((t) => { const k = src.idx.get(t); return k == null ? null : src.hum[k]; });
+    md.humFrom = from;
+  }
+  return d;
 }
 
 // Met en forme toutes les réponses

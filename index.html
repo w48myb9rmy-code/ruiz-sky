@@ -83,7 +83,7 @@
     <section class="block verdict" id="verdictBlock">
       <div class="bh">
         <h2>Créneaux dans tes limites</h2>
-        <p class="hint">Verdict calculé au pire des cinq modèles et des scénarios d'ensemble. Touche un jour pour voir ses heures.</p>
+        <p class="hint">Verdict calculé au pire des cinq modèles et des scénarios d'ensemble. Sous un jour sans créneau vert, la raison principale est écrite. Touche un jour pour voir ses heures.</p>
       </div>
       <div class="chips">
         <button id="chipProfile" class="chipbtn" type="button" aria-label="Modifier mon profil de pilote"></button>
@@ -142,7 +142,7 @@
     <section class="block">
       <div class="bh">
         <h2>Ciel et air</h2>
-        <p class="hint">Même modèle que Vent / Alti. Première ligne : le ciel en un coup d'œil (soleil ou lune, nuages, brouillard, pluie, averse orageuse possible). Base des nuages estimée d'après l'écart entre température et point de rosée.</p>
+        <p class="hint">Même modèle que Vent / Alti. Première ligne : le ciel en un coup d'œil (soleil ou lune, nuages, brouillard, pluie, averse orageuse possible). Base des nuages estimée d'après l'écart entre température et point de rosée au sol et, quand elle est téléchargée, l'humidité du modèle en altitude.</p>
       </div>
       <div class="scroll"><table id="skyTable" class="grid sky"></table></div>
     </section>
@@ -186,6 +186,7 @@
         <p><b>Colonnes pâles</b> : nuit aéronautique (du coucher + 30 min au lever − 30 min). Le vol de nuit est interdit en ULM.</p>
         <p><b>Rafales</b> : maximum de l'heure écoulée (AROME, ARPEGE, ICON-EU) ; maximum sur 3 h pour ECMWF.</p>
         <p><b>Écart T − Td</b> faible : air proche de la saturation (brume, brouillard, nuages bas possibles).</p>
+        <p><b>Base nuages</b> : là où l'air du sol se condense s'il monte (125 m par degré d'écart). Quand le modèle montre une couche humide collée au sol sous des nuages plus hauts, c'est la base de ces nuages qui est donnée. Le verdict ne la juge que si le modèle annonce des nuages bas.</p>
         <p><b>CAPE</b> élevée : air instable, thermiques forts, averses ou orages possibles.</p>
       </div>
     </details>
@@ -451,7 +452,7 @@
   <div class="helpbody">
     <p class="helpwarn"><b>RUIZ SKY t'aide à décider, il ne décide pas pour toi.</b> La manche à air, le ciel, ton moniteur, la météo aéronautique officielle, la carte OACI et les NOTAM restent la référence.</p>
     <h3>Prévision</h3>
-    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages › Mon profil), au pire des cinq modèles et des scénarios d'ensemble : ✓ dans tes limites, ! proche ou incertain, ✕ hors limites, ? impossible de conclure. Touche une case pour voir pourquoi. Le verdict d'une heure vaut pour cette heure-là (les rafales sont celles de l'heure écoulée) : regarde toujours aussi la suivante. Tant que les zones aériennes ne sont pas téléchargées, il reste au mieux orange.</p>
+    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages › Mon profil), au pire des cinq modèles et des scénarios d'ensemble : ✓ dans tes limites, ! proche ou incertain, ✕ hors limites, ? impossible de conclure. Sous chaque jour sans créneau vert, les raisons qui touchent le plus d'heures sont écrites (« Rouge : brouillard, nuages bas ») ; touche une case de la ligne Verdict pour le détail, avec le modèle en cause. Un rouge venu d'un seul modèle reste un rouge : l'appli préfère une fausse alerte à un faux feu vert. Le verdict d'une heure vaut pour cette heure-là (les rafales sont celles de l'heure écoulée) : regarde toujours aussi la suivante. Tant que les zones aériennes ne sont pas téléchargées, il reste au mieux orange.</p>
     <p>Les tableaux donnent le vent du sol à 1 500 m modèle par modèle, le ciel et l'air. Les <b>mesures en direct</b> des balises corrigent la prévision du jour vers le haut si le vent réel est plus fort que prévu, jamais vers le bas.</p>
     <p>Le bloc <b>Espace aérien</b> dit jusqu'où tu peux monter au-dessus du terrain et quelles zones éviter autour, selon que tu as une radio et un transpondeur.</p>
     <h3>Windgram</h3>

@@ -165,7 +165,7 @@ export function prevolProgress(state) {
 
 const TAB_LABEL = { forecast: 'Prévision', windgram: 'Windgram', map: 'Carte', nav: 'Nav', vol: 'Vol' };
 
-// Page Prévol. today : { place, verdict: { level, sym, name, when }, slots: { cls, text }, ja: 'HH:MM → HH:MM', jaLeft }
+// Page Prévol. today : { place, verdict: { level, sym, name, when, why }, slots: { cls, text }, ja: 'HH:MM → HH:MM', jaLeft }
 // (chaque clé est facultative). opts.views : onglets affichés dans la barre du bas (par défaut tous) ;
 // pas de bouton vers un onglet masqué. opts.open : partie à ouvrir (par défaut la première à finir).
 export function renderPrevol(state, today = {}, opts = {}) {
@@ -184,6 +184,7 @@ export function renderPrevol(state, today = {}, opts = {}) {
   const rows = [];
   if (today.place) rows.push(`<li><span>Terrain</span><b>${esc(today.place)}</b></li>`);
   if (today.verdict) rows.push(`<li><span>${esc(today.verdict.when)}</span><b class="pvv v${today.verdict.level}">${esc(today.verdict.sym)} ${esc(today.verdict.name)}</b></li>`);
+  if (today.verdict && today.verdict.why) rows.push(`<li><span>Pourquoi</span><b>${esc(today.verdict.why)}</b></li>`);
   if (today.slots) rows.push(`<li><span>Créneaux du jour</span><b class="pvv ${esc(today.slots.cls)}">${esc(today.slots.text)}</b></li>`);
   if (today.ja) rows.push(`<li><span>Jour aéronautique</span><b>${esc(today.ja)}${today.jaLeft ? ` <small>(${esc(today.jaLeft)})</small>` : ''}</b></li>`);
   out.push(`<section class="block pvtoday"><h3>Aujourd'hui</h3>${rows.length ? `<ul class="pvfacts">${rows.join('')}</ul>` : '<p class="hint">Choisis un terrain pour voir ici son verdict et son jour aéronautique.</p>'}`

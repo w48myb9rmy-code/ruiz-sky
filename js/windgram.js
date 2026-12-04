@@ -12,7 +12,7 @@
 //    vent par altitude à droite.
 // Fonctions pures : elles renvoient du texte SVG et se testent sans navigateur.
 import { MODELS, FORECAST_DAYS, API_FORECAST } from './config.js';
-import { toUV, interpolateProfile } from './wind.js';
+import { toUV, interpolateProfile, dewPoint } from './wind.js';
 import { thermalAt, DRY_LAPSE } from './thermal.js';
 import { fmtSpeed, speedFromKmh, speedLabel, fmtHeight, M_PER_FT } from './units.js';
 import { isNum, esc, fmtDec, wallTimes } from './util.js';
@@ -78,13 +78,7 @@ export function satVapor(tc) {
   return 6.112 * Math.exp((17.67 * tc) / (tc + 243.5));
 }
 // Point de rosée (°C) à partir de la température (°C) et de l'humidité relative (%)
-export function dewPoint(tc, rh) {
-  const r = clamp(rh, 1, 100);
-  const a = 17.62;
-  const b = 243.12;
-  const g = Math.log(r / 100) + (a * tc) / (b + tc);
-  return (b * g) / (a - g);
-}
+export { dewPoint };
 // Refroidissement d'une bulle d'air saturée qui monte (°C par mètre)
 export function moistLapse(tc, p) {
   const T = tc + 273.15;

@@ -1,11 +1,11 @@
 // Construction des tableaux (fonctions pures : texte HTML à partir des données)
 import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN, WIND_STEPS } from './config.js';
 import { fmtSpeed, speedLabel, fmtHeight, speedFromKmh } from './units.js';
-import { interpolateProfile, windClass, spreadClass, findInversion, condensationHeight } from './wind.js';
+import { interpolateProfile, windClass, spreadClass, findInversion, cloudBaseAt } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
 import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel } from './util.js';
 import { thermalAt } from './thermal.js';
-import { runIsLate } from './verdict.js';
+import { runIsLate, dayWhy } from './verdict.js';
 
 export const modelByKey = (k) => MODELS.find((m) => m.key === k);
 export const labelOf = (k) => (modelByKey(k) ? modelByKey(k).label : k);
@@ -187,6 +187,19 @@ export function slotSummary(slots) {
   if (slots.bestLevel === 1) return { cls: 'v1', text: `Au mieux limite : ${rangesText(slots.ranges)}` };
   return { cls: 'v2', text: 'Aucun créneau dans tes limites' };
 }
+// Pourquoi un jour n'a pas de créneau vert : pour chaque couleur, les raisons qui touchent le plus
+// d'heures (heures du jour aéronautique ; aujourd'hui, celles qui restent). Rien si un créneau est vert.
+export function slotWhy(day, today, nowIso) {
+  if (!day || !day.evals.length || (day.slots && day.slots.bestLevel === 0)) return [];
+  const hours = day.date === today && nowIso ? day.evals.filter((e) => e.t.slice(0, 13) >= nowIso.slice(0, 13)) : day.evals;
+  const w = dayWhy(hours);
+  const out = [];
+  if (w.unknown.length) out.push({ cls: 'v3', label: 'Inconnu', text: w.unknown.join(', ') });
+  if (w.red.length) out.push({ cls: 'v2', label: 'Rouge', text: w.red.join(', ') });
+  if (w.orange.length) out.push({ cls: 'v1', label: 'Orange', text: w.orange.join(', ') });
+  return out;
+}
+
 export function buildSlots(days, today, nowIso, selected) {
   return days.map((day, i) => {
     const sum = day.evals.length ? slotSummary(day.slots) : { cls: 'v3', text: 'Pas de données' };
@@ -194,10 +207,11 @@ export function buildSlots(days, today, nowIso, selected) {
       const past = nowIso && e.t.slice(0, 13) < nowIso.slice(0, 13);
       return `<i class="v${e.level}${past ? ' past' : ''}" title="${hourTxt(e.t)}"></i>`;
     }).join('');
+    const why = slotWhy(day, today, nowIso).map((w) => `<span class="sw"><b class="${w.cls}">${esc(w.label)}</b> : ${esc(w.text)}</span>`).join('');
     return `<li><button type="button" class="slot${i === selected ? ' on' : ''}" data-day="${i}">`
       + `<span class="sd">${esc(dayLabel(day.date, today))}</span>`
       + `<span class="strip" aria-hidden="true">${strip}</span>`
-      + `<span class="ss ${sum.cls}">${esc(sum.text)}</span></button></li>`;
+      + `<span class="stxt"><span class="ss ${sum.cls}">${esc(sum.text)}</span>${why}</span></button></li>`;
   }).join('');
 }
 
@@ -320,7 +334,7 @@ export function buildSkyTable(d, cols, st, modelKey) {
     { label: 'Pluie', sub: 'mm sur l\'heure', get: (k) => md.precip[k], txt: (v) => (v < 0.05 ? '0' : fmtDec(v, 1)), cls: (v) => (v >= 0.1 ? 'rain' : '') },
     { label: 'Température', sub: '°C à 2 m', get: (k) => md.t2[k], txt: (v) => String(Math.round(v)), cls: () => '' },
     { label: 'Écart T − Td', sub: '°C (humidité)', get: (k) => (isNum(md.t2[k]) && isNum(md.td2[k]) ? md.t2[k] - md.td2[k] : null), txt: (v) => fmtDec(Math.max(0, v), 1), cls: (v) => (v <= 1 ? 'sp2' : v <= 2 ? 'sp1' : '') },
-    { label: 'Base nuages', sub: `${hu} sol (estim.)`, get: (k) => condensationHeight(md.t2[k], md.td2[k]), txt: (v) => (v > 3000 ? '>3000' : fmtHeight(v, st.height).replace(/ (m|ft)$/, '')), cls: (v) => (v < 300 ? 'sp1' : '') },
+    { label: 'Base nuages', sub: `${hu} sol (estim.)`, get: (k) => (cloudBaseAt(md, k) || {}).base ?? null, txt: (v) => (v > 3000 ? '>3000' : fmtHeight(v, st.height).replace(/ (m|ft)$/, '')), cls: (v) => (v < 300 ? 'sp1' : '') },
     { label: 'Inversion', sub: `base–sommet (${hu})`, get: (k) => (md.temps[k] && md.temps[k].length >= 2 ? { inv: findInversion(md.temps[k]) } : null), txt: (o) => (o.inv ? invText(o.inv, st.height) : ''), cls: (o) => (o.inv ? 'inv' : '') },
     { label: 'CAPE', sub: 'J/kg (instabilité)', get: (k) => md.cape[k], txt: (v) => String(Math.round(v)), cls: (v) => (v >= 1000 ? 'sp2' : v >= 300 ? 'sp1' : '') },
   ];

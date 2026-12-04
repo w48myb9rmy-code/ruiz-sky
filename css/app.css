@@ -392,7 +392,11 @@ summary::-webkit-details-marker { display: none; }
 .slot .strip { grid-area: s; display: flex; gap: 2px; height: 12px; }
 .strip i { flex: 1; border-radius: 2px; }
 .strip i.past { opacity: .3; }
-.slot .ss { grid-area: t; font-size: 14px; font-weight: 600; }
+.slot .stxt { grid-area: t; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.slot .ss { font-size: 14px; font-weight: 600; }
+.slot .sw { font-size: 13px; line-height: 1.35; color: var(--muted); }
+.slot .sw b { font-weight: 600; }
+.slot .sw b.v1 { color: var(--warn); } .slot .sw b.v2 { color: var(--bad); }
 .slot .ss.v0 { color: var(--ok); } .slot .ss.v1 { color: var(--warn); } .slot .ss.v2 { color: var(--bad); } .slot .ss.v3 { color: var(--muted); }
 .vnote { margin: 6px 14px 14px; }
 
