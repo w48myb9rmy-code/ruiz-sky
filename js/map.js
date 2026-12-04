@@ -28,8 +28,9 @@ import { aeroWindow, minutesOf } from './sun.js';
 import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel } from './util.js';
 
 const DATA_CACHE = 'ruizsky-data';
-const FIELD_KEY = './__vents-carte-2.json';
-const OLD_GRID_KEY = './__grille-carte.json'; // ancienne grille fixe (avant v1.3.0)
+const FIELD_KEY = './__vents-carte-3.json';
+// Anciens fichiers à effacer : grille fixe (avant v1.3.0), vents demandés sans « maille exacte » (avant v1.6.2)
+const OLD_FIELD_KEYS = ['./__grille-carte.json', './__vents-carte-2.json'];
 const FRANCE = { lat: 46.6, lon: 2.4, zoom: 5 };
 const RADAR_OPACITY = 0.7;
 const BASES = ['plan', 'photo', 'osm'];
@@ -449,7 +450,7 @@ async function restoreField() {
   M.restored = true;
   try {
     const cache = await caches.open(DATA_CACHE);
-    cache.delete(OLD_GRID_KEY).catch(() => {});
+    for (const k of OLD_FIELD_KEYS) cache.delete(k).catch(() => {});
     const r = await cache.match(FIELD_KEY);
     if (!r) return;
     const recs = restoreRecords(await r.json()).filter((x) => Date.now() - x.at < 12 * 3600e3);

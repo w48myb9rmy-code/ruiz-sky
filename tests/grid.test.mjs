@@ -100,6 +100,10 @@ test('demande : un lot de points, les variables utiles, le coût compté', () =>
   assert.equal(fieldVars('arome').length, 22);
   assert.ok(Math.abs(fieldWeight('arome', 10) - 22) < 1e-9, '2,2 appels par point');
   assert.equal(new URL(buildFieldUrl('aromehd', pts)).searchParams.get('models'), HD.api);
+  // Chaque flèche montre sa propre maille : sans ce réglage, le serveur remplace une maille de mer
+  // proche de la côte par la maille de terre voisine, au vent plus faible (vu devant Royan, AROME HD)
+  assert.equal(u.searchParams.get('cell_selection'), 'nearest');
+  assert.equal(new URL(buildFieldUrl('aromehd', pts)).searchParams.get('cell_selection'), 'nearest');
   assert.equal(fieldVars('aromehd').length, 9);
   assert.ok(Math.abs(fieldWeight('aromehd', 10) - 10) < 1e-9, 'HD : moins de 10 variables, un appel par point');
   assert.ok(fieldWeight('arome', MAP.field.maxBatch) <= MAP_CAPS.minute, 'un lot tient dans la part de la carte sur une minute');

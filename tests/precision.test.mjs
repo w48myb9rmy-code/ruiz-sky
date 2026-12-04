@@ -8,10 +8,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cloudBase, cloudBaseAt, dewPoint, toUV, CLOUD_RH } from '../js/wind.js';
 import { evaluateHour, defaultProfile, dayWhy, REASON_LABELS, LOW_CLOUD_MIN, LEVEL } from '../js/verdict.js';
-import { parseAll, buildHumidityUrl, attachHumidity, humiditySource, HUM_MIN_P } from '../js/meteo.js';
+import { parseAll, buildUrl, buildEnsembleUrl, buildHumidityUrl, attachHumidity, humiditySource, HUM_MIN_P } from '../js/meteo.js';
+import { buildExtrasUrl } from '../js/windgram.js';
+import { stationForecastUrl } from '../js/obs.js';
 import { buildSlots, slotWhy } from '../js/ui.js';
 import { renderPrevol, prevolState } from '../js/prevol.js';
-import { MODELS } from '../js/config.js';
+import { MODELS, ENSEMBLES } from '../js/config.js';
 
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 // Niveau à h mètres, humidité rh %, température t
@@ -381,4 +383,31 @@ test('journée réelle du 4 décembre 2026 à Arvert : rouge de brouillard jusqu
     const cb = cloudBaseAt(d.models[key], i);
     assert.ok(cb.base <= 125 * (DAY[key].t[i] - DAY[key].td[i]) + 1e-9, `${key} ${8 + i} h : base relevée à tort`);
   }
+});
+
+test('terrain : prévision, humidité, windgram, scénarios et stations demandent la même maille (celle que choisit le serveur)', () => {
+  // La prévision du terrain garde le choix du serveur : une maille de terre à la bonne altitude
+  // (température, humidité et brouillard d'un terrain, pas ceux de la mer voisine). L'humidité en
+  // altitude et le windgram doivent venir de la même maille : aucun ne règle cell_selection.
+  // Seule la carte demande la maille exacte de chaque flèche (tests/grid.test.mjs).
+  const loc = { lat: 45.742, lon: -1.127 };
+  const urls = [];
+  for (const m of MODELS) {
+    m.sources.forEach((src, n) => urls.push(buildUrl(loc, src, n === 0)));
+    if (humiditySource(m)) urls.push(buildHumidityUrl(loc, m));
+    const x = buildExtrasUrl(loc, m.key, 'full');
+    if (x) urls.push(x);
+    urls.push(stationForecastUrl(m, [{ lat: 45.63, lon: -0.97 }]));
+  }
+  for (const e of ENSEMBLES) urls.push(buildEnsembleUrl(loc, e));
+  assert.ok(urls.length >= 15);
+  for (const u of urls) {
+    const sp = new URL(u).searchParams;
+    assert.equal(sp.get('cell_selection'), null, u);
+    assert.ok(sp.get('latitude') && sp.get('longitude'));
+  }
+  const same = (a, b) => new URL(a).searchParams.get('latitude') === new URL(b).searchParams.get('latitude') && new URL(a).searchParams.get('longitude') === new URL(b).searchParams.get('longitude');
+  const arome = MODELS.find((m) => m.key === 'arome');
+  assert.ok(same(buildUrl(loc, arome.sources[0], true), buildHumidityUrl(loc, arome)));
+  assert.ok(same(buildUrl(loc, arome.sources[0], true), buildExtrasUrl(loc, 'arome', 'full')));
 });

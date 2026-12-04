@@ -43,5 +43,5 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 
 Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, heures et changement d'heure, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, aérodromes, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage, check-list Prévol, mise à jour de l'appli), 171 tests dont ceux de la relecture finale de sécurité (`tests/review.test.mjs`) et une journée réelle rejouée (`tests/precision.test.mjs`).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, heures et changement d'heure, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, aérodromes, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage, check-list Prévol, mise à jour de l'appli), 172 tests dont ceux de la relecture finale de sécurité (`tests/review.test.mjs`) et une journée réelle rejouée (`tests/precision.test.mjs`).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

@@ -110,7 +110,12 @@ export function fieldVars(key) {
 // Coût d'une demande pour Open-Meteo : chaque point compte, et 10 variables font un appel
 export const fieldWeight = (key, n) => n * Math.max(1, fieldVars(key).length / 10);
 
-// Une seule demande pour tout un lot de points (l'API accepte une liste de coordonnées)
+// Une seule demande pour tout un lot de points (l'API accepte une liste de coordonnées).
+// cell_selection=nearest : chaque flèche montre la maille sur laquelle elle est dessinée. Sans ce
+// réglage, le serveur remplace une maille de mer proche de la côte par la maille de terre voisine
+// (vérifié le 4 déc. 2026 devant Royan avec AROME HD : 8 points sur 36 déplacés d'une maille, vent
+// de la maille de terre plus faible de 3 km/h en moyenne et jusqu'à 5 km/h). La prévision du terrain,
+// elle, garde le choix du serveur (une maille de terre à la bonne altitude) : voir meteo.js.
 export function buildFieldUrl(key, points) {
   const L = lattice(key);
   const p = new URLSearchParams({
@@ -121,6 +126,7 @@ export function buildFieldUrl(key, points) {
     timezone: 'auto',
     forecast_hours: String(MAP.field.hours),
     wind_speed_unit: 'kmh',
+    cell_selection: 'nearest',
   });
   return `${API_FORECAST}?${p}`;
 }
