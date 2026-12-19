@@ -1,0 +1,1498 @@
+1	8	CBA C25 FW	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R 396 "BAIE DE SOMME SUD" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 397"BAIE DE SOMME NORD" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 400 A "DEP DUNKERQUE" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 400 B "DEP GRIS-NEZ" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 400 C "DEP BOULOGNE " TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 400 D "DEP HOURDEL" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 400 E "DEP AULT" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 400 F "DEP AILLY" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 401 A "MANCHE SUD" LOW TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 401 B "MANCHE SUD" HIGH TEMPO	{"value":1000,"unit":1,"referenceDatum":1}	{"value":1500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 401 C "CÔTIER SUD" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 402 A "MANCHE NORD" LOW TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 402 B "MANCHE NORD" HIGH TEMPO	{"value":1000,"unit":1,"referenceDatum":1}	{"value":1500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R 402 C "CÔTIER NORD" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R101 SALON	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R102 ANGOULEME	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R104 CHAMBLEY	{"value":0,"unit":1,"referenceDatum":0}	{"value":110,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R105A POITIERS BIARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R105B POITIERS BIARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R106 MONACO	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R107 PILON DU ROY	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R108 E2 ISTRES	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108AF1 ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108AF2 ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108AF3 ISTRES	{"value":95,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108B ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R108C ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108E1 ISTRES	{"value":45,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108E3 ISTRES	{"value":75,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R108K ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R112 FONSORBES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R113A BRETIGNY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R114A SISSONNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4900,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R114B SISSONNE (NOTAM)	{"value":4900,"unit":1,"referenceDatum":1}	{"value":105,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R114C SISSONNE	{"value":2200,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R115A CAPTIEUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":120,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R115B CAPTIEUX	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R115C CAPTIEUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":7800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R116 PIC DE TAUSSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":9400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R118 THEMIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R119B BOUARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":650,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R11A SAINT CHRISTOL	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R11B SAINT CHRISTOL	{"value":1000,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R12 MONT SAINT MICHEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1250 A/B POURRIERES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1274 BANNE D ORDANCHE (SR-SS)	{"value":0,"unit":1,"referenceDatum":0}	{"value":7700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R137A LAPALISSE (NOTAM)	{"value":3000,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R137B LAPALISSE (NOTAM)	{"value":85,"unit":6,"referenceDatum":2}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R138 CANJUERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":540,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R138TA CANJUERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R138TB CANJUERS	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R139A CHER SUD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R139B CHER NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R13A1 GAVRES QUIBERON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R13A2 GAVRES QUIBERON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R13B1 GAVRES QUIBERON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R13B2 GAVRES QUIBERON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R13C GAVRES QUIBERON (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R14 LE BEGO PLOUHARNEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R140 LA PARQUETTE LANVEOC	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R141 LANVEOC	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R142A NIEVRES EST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R142B NIEVRES OUEST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2200,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R143 AUVERGNE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R144A LOIRE SUD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R144B LOIRE NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R145 INDRE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R145A CREUSE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R146A LOUDEAC (MON-FRIM)	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R147 CHARENTE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R148 BISCAROSSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1650,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R149A ORLEANAIS (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R149B BERRY (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R149D VENDEE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2200,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R149E MAINE-ANJOU (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R151 LA LANDE D OUEE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R152 ALSACE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R154 LOW BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R157 LOW PIERRES NOIRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R158A MIRAGE 2000 NORD-EST	{"value":5000,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R158B MIRAGE 2000 NORD-EST	{"value":1500,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R162 COZES LEGE	{"value":1000,"unit":1,"referenceDatum":1}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R163A GROSTENQUIN-POLYGONE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R163B GROSTENQUIN-POLYGONE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R163C GROSTENQUIN POLYGONE (MON-FRI)	{"value":4000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R164 CHENEVIERES (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":6500,"unit":1,"referenceDatum":1}	n	H24	
+1	8	LF-R165A VIENNE SUD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R165B VIENNE NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R166A1 GIRONDE SUD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R166A2 GIRONDE NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R166B PERIGORD (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R166C VEZERE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R167A MONTLUCON GUERET	{"value":0,"unit":1,"referenceDatum":0}	{"value":60,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R167B MONTLUCON GUERET	{"value":0,"unit":1,"referenceDatum":0}	{"value":60,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R169 LARZAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":245,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R170AB CALAMAR	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R171 BELFORT (NOTAM | MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R172 RAZIMONT (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R174 MEYENHEIM (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R175A SUIPPES	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R183 LANN BIHOUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R185 SACCONGES (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":6000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R186 MARTIGUES	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R187A CESSALES (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R187B CESSALES (NOTAM)	{"value":500,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}	n	H24	
+1	8	LF-R188 SAINT LUBIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R190A NIMES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R190B NIMES	{"value":0,"unit":1,"referenceDatum":0}	{"value":8300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R190C NIMES	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R191A HERAULT EST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R191B	{"value":800,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R191C HERAULT NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R193A TARN EST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R193B TARN (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R194A LA VALBONN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R194B LA VALBONN	{"value":2400,"unit":1,"referenceDatum":1}	{"value":3200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R195 TOULBROCH	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R196A1 EST GAP (NOTAM)	{"value":3300,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R196A1 OUEST GAP (NOTAM)	{"value":3300,"unit":1,"referenceDatum":0}	{"value":155,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R196A2 GAP (NOTAM)	{"value":3300,"unit":1,"referenceDatum":0}	{"value":165,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R196B GAP (NOTAM)	{"value":3300,"unit":1,"referenceDatum":0}	{"value":125,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R196C EST VALENSOLE (NOTAM)	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R196C OUEST VALENSOLE (NOTAM)	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R196C SUP VALENSOLE (NOTAM)	{"value":3300,"unit":1,"referenceDatum":0}	{"value":8500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1A LANESTER	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1B PENGARENE	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1C ST MICHEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1D BLAVET	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1E PUMA	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R1F LORIENT TMO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R2 RUCHARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":3100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R201A1 NAVARRENX (NOTAM | MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R201A2 NAVARRENX (NOTAM | MON-FRI)	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R201B1 OLORON (NOTAM | MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R201C1 OLORON (NOTAM | MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R202A CAYLUS	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R202B CAYLUS	{"value":55,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R203A LA COURTINE (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":105,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R203B LA COURTINE (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":155,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R203C LA COURTINE (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R204 L1 VV SAUCATS LOCAL NORD	{"value":2000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R204 L2 VV SAUCATS LOCAL NORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R204 L3 VV SAUCATS LOCAL SUD	{"value":2000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R204 L4 VV SAUCATS LOCAL SUD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R204 T1 VV SAUCATS TRANSIT EST	{"value":4000,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}	d	H24	
+1	8	LF-R204 T2 VV SAUCATS TRANSIT CENTRE	{"value":4000,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}	d	H24	
+1	8	LF-R204 T4 VV SAUCATS TRANSIT SUD	{"value":65,"unit":6,"referenceDatum":2}	{"value":80,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R204 T5 VV SAUCATS TRANSIT NORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R204T3 SAUCATS TRANSIT OUEST	{"value":3000,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}	d	H24	
+1	8	LF-R205/2 PARIS 2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R205/3 PARIS 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R205/4 PARIS 4	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R205/5 PARIS 5	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R205/7 PARIS 7	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R205/9 PARIS 9	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R206 COMMERCY	{"value":0,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R208 REGRET	{"value":0,"unit":1,"referenceDatum":0}	{"value":3750,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R209 LARSOT	{"value":0,"unit":1,"referenceDatum":0}	{"value":4100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R20B1 AVORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20B2N AVORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20B2S AVORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20B3E AVORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20B3W AVORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20B4 AVORD	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20B5 AVORD	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20H1 AVORD	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20H3 AVORD	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R20H4 AVORD	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R210 HAGNICOURT (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R213 NORD-EST A	{"value":250,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R213 NORD-EST B	{"value":250,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R213 NORD-EST C	{"value":250,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R215 VITRY-LE-FRANCOIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R217/1 RHONE	{"value":3500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R217/1.1 ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R217/1.2 ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R217/1.3 ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R217/2 RHONE	{"value":2000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R217/3 RHONE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R217/4 RHONE	{"value":3500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R217/5 RHONE	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R220A CHAMBARAN (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R220B CHAMBARAN (MON-FRI)	{"value":75,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R221A ROCHILLES (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":240,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R221B ROCHILLES (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":240,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R222A GALIBIER (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":230,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R222B GALIBIER (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":230,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R222C GALIBIER (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":230,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R223 CASTA	{"value":0,"unit":1,"referenceDatum":0}	{"value":80,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R224 SAINT GALMIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R225 NICE	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R228A BITCHE	{"value":0,"unit":1,"referenceDatum":0}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R228B BITCHE (NOTAM)	{"value":6500,"unit":1,"referenceDatum":1}	{"value":165,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R229A WAVRILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R229B WAVRILLE	{"value":55,"unit":6,"referenceDatum":2}	{"value":100,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R23 TOULOUSE FRANCAZAL	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R230 BACCARAT	{"value":0,"unit":1,"referenceDatum":0}	{"value":5200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R231A VALDAHON (SAUF DJF)	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R233A BOURG LASTIC	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R233B BOURG LASTIC	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R234A TOURRIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R234B TOURRIS	{"value":2000,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R235 COMBOIRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R238 LONGAGES (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		lun 07:00–17:00, mar 07:00–17:00, mer 07:00–17:00, jeu 07:00–17:00, ven 07:00–17:00, sam 07:00–17:00, dim undefined–undefined (NOTAM)	
+1	8	LF-R239 SYDEREC COETQUIDAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R24 RCIM POITIERS (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R242 ARCOMPS	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R243 LA FERTE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R245 FONTEVRAUD	{"value":0,"unit":1,"referenceDatum":0}	{"value":90,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R246 CASTRES-MAZAMET	{"value":0,"unit":1,"referenceDatum":0}	{"value":5300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R247A CAMP DE SOUGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R247B CAMP DE SOUGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R247C CAMP DE SOUGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R248 TARNOS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R249 CAMP DE BUSSAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R250 CAMP D AVON BRIOUX (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R251A SAINT ASTIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R251E SAINT ASTIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R251W SAINT ASTIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R252 DIEUZE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R254 SAINT-ROMAIN	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R256 LES CROCHERES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R257 CREIL	{"value":0,"unit":1,"referenceDatum":0}	{"value":1300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R258 AMBERIEU	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R259 LAMANCHS	{"value":0,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R26 (MON-THU)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R262 ENGHIEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R263 SEPTFONDS	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R264 ERMENONVILLE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R265 LA GREMUSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1600,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R266 SAN SEBASTIAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R267A TURSAN	{"value":1000,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R267B TURSAN	{"value":1000,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R267C TURSAN	{"value":3000,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R268 CERCOTTES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R269 FLYBOARD AIR SAUSSET-LES-PINS (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R27 SAINT FELIX DE RIEUTORD (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R271 CAMPAGNOLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R275 PARIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R276 PATROUILLE DE FRANCE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":60,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R278 VANNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R279 VANNES PARA	{"value":2500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R28 (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R280 PUY DU FOU (01 MAR- 23 DEC)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1750,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R281 ORLEANS CERCOTTES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R282 CAMPANELLA (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R283 CARPIAGNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R287 SAINT MEDARD (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R289 SANGUINET	{"value":0,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R290 CARCANS	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R292 HOUEVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R293 MOULAINVILLE (NOTAM | MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R294A LANDIVISIAU	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R294B LANDIVISIAU	{"value":1500,"unit":1,"referenceDatum":1}	{"value":70,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R295 BRICY	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R301 VAL DE VIENNE EST (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R302 VAL DE VIENNE OUEST (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R303 SPLASH	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R30A MONT BLANC	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R30B MONT BLANC (JULY+AUG)	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R30C MONT BLANC (JUNE - 15 OCT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R31A1 CAZAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R31A2 CAZAUX	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R31A3 CAZAUX	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R31A4 CAZAUX	{"value":3300,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R31A5 CAZAUX	{"value":4000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R31A6 CAZAUX	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R31A7 CAZAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R31B CAZAUX	{"value":3000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R31C CAZAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R324 VEILLE REGION PARISIENNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R325 SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":1900,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R326 TOULAUD-JUVENTIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R327 MONTECH	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R328 CAGNOTTE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R329 PIERRELATTE	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R33 SOLFERINO	{"value":95,"unit":6,"referenceDatum":2}	{"value":105,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R330A PELISSANNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R330B AURONS	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R331 ARBONNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R332A/B POINTE LEISETTE COMBE LA NEUVE	{"value":0,"unit":1,"referenceDatum":0}	{"value":125,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R333 BRETIGNY LEUDEVILLE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R335 PUNTA BIANCA	{"value":0,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R336A/B HASPARREN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R337 SAINT PEE SUR NIVELLE (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R338 SAINT MARTIN DE SEIGNANX (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R339 LANDES	{"value":65,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R34 A2 MONT DE MARSAN	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R340 PAMIERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R341  ED	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R34A1 MONT DE MARSAN	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R34B MONT DE MARSAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R34C MARSAN	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R34D MARSAN	{"value":1650,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R35A TOUSSUS-LE-NOBLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R35B TOUSSUS-LE-NOBLE	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R368A (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R368B (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R368C1 (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R368C2 (NOTAM)	{"value":1500,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R368E1 (NOTAM)	{"value":85,"unit":6,"referenceDatum":2}	{"value":125,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R39 CARCASSONNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R3A VOUZIERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R3B VOUZIERS (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R400G "GRAVELINE" TEMPO	{"value":500,"unit":1,"referenceDatum":1}	{"value":1500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R402D "MANCHE NORD EXTENDED" TEMPO	{"value":1500,"unit":1,"referenceDatum":1}	{"value":5500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+1	8	LF-R404 CHATEAUNEUF-LES-MARTIGUES (MON-SAT)	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R40A DAX	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R40B DAX	{"value":2000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R41 PAU MADIRAN	{"value":1700,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R42 PAU MADIRAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R44A GER	{"value":0,"unit":1,"referenceDatum":0}	{"value":105,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R44B GER	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R44C GER	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R45A BOURGOGNE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45B AUTUNOIS (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45C ARBOIS (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45N2 ARDENNES (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2400,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45N3 LUXEMBOURG (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45N4 MOSELLE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R45N5.1 MEUSE NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45N5.2 MEUSE SUD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45NS DAMBLAIN (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R45S1 FRANCHE-COMTE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R45S2 LANGRES (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R45S3 YONNE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R45S4 MACONNAIS OUEST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R45S5 MACONNAIS CENTRE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R45S6.1 MACONNAIS NORD EST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R45S6.2 MACONNAIS SUD EST (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":6700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R45S7 JURA (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R46A (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46B (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46C (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46D (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":5400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46E1 (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46E2 (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46F1 (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46F2 (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46F3 (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46G (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R46N1 CORBIERES (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R46N2 LACAUNE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R48 PAS DE LA FOSSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":8000,"unit":1,"referenceDatum":1}	n	H24	
+1	8	LF-R49A1 COGNAC	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49A2 COGNAC	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49E1 COGNAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R49E2 COGNAC	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49H1 COGNAC	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49H2 COGNAC	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49H3 COGNAC	{"value":65,"unit":6,"referenceDatum":2}	{"value":155,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49L1 COGNAC	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R49L2 COGNAC	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R49N1 (MON-FRI)	{"value":105,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49N2 (MON-FRI)	{"value":105,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49N3 (MON-FRI)	{"value":105,"unit":6,"referenceDatum":2}	{"value":135,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R49S SAINTES (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R4A	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R4B	{"value":800,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R4C1	{"value":800,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R4C2	{"value":55,"unit":6,"referenceDatum":2}	{"value":175,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R4D	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R502 CAMP DE BROCHE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R503 MOURMELON STAT	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R505 JOLIVET (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R506 A/B COETQUIDAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R508 FORT JEANNE D:ARC (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":600,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R509 CHAMBIERE (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R50A LA PEYRIERE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R50B PUGET	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R50C FREJUS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R55A ORANGE-PLAN DE DIEU (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R55AE ORANGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R55B ORANGE CARITAT	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R55BE ORANGE/NYONS	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R55C ORANGE CARITAT	{"value":75,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R55D ORANGE CARITAT	{"value":4000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R56 LORIENT (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R57 BRETAGNE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R570 BILLARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R571 BANGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":200,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R574A AUVOURS	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R574B AUVOURS	{"value":55,"unit":6,"referenceDatum":2}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R574C AUVOURS	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R576A POLSET	{"value":0,"unit":1,"referenceDatum":0}	{"value":8500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R576B POLSET	{"value":0,"unit":1,"referenceDatum":0}	{"value":165,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R589A LOT SUD (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":6000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R589B LOT NORD (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R590A MENDE SUD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":6400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R590B MENDE NORD (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":5800,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R591 ALLIER (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":6600,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R592 CANTAL (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":6400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R593 LES PUYS (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R597 SAINT JEAN DE LINIERES (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R598 SAINT JEAN D:ILLAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R599 ARCACHON	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R5A CHAUMONT SEMOUTIERS (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R5B CHAUMONT JUVANCOURT (MON-FRI)	{"value":1000,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R5C CHAUMONT BOIS DE VILLIERS LE SEC (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R5D CHAUMONT (MON-FRI)	{"value":55,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R60 BEAUCE (NOTAM MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R600N COUSSA	{"value":0,"unit":1,"referenceDatum":0}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R600S COUSSA	{"value":0,"unit":1,"referenceDatum":0}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R601 NEVACHE	{"value":0,"unit":1,"referenceDatum":0}	{"value":110,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R602 ABLIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R606 FEEZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R608 COL DU NOYER	{"value":0,"unit":1,"referenceDatum":0}	{"value":6900,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R609 GONDRANS (MON-FRI | 1 DEC-15 APR)	{"value":0,"unit":1,"referenceDatum":0}	{"value":110,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R61 MEDOC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R610 GRANON (MON-FRI | 1 DEC-15 APR)	{"value":0,"unit":1,"referenceDatum":0}	{"value":130,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R611 IZOARD (MON-FRI | 1 DEC-15 APR)	{"value":0,"unit":1,"referenceDatum":0}	{"value":130,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R612 PREVOUREY	{"value":0,"unit":1,"referenceDatum":0}	{"value":6600,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R613 REINHARDSMUNSTER	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R614 LORQUIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R615A METZ - FRESCATY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R615B METZ - FRESCATY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1400,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R616H KOKSIJDE	{"value":4500,"unit":1,"referenceDatum":1}	{"value":105,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R616L KOKSIJDE	{"value":1500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R62A/B ESPERCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R63 MORONVILLIERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R64A0 TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R64A1 TOULON	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R64A2 TOULON	{"value":3500,"unit":1,"referenceDatum":0}	{"value":125,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R64B TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R64C TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R65 SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R66A1 SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R66A2 SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":130,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R66B SOLENZARA	{"value":3000,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R66C SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R68A (AMC MANAGEABLE AERA)	{"value":4200,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R68B (AMC MANAGEABLE AERA)	{"value":85,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R68D (AMC MANAGEABLE AERA)	{"value":85,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R69 CHAMPAGNE (MON-FRI)	{"value":800,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R6A MAILLY	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R6B MAILLY (NOTAM)	{"value":95,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R6D MAILLY (NOTAM)	{"value":2000,"unit":1,"referenceDatum":0}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R6E MAILLY (NOTAM)	{"value":3000,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R71A SALON	{"value":75,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R71B SALON	{"value":75,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R71C SALON	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R71D SALON	{"value":75,"unit":6,"referenceDatum":2}	{"value":155,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R71E SALON	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R73 LA SALANQUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1650,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R77A SALON DE PROVENCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R77B SALON DE PROVENCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R83 NICE MONT AGEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R84A DOMAINE DE VERSAILLES	{"value":0,"unit":1,"referenceDatum":0}	{"value":40,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R84B DOMAINE DE VERSAILLES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R86 LA HAGUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R87 EPINAL MIRECOURT	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R88 BERRE-LA FARE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1300,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R89 OPOUL	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R92 PAGNY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+1	8	LF-R93 ETAIN ROUVRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R94A/B MEUCON	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R95A LE LUC	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R95B1 LE LUC	{"value":3000,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R95B2 LE LUC	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R95C LE LUC	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R95D1 LE LUC	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R95D2 LE LUC	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R95D3 LE LUC	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R96 CHAMBORD	{"value":0,"unit":1,"referenceDatum":0}	{"value":2600,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R9A BOURGES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+1	8	LF-R9B BOURGES	{"value":1700,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+1	8	LF-R9D BOURGES	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+1	8	LR-602 ABLIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+1	8	LR-604 LA FERTE ALAIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+1	8	LR-R601 NEVACHE (SR-SS 01 DEC-30 APR)	{"value":0,"unit":1,"referenceDatum":0}	{"value":110,"unit":6,"referenceDatum":2}		H24	
+1	8	ZRT 1 LE CROISIC	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	AIP SUP 206/25
+1	8	ZRT 1 PHALSBOURG	{"value":3000,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	AIP SUP 070/26
+1	8	ZRT 108 E4	{"value":75,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}		H24	AIP SUP 232/24
+1	8	ZRT 108 E5	{"value":55,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}		H24	AIP SUP 232/24
+1	8	ZRT 2 LE CROISIC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":0}		H24	AIP SUP 206/25
+1	8	ZRT 2 PHALSBOURG	{"value":2000,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	AIP SUP 070/26
+1	8	ZRT 260 LOW	{"value":65,"unit":6,"referenceDatum":2}	{"value":75,"unit":6,"referenceDatum":2}		H24	AIP SUP 065/25
+1	8	ZRT 3 LE CROISIC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":0}		H24	AIP SUP 206/25
+1	8	ZRT 3 PHALSBOURG	{"value":3100,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	AIP SUP 070/26
+1	8	ZRT 4 PHALSBOURG	{"value":2700,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	AIP SUP 070/26
+1	8	ZRT 5 PHALSBOURG	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	AIP SUP 070/26
+1	8	ZRT AIRGHT	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 214/25
+1	8	ZRT ALBI-GAILLAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 179/26
+1	8	ZRT AUBENAS - VALS LES BAINS	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 230/26
+1	8	ZRT AUBIAT-SARDON 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2200,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 074/26
+1	8	ZRT AUBIAT-SARDON 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 074/26
+1	8	ZRT AVEL LFR17 A1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT AVEL LFR17 A2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT BARRERE	{"value":0,"unit":1,"referenceDatum":0}	{"value":160,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 249/2026
+1	8	ZRT BATZ LFR17 B1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT BATZ LFR17 B2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT BERGEROL A	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":0}		H24	AIP SUP 045/26
+1	8	ZRT BERGEROL B1	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	AIP SUP 045/26
+1	8	ZRT BERGEROL B2	{"value":1000,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":0}		H24	AIP SUP 045/26
+1	8	ZRT BLAYE - LESPARRE-MEDOC	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 246/26
+1	8	ZRT BLOIS	{"value":50,"unit":6,"referenceDatum":2}	{"value":110,"unit":6,"referenceDatum":2}		H24	AIP SUP 153/26
+1	8	ZRT BOLOU	{"value":0,"unit":1,"referenceDatum":0}	{"value":175,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 249/2026
+1	8	ZRT BREVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT BUCK ALPHA 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	AIP SUP 166/26
+1	8	ZRT BUCK BRAVO 1	{"value":5000,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	AIP SUP 166/26
+1	8	ZRT BUCK BRAVO 2	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	AIP SUP 166/26
+1	8	ZRT CAHORS AD ALPHA	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 247/2026
+1	8	ZRT CAHORS AD BRAVO	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 247/2026
+1	8	ZRT CAHORS AD CHARLIE	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 247/2026
+1	8	ZRT CHALONS	{"value":75,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	AIP SUP 159/25
+1	8	ZRT CHENEVIERES	{"value":800,"unit":1,"referenceDatum":0}	{"value":6500,"unit":1,"referenceDatum":1}		H24	AIP SUP 060/26
+1	8	ZRT CINTEGABELLE ALPHA	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 041/26
+1	8	ZRT CINTEGABELLE BRAVO	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 041/26
+1	8	ZRT COL DU LAUTARET	{"value":0,"unit":1,"referenceDatum":0}	{"value":1300,"unit":1,"referenceDatum":0}		H24	AIP SUP 115/26
+1	8	ZRT CONYNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 238/26
+1	8	ZRT CORRIDOR NE	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT CORRIDOR SE	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT CORRIDOR SW1	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT CORRIDOR SW2	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT CORSEN LFR17 C1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT CORSEN LFR17 C2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT COTENTIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT COUTAINVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT CRUSOE	{"value":2000,"unit":1,"referenceDatum":0}	{"value":105,"unit":6,"referenceDatum":2}	dn	H24	AIP SUP 226/26
+1	8	ZRT CUIRASSIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 022/26
+1	8	ZRT DAX ALPHA	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	AIP SUP 157/26
+1	8	ZRT DAX BRAVO	{"value":2000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	AIP SUP 157/26
+1	8	ZRT DEP CHERBOURG	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT DEP JOBOURG	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT DEP PORTBAIL	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT DEP SAINT VAAST	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/2026
+1	8	ZRT DISPLAY 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":5600,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 109/26
+1	8	ZRT DISPLAY 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 109/26
+1	8	ZRT DOLMEN LFR17 D1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT DOLMEN LFR17 D2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT DRONE CHU DIJON	{"value":0,"unit":1,"referenceDatum":0}	{"value":260,"unit":1,"referenceDatum":0}		H24	AIP SUP 174/25
+1	8	ZRT DRONE COUBERT	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 191/25
+1	8	ZRT DRONE COURTALAIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 018/26
+1	8	ZRT DRONE HNO-B V2	{"value":0,"unit":1,"referenceDatum":0}	{"value":330,"unit":1,"referenceDatum":0}	r	H24	AIP SUP 173/26
+1	8	ZRT DSV OZ N1	{"value":55,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 221/26
+1	8	ZRT DSV OZ N2	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 221/26
+1	8	ZRT DSV OZ SE	{"value":85,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 221/26
+1	8	ZRT DSV OZ SO	{"value":85,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 221/26
+1	8	ZRT DSV ROMORANTIN ALPHA	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 094/25
+1	8	ZRT DSV ROMORANTIN BRAVO	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 094/25
+1	8	ZRT DSV ROMORANTIN CHARLIE	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 094/25
+1	8	ZRT DSV ROMORANTIN DELTA	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 094/25
+1	8	ZRT ECKMUHL LFR17 E1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT ECKMUHL LFR17 E2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT EMD 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	AIP SUP 045/26
+1	8	ZRT EMS UAV	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}		H24	AIP SUP 065/25
+1	8	ZRT FIRMINY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2300,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 111/26
+1	8	ZRT FOUESNANT LFR17 F1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT FOUESNANT LFR17 F2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT FRASSELLI A	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	AIP SUP 237/24
+1	8	ZRT FRASSELLI B	{"value":3300,"unit":1,"referenceDatum":1}	{"value":100,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 237/24
+1	8	ZRT GARRIGUES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 054/26
+1	8	ZRT GUERANDE LFR17 G1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 077/26
+1	8	ZRT GUERANDE LFR17 G2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+1	8	ZRT HIGH COULOMMIERS	{"value":1400,"unit":1,"referenceDatum":1}	{"value":1700,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 242/26
+1	8	ZRT HIRSON	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 212/25
+1	8	ZRT JOINVILLE	{"value":85,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	AIP SUP 159/25
+1	8	ZRT LA CHAUME	{"value":0,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":1}		H24	AIP SUP 120/26
+1	8	ZRT LE BLANC 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 191/26
+1	8	ZRT LE BLANC 2	{"value":4500,"unit":1,"referenceDatum":1}	{"value":140,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 191/26
+1	8	ZRT LE BLANC 3	{"value":4500,"unit":1,"referenceDatum":1}	{"value":175,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 191/26
+1	8	ZRT LE LUC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	AIP SUP 063/26
+1	8	ZRT LE QUESNOY	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 190/26
+1	8	ZRT LES AIRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":180,"unit":1,"referenceDatum":0}		H24	AIP SUP 204/26
+1	8	ZRT LFOZ 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 221/26
+1	8	ZRT LFOZ 2	{"value":45,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 221/26
+1	8	ZRT LOW COULOMMIERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1400,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 242/26
+1	8	ZRT L´AIGLE - VERNEUIL D´AVRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":330,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 210/25
+1	8	ZRT MAGNAC ALPHA	{"value":0,"unit":1,"referenceDatum":0}	{"value":2200,"unit":1,"referenceDatum":1}		H24	AIP SUP 154/26
+1	8	ZRT MAGNAC BRAVO	{"value":0,"unit":1,"referenceDatum":0}	{"value":950,"unit":1,"referenceDatum":1}		H24	AIP SUP 154/26
+1	8	ZRT MARLY	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 190/26
+1	8	ZRT MAUBEUGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 190/26
+1	8	ZRT METZ – THIONVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":330,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 248/26
+1	8	ZRT NANCY - PONT A MOUSSON	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 137/26
+1	8	ZRT OCHEY	{"value":0,"unit":1,"referenceDatum":0}	{"value":3600,"unit":1,"referenceDatum":1}		H24	AIP SUP 167/25
+1	8	ZRT ORA INF	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		lun 07:00–15:00, mar 07:00–15:00, mer 07:00–15:00, jeu 07:00–15:00, ven 07:00–15:00, sam 00:00–00:00, dim 00:00–00:00	AIP SUP 172/26
+1	8	ZRT ORA SUP	{"value":65,"unit":6,"referenceDatum":2}	{"value":120,"unit":6,"referenceDatum":2}		lun 07:00–15:00, mar 07:00–15:00, mer 07:00–15:00, jeu 07:00–15:00, ven 07:00–15:00, sam 00:00–00:00, dim 00:00–00:00	AIP SUP 172/26
+1	8	ZRT PAMIERS-LAVELANET	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 112/26
+1	8	ZRT PAMIERS-SAVERDUN	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 112/26
+1	8	ZRT PAMIERS-ST GIRONS	{"value":0,"unit":1,"referenceDatum":0}	{"value":400,"unit":1,"referenceDatum":0}		H24	AIP SUP 112/26
+1	8	ZRT PARA CUERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}	d	H24	AIP SUP 017/26
+1	8	ZRT PATROLLER	{"value":55,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 088/25
+1	8	ZRT PEGOUD	{"value":2000,"unit":1,"referenceDatum":0}	{"value":105,"unit":6,"referenceDatum":2}	dn	H24	AIP SUP 226/26
+1	8	ZRT PLOEMEUR BASE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	AIP SUP 035/26
+1	8	ZRT PLOEMEUR EXTENDED	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	AIP SUP 035/26
+1	8	ZRT PLOUHARNEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 005/26
+1	8	ZRT PUITS BRICY	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT PUITS CHÂTEAUDUN	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT PUITS LA FONTENNELLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 146/26
+1	8	ZRT PUITS LA LANDE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 146/26
+1	8	ZRT ROUEN CHU	{"value":0,"unit":1,"referenceDatum":0}	{"value":330,"unit":1,"referenceDatum":0}		H24	AIP SUP 177/26
+1	8	ZRT SAINT-DIZIER	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	AIP SUP 159/25
+1	8	ZRT SAINT-HILAIRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1600,"unit":1,"referenceDatum":1}		H24	AIP SUP 050/26
+1	8	ZRT SALBRIS (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 084/26
+1	8	ZRT SEYRESSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	AIP SUP 157/26
+1	8	ZRT SOTAME ALPHA	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 162/26
+1	8	ZRT SOTAME BRAVO	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}	d	H24	AIP SUP 162/26
+1	8	ZRT SUD FRANCILIEN 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 067/26
+1	8	ZRT SUD FRANCILIEN 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}	n	H24	AIP SUP 067/26
+1	8	ZRT SYDEREC - RUCHARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}	dn	H24	AIP SUP 244/26
+1	8	ZRT TRANSIT A	{"value":85,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 088/25
+1	8	ZRT TRANSIT B	{"value":75,"unit":6,"referenceDatum":2}	{"value":125,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 088/25
+1	8	ZRT TRANSIT C	{"value":75,"unit":6,"referenceDatum":2}	{"value":125,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 088/25
+1	8	ZRT TRANSIT D	{"value":75,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 088/25
+1	8	ZRT VALDYERRE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT VAUVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT VILLACOUBLAY	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}	d	H24	AIP SUP 241/26
+1	8	ZRT ÉVOLUTION EST	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT ÉVOLUTION OUEST	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 146/26
+1	8	ZRT/ZDT CAP DE LA HAGUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT/ZDT CAP LEVY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT/ZDT DEP PORT EN BESSIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT/ZDT RADE DE CAEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+1	8	ZRT/ZDT RADE DE CAPELLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}	n	H24	AIP SUP 250/26
+2	8	LF-D 398 A "PICARDIE SUD LOW" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+2	8	LF-D 398 B "PICARDIE SUD HIGH" TEMPO	{"value":1000,"unit":1,"referenceDatum":1}	{"value":1500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+2	8	LF-D 399 A "PICARDIE NORD LOW" TEMPO	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+2	8	LF-D 399 B "PICARDIE NORD HIGH" TEMPO	{"value":1000,"unit":1,"referenceDatum":1}	{"value":1500,"unit":1,"referenceDatum":1}		H24	AIP SUP 101/26
+2	8	LF-D108E ISTRES	{"value":45,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D121 GOLFE DU LION	{"value":3000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D122A CAZAUX	{"value":1200,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D122B CAZAUX	{"value":1200,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D142 HEVEA	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D143A ACACIA	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D143B ACACIA	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D155 RIANS (MON-FRI)	{"value":350,"unit":1,"referenceDatum":0}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D16A GASCOGNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D16B ARMORIQUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D16C GLENAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D16E AR-MEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D16E GROIX	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D178 SAINT FOY PEYROLIERES (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2300,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D179 LIAS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1650,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D18 A3 MODIFIED	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+2	8	LF-D18 A5 MODIFIED	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}	n	H24	AIP SUP 077/26
+2	8	LF-D181 LE CUIN (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3200,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D182 RAISSAC (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D184 LE BERTRANDOU (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D18A1 ATLANTIQUE BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18A2 ATLANTIQUE BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18A3 ATLANTIQUE BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18A4 ATLANTIQUE BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18A5 ATLANTIQUE BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18B1 ATLANTIQUE BREST	{"value":95,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18B2 ATLANTIQUE BREST	{"value":95,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D18B3 ATLANTIQUE BREST	{"value":95,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D19 GIVRY	{"value":0,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D192E RUN CEVENNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D192S RUN CEVENNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D192W RUN CEVENNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":5900,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D214 CORNOUAILLES (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D216 BOIS LEVEQUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3600,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D226A ETAMPES OUEST	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D226B ETAMPES EST	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D227A BREUILPONT	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D227B HOUDAN NORD	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D227C HOUDAN NORD	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D236 TRAINING FLIGHTS	{"value":95,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D237 GARCHY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D244 CARRIERES DE VOUTRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D253 HARTH NORD	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D273 CNPP (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D31D CAZAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D32	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D33	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D42A FRONHOLTZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D42B FRONHOLTZ	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3350,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D526A/B OBERHOFFEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D540C ZENA MED	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D540W ZENA MED	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54A1 TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54A2 TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54A3 TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54A4 TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54BN TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54BS TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54CN TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54CS TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":285,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54N TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54NR TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D54WA TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D54WB TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D54WC TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":50,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D568A FRILEUSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D568B FRILEUSE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D569 LASER SAINT MICHEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D580 FRASSELLI (NOTAM)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D588 VERNON	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+2	8	LF-D59 MAZERES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D595 LASER HAUTE PROVENCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D596A LASER HAUTE PROVENCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D67 SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":450,"unit":6,"referenceDatum":2}		H24	
+2	8	LF-D74 (MULTI LIGNES ELECTRIQUES)	{"value":0,"unit":1,"referenceDatum":0}	{"value":800,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D75 BROYE LES PESMES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":0}		H24	
+2	8	LF-D82 BAIE DE SEINE	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":6,"referenceDatum":2}		H24	
+2	8	LFD600 MONTS-DE-RANDON	{"value":0,"unit":1,"referenceDatum":0}	{"value":7900,"unit":1,"referenceDatum":1}		H24	
+2	8	LFD603 LIDAR BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":999,"unit":6,"referenceDatum":2}	n	H24	
+21	6	COTE-ROUGE (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+21	6	CTR POITIERS 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+21	6	CTR STRASBOURG 1.1 BRUMATH (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R110A PONT ST VINCENT (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R110B PONT ST VINCENT (VOL LIBRE)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R125A CHAUXEST (VOL LIBRE)	{"value":5000,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R125B CHAUXOUEST (VOL LIBRE)	{"value":6500,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R199 NEUHOF (VOL LIBRE)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R240 LA LOUBERE (VOL LIBRE)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3100A BEYNES	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3100B BEYNES	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3100C BEYNES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3100D BEYNES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100E BEYNES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100F BEYNES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100G BEYNES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100H BEYNES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3100J BEYNES	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3100K BEYNES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100L BEYNES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100M BEYNES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3100N BEYNES	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3101A BUNO	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3101B BUNO	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3101C BUNO	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3101D BUNO	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3102A COMPIEGNE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3102B COMPIEGNE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3102C COMPIEGNE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3102D COMPIEGNE	{"value":65,"unit":6,"referenceDatum":2}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3102E COMPIEGNE	{"value":4500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3102V COMPIEGNE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103A COULOMMIERS	{"value":1500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103B COULOMMIERS	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103C COULOMMIERS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103D COULOMMIERS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103E COULOMMIERS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103F COULOMMIERS	{"value":1500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103G COULOMMIERS	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103H COULOMMIERS	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103J COULOMMIERS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3103K COULOMMIERS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103L COULOMMIERS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103M COULOMMIERS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103N COULOMMIERS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3103P COULOMMIERS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104A MANTES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3104B MANTES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104C MANTES	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3104D MANTES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104E MANTES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104F MANTES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3104G MANTES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3104H MANTES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104J MANTES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104K MANTES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3104V MANTES	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3105A SOISSONS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3105B SOISSONS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3105C SOISSONS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3105D SOISSONS	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3105E SOISSONS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3105F SOISSONS	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3106A BAILLEAU	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3106B BAILLEAU	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3106C BAILLEAU	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3106D BAILLEAU	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3106V BAILLEAU	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3107 CHAVENAY	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3109A LA FERTE ALAIS	{"value":1500,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3109B LA FERTE ALAIS	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3110 PERSAN	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3111A BIEVRES	{"value":2000,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3111B BIEVRES	{"value":5000,"unit":1,"referenceDatum":1}	{"value":90,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3200A TOUR DU PIN	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3200B TOUR DU PIN	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3201A VILLEFRANCHE	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R3201B VILLEFRANCHE	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3202 L ARBRESLE	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3203 BEAUJOLAIS	{"value":65,"unit":6,"referenceDatum":2}	{"value":70,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3204A PILAT ONDE	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3204B PILAT ONDE	{"value":65,"unit":6,"referenceDatum":2}	{"value":100,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3205A NORD-EST	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R3205B SUD-EST	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	LF-R51 LIMOGES (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	6	LF-R97 MONCE (VOL LIBRE)	{"value":3800,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+21	6	MONT-MOIRAN (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+21	6	MONTDIDIER (VOL LIBRE)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":45,"unit":6,"referenceDatum":2}		H24	
+21	6	P4 THERMALLING SECTOR-SECTEUR POMPE P4 RHEMES-CALABRE (01 AOUT->31 OCTOBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS ENT. VAUTISSE	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS ENTRE AGNEAUX	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS JONCTION VALLOUISE-CHAMPSAUR	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS SORTIE N COMBEYNOT	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS SORTIE NW	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS VOIE ROYALE S-N	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS VOIE SUD-OUEST	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	PARC/RESERVE ECRINS ZONE CHAILLOL	{"value":9186,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+21	6	REPORT DOMOD (VOL LIBRE)	{"value":3000,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	TRANSIT 1 CHATEAUDUN	{"value":3000,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	TRANSIT 2 CHATEAUDUN	{"value":3000,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+21	6	TRANSIT VV AXE 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	TRANSIT VV AXE 3	{"value":1500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	TRANSIT VV AXE 4	{"value":1500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+21	6	VV MONTDIDIER	{"value":2500,"unit":1,"referenceDatum":1}	{"value":45,"unit":6,"referenceDatum":2}		H24	
+21	8	CHARLIE SF TMA2 POITIERS	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	ECHO 11	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	ECHO 12	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	ECHO 14	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	ECHO 15	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	ECHO 16	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	ECHO 18	{"value":3300,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	LF-R135 OYONNAX SUD (TRANSIT ONLY)	{"value":75,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+21	8	LF-R219 SAINT-CLAUDE SUD (TRANSIT ONLY)	{"value":75,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+21	8	LF-R513E ALPILLES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+21	8	LF-R513W ALPILLES	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+21	8	LF-R605A ROUEN EST	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	8	LF-R605B ROUEN OUEST	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+21	8	LF-R71A COULOIR EST INFERIEUR (VOL LIBRE)	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+21	8	WHISKEY 1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	WHISKEY 2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	WHISKEY 4	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	WHISKEY 6	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	WHISKEY 7	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+21	8	WHISKEY 8	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+26	3	CTA BORDEAUX ESSAIS 1	{"value":5000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA COGNAC	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA ILES ANGLO-NORMANDES 1	{"value":55,"unit":6,"referenceDatum":2}	{"value":80,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA ILES ANGLO-NORMANDES 2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":80,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA RHONE 1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA RHONE 2	{"value":2000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA RHONE 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA RHONE 4	{"value":3500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA RHONE 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA SALON 1	{"value":1700,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+26	3	CTA SALON 2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA SALON 3	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA TOULON 1.1	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":0}		H24	
+26	3	CTA TOULON 1.2	{"value":3500,"unit":1,"referenceDatum":0}	{"value":125,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA TOULOUSE ESSAIS 1 (HX)	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA TOULOUSE ESSAIS 2 (HX)	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+26	3	CTA TOULOUSE ESSAIS 3 (HX)	{"value":65,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+26	4	CTA MARSEILLE 1	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+28	8	AEROBATICS LE COURS	{"value":2500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+28	8	AEROBATICS QUESTEMBERT	{"value":2500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+28	8	LF-R119A PARA (NOTAM | PJE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+28	8	LF-R15A PARA BRIENNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+28	8	LF-R15B PARA BRIENNE	{"value":85,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+28	8	LF-R211 CHAPELLE ST-COLAMBA (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+28	8	LF-R212 MONT DE VANNES (VOL LIBRE)	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+28	8	PARA AMBERIEU	{"value":0,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA AVIGNON PUJAUT	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA BOULOC	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA CAHORS	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA CHAMBERY	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA CHARLEVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":150,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA FRETOIS LE CHATEAU	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA GAP	{"value":0,"unit":1,"referenceDatum":0}	{"value":5300,"unit":1,"referenceDatum":1}		H24	
+28	8	PARA GAP	{"value":5300,"unit":1,"referenceDatum":1}	{"value":155,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA HANDIA BIARRITZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA LA FLECHE	{"value":0,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA LA REOLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA LASCLAVERIES	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA LE LUC	{"value":0,"unit":1,"referenceDatum":0}	{"value":130,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA LES ECOTTAYS ULM (SDJF)	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+28	8	PARA LILLE MARCQ	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		lun lever–coucher, mar lever–coucher, mer lever–coucher, jeu lever–coucher, ven lever–coucher, sam lever–coucher, dim lever–coucher	Paradrop activity, Aerobatic flight may also occurs
+28	8	PARA MAGNY COUR	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA MAUBEUGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA MERVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA MONTPEZAT	{"value":0,"unit":1,"referenceDatum":0}	{"value":40,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA NEUVY LE ROI	{"value":0,"unit":1,"referenceDatum":0}	{"value":105,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA PERONNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":135,"unit":6,"referenceDatum":2}		H24	
+28	8	PARA PUYRICARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":140,"unit":6,"referenceDatum":2}		H24	
+28	8	VOLTIGE SAINT AUBAN	{"value":850,"unit":1,"referenceDatum":0}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+28	8	VOLTIGE VINON	{"value":2000,"unit":1,"referenceDatum":0}	{"value":5906,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE  BAILLETAZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE  CHAMPAGNE BOURGOGNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE  VERCORS	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":0,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE AIGUILLES ROUGES	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":0,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE BAUGES	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":0,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE CEVENNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE CONTAMINES	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":0,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE ECRINS	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE GDE SASSIERE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE GRAND PARADIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":14764,"unit":1,"referenceDatum":1}		H24	
+29	8	PARC/RESERVE MERCANTOUR	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE ORDESSA	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE OSSAU	{"value":0,"unit":1,"referenceDatum":0}	{"value":1640,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE PASSY	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":0,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE PYRENNEES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE SIXT	{"value":0,"unit":1,"referenceDatum":0}	{"value":300,"unit":0,"referenceDatum":0}		H24	
+29	8	PARC/RESERVE VANOISE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3281,"unit":1,"referenceDatum":0}		H24	
+29	8	ZSM AIRE DES TRIOS - PERTUIS (6373)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11188,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM AIRE N°1 (4158)	{"value":0,"unit":1,"referenceDatum":0}	{"value":8743,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM AIRE N°3 (4156)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11598,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM ANDAGNE 1 (2827)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12467,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM BARALET (5882)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10007,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM BARGY5SUD (5880)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10843,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM CHARBONNET_GYPA_SAP_2 (4450)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11713,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM CHARDONNIERES (2996)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12369,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM CLARET (6307)	{"value":0,"unit":1,"referenceDatum":0}	{"value":14173,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM COMBE TAILLIS (5869)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10876,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM CROIX DES TÊTES (5988)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11467,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM DEMANDOLS 5 (5497)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12516,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM EVISA / SPURTELLU 2026 (6380)	{"value":0,"unit":1,"referenceDatum":0}	{"value":8136,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM FOUILLOUSE (3739)	{"value":0,"unit":1,"referenceDatum":0}	{"value":13386,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM GB_JONTE_CAPELAN_1 (4229)	{"value":0,"unit":1,"referenceDatum":0}	{"value":6759,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM GB_SITE_TAQUET_SALIDOU (6591)	{"value":0,"unit":1,"referenceDatum":0}	{"value":7858,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM GLANDASSE2026 (6379)	{"value":0,"unit":1,"referenceDatum":0}	{"value":9810,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM GONTARD 2 (5883)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10499,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM GRAND MARCHET (4317)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12746,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM HOURAT (4470)	{"value":0,"unit":1,"referenceDatum":0}	{"value":8497,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM HS4BA4 BARGY 4 (5493)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10843,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM JORDIERES (6342)	{"value":0,"unit":1,"referenceDatum":0}	{"value":9137,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM KAKUETA - AIRE AVAL RIVE GAUCHE (3011)	{"value":0,"unit":1,"referenceDatum":0}	{"value":9055,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM LE CLAPIER - AR604 (6231)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11319,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM LE ROMPEAU (5991)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10203,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM LES TOURELLES (PAS D'AZUN) (3969)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10384,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM MONTNÉ 2 (2988)	{"value":0,"unit":1,"referenceDatum":0}	{"value":8251,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM PEISEY 3 (2839)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12730,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM PELVAT UBAYE 1 PNM (4174)	{"value":0,"unit":1,"referenceDatum":0}	{"value":13780,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM PIC DE LA FARE (6376)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11368,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM PIERRE FENDUE (5881)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10482,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM POINTE DES PLACES (2998)	{"value":0,"unit":1,"referenceDatum":0}	{"value":8481,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM POUY GUILLE (4289)	{"value":0,"unit":1,"referenceDatum":0}	{"value":9777,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM RAYETTES 1 (4175)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12434,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM RÂTEAU VIEUX (5475)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12894,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM TAQUET GYPA BARONNIES (4398)	{"value":0,"unit":1,"referenceDatum":0}	{"value":7726,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM TERMIGNON 3 (2826)	{"value":0,"unit":1,"referenceDatum":0}	{"value":11942,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM TÊTE DU TRUC (6374)	{"value":0,"unit":1,"referenceDatum":0}	{"value":9301,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM UNNAMED (3038)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10482,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM UNNAMED (3042)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10925,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM UNNAMED (4307)	{"value":0,"unit":1,"referenceDatum":0}	{"value":10728,"unit":1,"referenceDatum":1}		H24	
+29	8	ZSM VALLOAR (6596)	{"value":0,"unit":1,"referenceDatum":0}	{"value":12697,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P1 BLAYAIS-BRAUD ET SAINT LOUIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P10 CADARACHE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P11 CREYS MALVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P112 BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P12 CRUAS	{"value":0,"unit":1,"referenceDatum":0}	{"value":3600,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P13 FOS	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P14 GRENOBLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P15 LYON FEYZIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P16 MARCOULE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P18 SAINT ALBAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P19 TRICASTIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P2 CIVAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":3600,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P20 BELLEVILLE SUR LOIRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3700,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P21 BRUYERES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P22 CHINON	{"value":0,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P23 PARIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P24 DAMPIERRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3700,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P25 FONTENAY	{"value":0,"unit":1,"referenceDatum":0}	{"value":3800,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P26 GRAVELINES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P27 GRAVENCHON	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P28 LE HAVRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P29 LERIPAULT	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P3 GOLFECH	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P31 NOGENT	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P32 PALUEL	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P33 PENLY	{"value":0,"unit":1,"referenceDatum":0}	{"value":3700,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P34 SAINT LAURENT	{"value":0,"unit":1,"referenceDatum":0}	{"value":3600,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P35 MONT DE MARSAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P36 FESSENHEIM	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P37 VALDUC	{"value":0,"unit":1,"referenceDatum":0}	{"value":4900,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P38 CHOOZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P39 CATTENOM	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P4 LACQ	{"value":0,"unit":1,"referenceDatum":0}	{"value":4100,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P40 AVORD	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P41 ISTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P42 KERLOUAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P43 ROSNAY	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P44 LA REGINE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4600,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P45 LA LAUZETTE	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P46 SAINTE ASSISE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1100,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P47 BALARD	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P48 FORT BREGANCON	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":0}	n	H24	
+3	8	LF-P5 LE BARP	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P50 GRAMAT	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P51 MUTZIG	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P52 LE BOUCHET	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P6.1 FLAMANVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P6.2 FLAMANVILLE	{"value":500,"unit":1,"referenceDatum":0}	{"value":3400,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P62 TOULON	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P63 LEVANT	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P64 SARLAT DOMME	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P65 TAVERNY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P66 CREIL	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P67 LUXEUIL	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P68-1 LE ROZELIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":2800,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P68-2 LE ROZELIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":1800,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P69 LES ALLUETS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P7 LA HAGUE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3900,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P70 LANDIVISIAU	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P71 LORIENT	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P72 SAINT DIZIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P73 MIRAMAS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1700,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P74 CHATEAUDOUBLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":4200,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P75 EVREUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P76 NEUBOURG	{"value":0,"unit":1,"referenceDatum":0}	{"value":2200,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P77 BRIENNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P78 SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P79 MONT VERDUN	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P8 SAINT NAZAIRE MONTOIR	{"value":0,"unit":1,"referenceDatum":0}	{"value":3300,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P81 CHERBOURG	{"value":0,"unit":1,"referenceDatum":0}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+3	8	LF-P82 BRETIGNY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P83 CRANOU	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P84 SAINT NICOLAS	{"value":0,"unit":1,"referenceDatum":0}	{"value":500,"unit":1,"referenceDatum":0}		H24	
+3	8	LF-P85 LE BLANC	{"value":0,"unit":1,"referenceDatum":0}	{"value":1900,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P87 NARBONNE MALVESI	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-P9 BUGET	{"value":0,"unit":1,"referenceDatum":0}	{"value":3900,"unit":1,"referenceDatum":1}		H24	
+3	8	LF-R8 COURBESSAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":1}		H24	
+3	8	ZIT ORANGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	AIP SUP 013/26
+34	4	LTA 3 ALPES 6 MT BLANC	{"value":3000,"unit":1,"referenceDatum":0}	{"value":175,"unit":6,"referenceDatum":2}		H24	
+4	2	CTR EHBK	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR AGEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR AIX	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR AJACCIO	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ALBERT BRAY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ANNECY	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR AVIGNON 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR AVIGNON 2 (HX)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR AVORD	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BALE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR BASTIA	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BEAUVAIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BERGERAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BEZIERS 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BEZIERS 2	{"value":800,"unit":1,"referenceDatum":1}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BIARRITZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BLAGNAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BORDEAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BREST	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BRICY	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BRIVE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR BRON	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CAEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CALVI	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR CANNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CANNES 2	{"value":800,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CARCASSONNE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CAZAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CHAMBERY 1 (HX)	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR CHAMBERY 2 (ACTIVE MID DEC -> MID APRIL)	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR CHATEAUROUX (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}	d	H24	
+4	3	CTR CLERMONT	{"value":0,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR COGNAC	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR DEAUVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR DINARD 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR DINARD 2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR DOLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ETAIN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR EVREUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR FIGARI	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR GARONS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR GRENOBLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR HYERES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR ISTRES 1.1	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ISTRES 1.2	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ISTRES 1.3	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR JERSEY	{"value":0,"unit":1,"referenceDatum":0}	{"value":80,"unit":6,"referenceDatum":2}		H24	
+4	3	CTR LANDIVISIAU	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LANVEOC 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LANVEOC 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LAROCHELLE ILE DE RE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LE TOUQUET	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LIMOGES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1000,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR LORIENT	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LORRAINE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LOURDES	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR LUXUEIL	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR MARSAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR MELUN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR MERVILLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR MONTPELLIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR NANTES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR NICE	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR OCHEY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ORANGE	{"value":0,"unit":1,"referenceDatum":0}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+4	3	CTR PARIS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR PAU	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR PERPIGNAN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR PHALSBOURG	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR POITIERS 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR PONTOISE	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR PROVENCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR QUIMPER	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR RENNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR RODEZ	{"value":0,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR ROUEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR SAINT DIZIER	{"value":0,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+4	3	CTR SAINT ETIENNE 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":3200,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR SAINT ETIENNE 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR SAINT EXUPERY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR SAINT NAZAIRE 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR SAINT NAZAIRE 2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR SAINT YAN 1 (MON-FRI)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR SAINT YAN 2 (MON-FRI HX)	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":0}		H24	
+4	3	CTR SALON	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR STRASBOURG 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR STRASBOURG 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR TEMPORAIRE ORANGE 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":3200,"unit":1,"referenceDatum":1}		H24	AIRAC AIP SUP 037/26
+4	3	CTR TEMPORAIRE ORANGE 2	{"value":0,"unit":1,"referenceDatum":0}	{"value":3200,"unit":1,"referenceDatum":1}		H24	AIRAC AIP SUP 037/26
+4	3	CTR TOURS VAL DE LOIRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR VATRY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+4	3	CTR VILLACOUBLAY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+5	4	TMZ MONTELIMAR  A7000	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+5	4	TMZ SARREBRUCK	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+5	6	TMZ SAINT TROPEZ  A7000	{"value":2100,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+5	6	TMZ SEINE 10	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+5	6	TMZ SEINE 7.1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+5	6	TMZ SEINE 7.2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+5	6	TMZ SEINE 8	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+5	6	TMZ SEINE 9	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+5	6	TMZ/RMZ BRICY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2400,"unit":1,"referenceDatum":1}		H24	
+6	4	RMZ MURET 2	{"value":2400,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ ANGERS	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ ANGOULEME	{"value":0,"unit":1,"referenceDatum":0}	{"value":2300,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ BISCARROSSE	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ CASTRES	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ CHAVENAY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ CHERBOURG	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ LA MOLE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2100,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ LA ROCHE SUR YON	{"value":0,"unit":1,"referenceDatum":0}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ LANNION	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ LE HAVRE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ LOGNES	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ MEAUX	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ MELUN	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ MORLAIX	{"value":0,"unit":1,"referenceDatum":0}	{"value":1500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ MURET 1	{"value":0,"unit":1,"referenceDatum":0}	{"value":2400,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ NANCY ESSEY	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ QUIBERON	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ ROCHEFORT	{"value":0,"unit":1,"referenceDatum":0}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ SOLENZARA	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	6	RMZ VALENCE	{"value":0,"unit":1,"referenceDatum":0}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+6	8	RMZ COLMAR HOUSSEN	{"value":0,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	AIP SUP 251/26
+6	8	RMZ GRENOBLE LE VERSOUD	{"value":0,"unit":1,"referenceDatum":0}	{"value":2700,"unit":1,"referenceDatum":1}		H24	
+7	0	TMA ILES ANGLO NORMANDES	{"value":80,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	0	TMA PARIS 10	{"value":2000,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+7	0	TMA PARIS 2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+7	0	TMA PARIS 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	0	TMA PARIS 4	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	0	TMA PARIS 5	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	0	TMA PARIS 7	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	0	TMA PARIS 9	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	0	TMA PARIS 9.1	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	0	TMA VILLACOUBLAY	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+7	2	TMA AQUITAINE 2.1	{"value":2000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA AQUITAINE 2.2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA AQUITAINE 3.3	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA LYON 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	2	TMA LYON 10	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA LYON 2.1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	2	TMA LYON 3	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA LYON 4	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA LYON 6	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA LYON 6.1 OYONNAX NORD	{"value":75,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}	s	H24	
+7	2	TMA LYON 7	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA LYON 8	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA NICE 1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA NICE 4	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA NICE 5	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA NICE 6	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA PROVENCE 1	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA TOULOUSE 2	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA TOULOUSE 3	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	2	TMA TOULOUSE 3.1	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA 7 TOULOUSE TEMPORAIRE	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	AIRAC AIP SUP 180/26
+7	3	TMA 8 TOULOUSE TEMPORAIRE	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	AIRAC AIP SUP 180/26
+7	3	TMA AJACCIO 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AJACCIO 2	{"value":5500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AJACCIO 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AJACCIO 4	{"value":5500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AJACCIO 5	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AQUITAINE 1.1	{"value":1000,"unit":1,"referenceDatum":1}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA AQUITAINE 1.2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA AQUITAINE 10	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AQUITAINE 4	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AQUITAINE 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AQUITAINE 8	{"value":2000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AQUITAINE 9	{"value":1000,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA AVORD 1.1	{"value":2100,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA AVORD 1.2 (HX)	{"value":2100,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 1	{"value":1000,"unit":1,"referenceDatum":0}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 10	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 11	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 13	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 2	{"value":1000,"unit":1,"referenceDatum":0}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA BALE 3	{"value":3000,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 4	{"value":5000,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 6	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 7	{"value":6200,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 8	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BALE 9	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BASTIA 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BASTIA 2	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BASTIA 6	{"value":2000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA BASTIA 7	{"value":3000,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BEAUVAIS 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA BEAUVAIS 2.1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA BEAUVAIS 2.2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA BEAUVAIS 3	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BEAUVAIS 4	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BEAUVAIS 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 1	{"value":2000,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 4	{"value":2500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 5	{"value":4500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 6	{"value":65,"unit":6,"referenceDatum":2}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 7	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 8	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 9.1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA BIARRITZ 9.2	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CAZAUX 1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CAZAUX 2	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA CAZAUX 3	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA CAZAUX 4	{"value":3300,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CAZAUX 5	{"value":4000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CAZAUX 6	{"value":1000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA CLERMONT 1	{"value":2700,"unit":1,"referenceDatum":1}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA CLERMONT 2	{"value":5500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CLERMONT 2.1 (VOL LIBRE)	{"value":5500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA CLERMONT 2.2 CHAMPEIX	{"value":5500,"unit":1,"referenceDatum":1}	{"value":110,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA CLERMONT 2.3 ORCINES	{"value":5500,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CLERMONT 4	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CLERMONT 4.1 JOB	{"value":85,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CLERMONT 4.2 ONDE	{"value":85,"unit":6,"referenceDatum":2}	{"value":110,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA CLERMONT 5	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CLERMONT 5.1 PUY DE DOME	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA CLERMONT 6	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA CLERMONT 9	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ETAIN 1	{"value":2000,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ETAIN 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ETAIN 3	{"value":2000,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA EVREUX 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA EVREUX 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA IROISE 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA IROISE 2.1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA IROISE 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA IROISE 4	{"value":4500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LA ROCHELLE 1	{"value":2000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LA ROCHELLE 2.1	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA LA ROCHELLE 2.2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LANVEOC 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LE BOURGET	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA LILLE 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LILLE 1.1 (HX)	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA LILLE 14 (MON-FRI)	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA LILLE 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LILLE 3.1 (HX)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA LILLE 4	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LILLE 4.1 (HX)	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LILLE 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LILLE 8	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LIMOGES 1.1	{"value":1000,"unit":1,"referenceDatum":0}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA LORIENT 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORIENT 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 1.1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 1.2	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 2.1	{"value":55,"unit":6,"referenceDatum":2}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 2.2	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 3	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 4	{"value":3800,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 5	{"value":4000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LORRAINE 5.1	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEMBOURG 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":165,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEMBOURG 4	{"value":2500,"unit":1,"referenceDatum":1}	{"value":165,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEUIL 1	{"value":2200,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEUIL 2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEUIL 3	{"value":4000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEUIL 4	{"value":5000,"unit":1,"referenceDatum":1}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEUIL 5	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LUXEUIL 6 (ACTIVE RWY29)	{"value":3000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LYON 11	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA LYON 5	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MARSAN 1.1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MARSAN 1.2	{"value":65,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MARSAN 2	{"value":1000,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA MARSAN 3	{"value":1650,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA MONTPELLIER 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 10	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 11	{"value":2500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 12	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 13	{"value":2500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 14	{"value":1500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 15	{"value":2000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 16	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 17	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 18	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 19	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 2	{"value":2000,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 20	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 21	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 22	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 23	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 3.1 PIC ST LOUP	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}	s	H24	
+7	3	TMA MONTPELLIER 4	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 4.1 GANGES 1	{"value":4500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA MONTPELLIER 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 6	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 6.1 GANGES 2	{"value":75,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA MONTPELLIER 7	{"value":1500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 8	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA MONTPELLIER 9	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANCY 1.1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANCY 1.2	{"value":5000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANCY 1.3	{"value":3800,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANCY 3	{"value":55,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANTES 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":2500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA NANTES 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA NANTES 3	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANTES 4	{"value":55,"unit":6,"referenceDatum":2}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANTES 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NANTES 6	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA NICE 10	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 11	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 12	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 13	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 14	{"value":700,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA NICE 2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 7	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 8	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA NICE 9	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ORLEANS 1.1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ORLEANS 1.2	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ORLEANS 2	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ORLEANS 5.1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ORLEANS 5.2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA ORLEANS 6.1	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA ORLEANS 6.2	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}	s	H24	
+7	3	TMA ORLEANS 7	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PARIS 7.1 (HX)	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PARIS 7.2 (HX)	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PHALSBOURG 1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PHALSBOURG 2	{"value":2300,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PHALSBOURG 3	{"value":3100,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PHALSBOURG 4	{"value":2700,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PHALSBOURG 5	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA POITIERS 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PROVENCE 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PROVENCE 11	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 12	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 13	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 15	{"value":3000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 16	{"value":2100,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 17	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 19	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PROVENCE 20	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 3	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 4.1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 4.2	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 5.1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA PROVENCE 5.2	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 6	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 7	{"value":3000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 8	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 9.1 (HX)	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 9.2 (HX)	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PROVENCE 9.3 (HX)	{"value":4500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 3	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 4	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 5	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 7	{"value":4500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA PYRENEES 8	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA RENNES 1	{"value":1500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA RENNES 2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA RENNES 3	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA RENNES 4	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA RENNES 5	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA RENNES 6	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SAINT DIZIER 1.1	{"value":2400,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SAINT DIZIER 1.2	{"value":2400,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SAINT DIZIER 2	{"value":1900,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SAINT DIZIER 3	{"value":55,"unit":6,"referenceDatum":2}	{"value":195,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SAINT-YAN 1	{"value":2000,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SAINT-YAN 1.2 PARAY	{"value":2000,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}	s	H24	
+7	3	TMA SAINT-YAN 1.3 MOULINS	{"value":2000,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}	s	H24	
+7	3	TMA SAINT-YAN 1.4 (MO-FR)	{"value":2000,"unit":1,"referenceDatum":0}	{"value":55,"unit":6,"referenceDatum":2}		lun 06:00–22:00, mar 06:00–22:00, mer 06:00–22:00, jeu 06:00–22:00, ven 06:00–22:00, sam 00:00–00:00, dim 00:00–00:00	
+7	3	TMA SEINE 10 (NOTAM)	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA SEINE 5	{"value":1500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA SEINE 7.1 (NOTAM)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA SEINE 7.2 (NOTAM)	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA SEINE 8 (NOTAM)	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA SEINE 9 (NOTAM)	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 1.2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}	s	H24	
+7	3	TMA STRASBOURG 10	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 2	{"value":5000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 2.1	{"value":5000,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA STRASBOURG 3	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 4	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 5	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 6	{"value":4500,"unit":1,"referenceDatum":1}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA STRASBOURG 7	{"value":6000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA STRASBOURG 8	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA TEMPORARY ORANGE	{"value":3200,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	AIRAC AIP SUP 037/26
+7	3	TMA TOULOUSE 1.1	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA TOULOUSE 1.2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	3	TMA TOULOUSE 4	{"value":65,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA TOULOUSE 5	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	3	TMA TOULOUSE 6	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AJACCIO 5	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AQUITAINE 3.1	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AQUITAINE 3.2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AQUITAINE 4	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AQUITAINE 6	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AQUITAINE 7	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA AVORD 2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA BALE 12	{"value":6500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA BALE 14	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA BALE 5	{"value":5000,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA BASTIA 3	{"value":5000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA BASTIA 4	{"value":1800,"unit":1,"referenceDatum":0}	{"value":3000,"unit":1,"referenceDatum":0}		H24	
+7	4	TMA BASTIA 5	{"value":2000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA BIARRITZ 6	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA BIARRITZ 9.2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA CHAMBERY 1	{"value":3000,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CHAMBERY 2	{"value":5500,"unit":1,"referenceDatum":1}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CHAMBERY 3	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CHAMBERY 4	{"value":4000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 10	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 11	{"value":5000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 12	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 2	{"value":2700,"unit":1,"referenceDatum":1}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA CLERMONT 2.1	{"value":2700,"unit":1,"referenceDatum":1}	{"value":5500,"unit":1,"referenceDatum":1}	s	H24	
+7	4	TMA CLERMONT 2.2	{"value":2700,"unit":1,"referenceDatum":1}	{"value":5500,"unit":1,"referenceDatum":1}	s	H24	
+7	4	TMA CLERMONT 2.3 ORCINES	{"value":2700,"unit":1,"referenceDatum":1}	{"value":5500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA CLERMONT 3	{"value":1000,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 4	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 4.1 JOB	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 4.2 ONDE	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}	s	H24	
+7	4	TMA CLERMONT 6	{"value":65,"unit":6,"referenceDatum":2}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 7	{"value":2500,"unit":1,"referenceDatum":1}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA CLERMONT 8	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LA ROCHELLE 3	{"value":2000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LA ROCHELLE 4	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LILLE 10	{"value":1700,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LILLE 11	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LILLE 12	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LILLE 13	{"value":1500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LILLE 15	{"value":2000,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LILLE 16	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LILLE 6	{"value":1500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LILLE 7	{"value":1500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LIMOGES 1.2	{"value":1000,"unit":1,"referenceDatum":0}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LIMOGES 2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LIMOGES 3	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LIMOGES 4	{"value":2300,"unit":1,"referenceDatum":1}	{"value":4300,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA LIMOGES 5	{"value":4300,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LIMOGES 6.1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LIMOGES 6.2	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LYON 2.2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA LYON 9	{"value":85,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA MONTPELLIER 18	{"value":5000,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA MONTPELLIER 20	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA NANCY 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA NICE 12	{"value":65,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA NICE 9	{"value":55,"unit":6,"referenceDatum":2}	{"value":95,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PARIS 1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PARIS 4.1	{"value":3500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA PARIS 5.1	{"value":4500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA POITIERS 2	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA POITIERS 3.1	{"value":4000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA POITIERS 3.2	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA POITIERS 4	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA POITIERS 5	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PROVENCE 10	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PROVENCE 14	{"value":2500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PROVENCE 18	{"value":95,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PROVENCE 6.1	{"value":4500,"unit":1,"referenceDatum":1}	{"value":55,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PROVENCE 8	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA PYRENEES 3	{"value":2500,"unit":1,"referenceDatum":1}	{"value":4500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA PYRENEES 5	{"value":4500,"unit":1,"referenceDatum":1}	{"value":145,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA PYRENEES 6	{"value":75,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA SAINT-YAN 1.1 ROANNE (MON-FRR)	{"value":2000,"unit":1,"referenceDatum":0}	{"value":5000,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA SAINT-YAN 2	{"value":2000,"unit":1,"referenceDatum":0}	{"value":85,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA SARRE	{"value":1000,"unit":1,"referenceDatum":0}	{"value":75,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA SEINE 1	{"value":2500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA SEINE 2	{"value":2000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA SEINE 3	{"value":2000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA SEINE 4	{"value":2000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA SEINE 6	{"value":1500,"unit":1,"referenceDatum":1}	{"value":3500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA STRASBOURG 11	{"value":55,"unit":6,"referenceDatum":2}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA STRASBOURG 8	{"value":2500,"unit":1,"referenceDatum":1}	{"value":6500,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA STRASBOURG 9	{"value":6000,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.1	{"value":2400,"unit":1,"referenceDatum":1}	{"value":3000,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA TOULOUSE 4.2	{"value":3000,"unit":1,"referenceDatum":1}	{"value":4000,"unit":1,"referenceDatum":1}		H24	
+7	4	TMA TOULOUSE 4.3	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.4 NORD	{"value":2500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.4 SUD	{"value":2000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.5	{"value":3500,"unit":1,"referenceDatum":1}	{"value":115,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.6	{"value":3500,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.7	{"value":4000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	
+7	4	TMA TOULOUSE 4.8	{"value":3000,"unit":1,"referenceDatum":1}	{"value":65,"unit":6,"referenceDatum":2}		H24	

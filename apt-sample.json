@@ -1,0 +1,149 @@
+[
+ {
+  "_id": "6261490e1eacded7b7bb6d2e",
+  "name": "ABBEVILLE CENTRE HOSPITALIER",
+  "type": 7,
+  "trafficType": [
+   0
+  ],
+  "magneticDeclination": 2,
+  "country": "FR",
+  "elevation": {
+   "value": 8,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "ppr": false,
+  "private": false,
+  "skydiveActivity": false,
+  "winchOnly": false,
+  "createdAt": "2022-04-21T12:07:42.731Z",
+  "updatedAt": "2026-08-04T14:25:57.065Z",
+  "createdBy": "AUTO-IMPORTER",
+  "updatedBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "elevationGeoid": {
+   "geoidHeight": 44,
+   "hae": 52
+  },
+  "altIdentifier": "LF001"
+ },
+ {
+  "_id": "6261490f1eacded7b7bb6d78",
+  "name": "AIX EN DIOIS",
+  "type": 6,
+  "trafficType": [
+   0
+  ],
+  "magneticDeclination": 3,
+  "country": "FR",
+  "elevation": {
+   "value": 517,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "ppr": true,
+  "private": false,
+  "skydiveActivity": false,
+  "winchOnly": false,
+  "runways": [
+   {
+    "designator": "16",
+    "trueHeading": 162,
+    "alignedTrueNorth": false,
+    "operations": 0,
+    "mainRunway": true,
+    "turnDirection": 2,
+    "takeOffOnly": false,
+    "landingOnly": false,
+    "surface": {
+     "composition": [
+      2
+     ],
+     "mainComposite": 2,
+     "condition": 1
+    },
+    "dimension": {
+     "length": {
+      "value": 600,
+      "unit": 0
+     },
+     "width": {
+      "value": 30,
+      "unit": 0
+     }
+    },
+    "declaredDistance": {
+     "tora": {
+      "value": 600,
+      "unit": 0
+     },
+     "lda": {
+      "value": 600,
+      "unit": 0
+     }
+    },
+    "pilotCtrlLighting": false,
+    "_id": "6778d5c1a0370cd8fcc2646e"
+   },
+   {
+    "designator": "34",
+    "trueHeading": 342,
+    "alignedTrueNorth": false,
+    "operations": 0,
+    "mainRunway": true,
+    "turnDirection": 2,
+    "takeOffOnly": false,
+    "landingOnly": false,
+    "surface": {
+     "composition": [
+      2
+     ],
+     "mainComposite": 2,
+     "condition": 1
+    },
+    "dimension": {
+     "length": {
+      "value": 600,
+      "unit": 0
+     },
+     "width": {
+      "value": 30,
+      "unit": 0
+     }
+    },
+    "declaredDistance": {
+     "tora": {
+      "value": 600,
+      "unit": 0
+     },
+     "lda": {
+      "value": 600,
+      "unit": 0
+     }
+    },
+    "pilotCtrlLighting": false,
+    "_id": "6778d5c1a0370cd8fcc2646f"
+   }
+  ],
+  "createdAt": "2022-04-21T12:07:43.466Z",
+  "updatedAt": "2025-01-04T06:50:38.415Z",
+  "createdBy": "AUTO-IMPORTER",
+  "updatedBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "elevationGeoid": {
+   "geoidHeight": 51,
+   "hae": 568
+  },
+  "frequencies": [
+   {
+    "value": "130.000",
+    "unit": 2,
+    "type": 16,
+    "name": "A/A",
+    "primary": true,
+    "publicUse": true,
+    "_id": "6778d5c1a0370cd8fcc2646d"
+   }
+  ],
+  "altIdentifier": "LF2656"
+ }
+]
