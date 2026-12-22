@@ -25,7 +25,8 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 
 - **Heures** : toujours l'heure de la montre au terrain, y compris les jours qui suivent un changement d'heure (le serveur météo ne le gère pas : l'appli corrige).
 - **Mises à jour** : une nouvelle version se télécharge en entier à côté de celle qui tourne ; un bandeau propose de recharger (jamais pendant un vol), sinon elle prend la suite à la prochaine ouverture.
-- **Finitions** : fiabilité locale des prévisions par terrain (historique de 30 jours des comparaisons mesure / prévision), thème « plein soleil » à fort contraste, onglets de la barre du bas affichés au choix (Réglages › Affichage ; Prévision toujours, Vol toujours pendant un vol), aide intégrée.
+- **Présentation** : quatre thèmes (automatique, clair, sombre, « plein soleil »). La couleur ne sert qu'à dire quelque chose (vent, verdict, zones, heure en cours), et le verdict se lit aussi sans elle : créneaux en relief (vert haut, orange à mi-hauteur, rouge au ras du sol), symboles dans les tableaux. Chiffres et titres en B612, la police dessinée pour les écrans de bord d'Airbus. L'en-tête prend la teinte du ciel de l'heure (aube, jour, couchant, nuit).
+- **Finitions** : fiabilité locale des prévisions par terrain (historique de 30 jours des comparaisons mesure / prévision), onglets de la barre du bas affichés au choix (Réglages › Affichage ; Prévision toujours, Vol toujours pendant un vol), aide intégrée.
 
 ## Avertissement
 
@@ -37,11 +38,12 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 - Mesures : réseau OpenWindMap / Pioupiou ; METAR d'aviationweather.gov, récupérés toutes les 20 min par la tâche automatique du dépôt (branche `data-obs`).
 - Satellite : EUMETSAT (EUMETView). Radar de pluie : RainViewer (images jusqu'au niveau de zoom 7, agrandies au-delà).
 - Fonds de carte : IGN (Géoplateforme) et contributeurs OpenStreetMap. Affichage : Leaflet 1.9.4 (licence BSD, copie dans `vendor/leaflet`).
+- Police des chiffres et des titres : B612 (Airbus, licence SIL Open Font 1.1, copie dans `vendor/b612`).
 - Espaces aériens et aérodromes : OpenAIP (licence CC BY-NC 4.0, importés des publications officielles), préparés chaque jour par la tâche automatique du dépôt (branche `data-airspace`). La carte OACI et l'AIP du SIA font foi.
 
 ## Contrôles
 
 Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, heures et changement d'heure, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, aérodromes, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage, check-list Prévol, mise à jour de l'appli), 172 tests dont ceux de la relecture finale de sécurité (`tests/review.test.mjs`) et une journée réelle rejouée (`tests/precision.test.mjs`).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, heures et changement d'heure, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, aérodromes, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage, check-list Prévol, mise à jour de l'appli), 182 tests dont ceux de la relecture finale de sécurité (`tests/review.test.mjs`), une journée réelle rejouée (`tests/precision.test.mjs`) et la présentation (`tests/forme.test.mjs` : la mise en forme ne change aucune valeur).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

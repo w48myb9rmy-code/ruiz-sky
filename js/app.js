@@ -4,11 +4,11 @@ import * as store from './store.js';
 import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
 import { interpolateProfile, cloudBaseAt } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
-import { aeroWindow, isAeroDay, minToHHMM } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel } from './util.js';
+import { aeroWindow, isAeroDay, minToHHMM, minutesOf } from './sun.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml } from './util.js';
 import {
   buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale, buildSlots,
-  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, VERDICT_SYM, thermalsAt, slotSummary,
+  sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, VERDICT_SYM, thermalsAt, slotSummary, daySummary, axisDial, hourTrack, LEVEL_VAR,
 } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
 import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, dayWhy, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
@@ -79,19 +79,43 @@ function applyTheme() {
   const t = S.settings.theme;
   if (t === 'light' || t === 'dark' || t === 'sun') document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
+  barColor();
+}
+
+// Barre d'état du téléphone (ou du navigateur) : la couleur du haut de l'en-tête, dans le thème affiché
+function barColor() {
+  const c = getComputedStyle(document.documentElement).getPropertyValue('--hdr1').trim();
+  if (c) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = c; });
+}
+
+// En-tête : la teinte du ciel de l'heure au terrain (aube, jour, couchant, nuit aéronautique)
+function paintSky() {
+  const d = S.data;
+  const now = d && d.times.length ? localNowIso(d) : null;
+  const sun = now && d.sun[now.slice(0, 10)];
+  let phase = 'day';
+  if (sun) {
+    const m = minutesOf(now);
+    const rise = minutesOf(sun.sunrise);
+    const set = minutesOf(sun.sunset);
+    if (m < rise - AERO_MARGIN_MIN || m > set + AERO_MARGIN_MIN) phase = 'night';
+    else if (m < rise + 60) phase = 'dawn';
+    else if (m > set - 60) phase = 'dusk';
+  }
+  document.documentElement.dataset.sky = phase;
 }
 
 function banner(kind, html) {
   const b = $('#banner');
   if (!kind) { b.hidden = true; b.innerHTML = ''; return; }
   b.className = `banner ${kind}`;
-  b.innerHTML = html;
+  b.innerHTML = frHtml(html);
   b.hidden = false;
 }
 
 function toast(text) {
   const t = $('#toast');
-  t.textContent = text;
+  t.textContent = fr(text);
   t.hidden = false;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { t.hidden = true; }, 2800);
@@ -112,13 +136,16 @@ function profileLabel() {
   return `${LEVEL_NAMES[S.profile.level]} · ${S.profile.launch === 'pied' ? 'à pied' : 'chariot'}${S.profile.custom ? ' · limites perso' : ''}`;
 }
 
+// Le département suffit (la région ferait déborder la ligne) ; des coordonnées restent entières
+const shortSub = (t) => (/\d/.test(t) ? t : t.split(',')[0]);
+
 function renderLoc() {
   $('#locName').textContent = S.loc ? S.loc.name : 'Choisir un lieu';
   const parts = [];
   const el = S.data && isNum(S.data.elevation) ? S.data.elevation : S.loc && S.loc.elev;
   if (S.loc && isNum(el)) parts.push(`sol à ${Math.round(el)} m`);
-  if (S.loc && S.loc.sub) parts.push(S.loc.sub);
-  $('#locSub').textContent = parts.join(' · ');
+  if (S.loc && S.loc.sub) parts.push(shortSub(S.loc.sub));
+  $('#locSub').textContent = fr(parts.join(' · '));
 }
 
 function renderStatus() {
@@ -237,18 +264,18 @@ function renderObs() {
   if (!S.obs) { box.hidden = !S.rawObs; if (S.rawObs) { $('#obsList').innerHTML = '<li class="empty">Mesures indisponibles.</li>'; $('#obsSummary').textContent = ''; } return; }
   box.hidden = false;
   const u = S.settings.speed;
-  $('#obsList').innerHTML = buildObsList(S.obs.compared, u);
+  $('#obsList').innerHTML = frHtml(buildObsList(S.obs.compared, u));
   const sum = obsSummary(S.obs.recal, S.obs.live, S.obs.compared, u);
   const p = $('#obsSummary');
   p.className = `obssum ${sum.cls}`;
-  p.textContent = sum.text;
+  p.textContent = fr(sum.text);
   const notes = [];
   if (S.obs.errors.length) notes.push(S.obs.errors.join(', '));
   if (S.obs.metarAt) {
     const age = (Date.now() - new Date(S.obs.metarAt).getTime()) / 60000;
     if (age > 90) notes.push(`METAR récupérés il y a ${Math.round(age / 60)} h (tâche automatique en retard)`);
   }
-  $('#obsNote').textContent = notes.join(' · ');
+  $('#obsNote').textContent = fr(notes.join(' · '));
   $('#obsUnit').textContent = speedLabel(u);
   // Fiabilité locale des prévisions (historique des comparaisons, 30 jours)
   const rel = reliabilitySummary(store.load(`rel.${store.locKey(S.loc)}`, []));
@@ -256,12 +283,12 @@ function renderObs() {
   pr.hidden = false;
   if (!rel.enough) {
     pr.className = 'obsrel';
-    pr.textContent = `Fiabilité locale : ${rel.n} comparaison${rel.n > 1 ? 's' : ''} mesure / prévision gardée${rel.n > 1 ? 's' : ''} pour ce terrain ; il en faut au moins 5 pour en tirer une tendance.`;
+    pr.textContent = fr(`Fiabilité locale : ${rel.n} comparaison${rel.n > 1 ? 's' : ''} mesure / prévision gardée${rel.n > 1 ? 's' : ''} pour ce terrain ; il en faut au moins 5 pour en tirer une tendance.`);
   } else {
     const pct = Math.round((rel.median - 1) * 100);
     const often = rel.share >= 0.3;
     pr.className = `obsrel${often ? ' warn' : ''}`;
-    pr.textContent = `Fiabilité locale (30 jours, ${rel.n} comparaisons) : le vent mesuré a dépassé de plus de 15 % la prévision la plus forte ${rel.over} fois ; écart médian ${pct >= 0 ? '+' : ''}${pct} %.${often ? ' Ici, les modèles sous-estiment souvent le vent : garde de la marge.' : ''}`;
+    pr.textContent = fr(`Fiabilité locale (30 jours, ${rel.n} comparaisons) : le vent mesuré a dépassé de plus de 15 % la prévision la plus forte ${rel.over} fois ; écart médian ${pct >= 0 ? '+' : ''}${pct} %.${often ? ' Ici, les modèles sous-estiment souvent le vent : garde de la marge.' : ''}`);
   }
 }
 
@@ -270,17 +297,17 @@ function renderAir() {
   if (!S.loc) { box.hidden = true; return; }
   box.hidden = false;
   const P = S.profile;
-  $('#airProfile').textContent = `Pour toi : paramoteur ${P.radio ? 'avec' : 'sans'} radio aviation, ${P.transponder ? 'avec' : 'sans'} transpondeur (modifiable dans Réglages).`;
+  $('#airProfile').textContent = fr(`Pour toi : paramoteur ${P.radio ? 'avec' : 'sans'} radio aviation, ${P.transponder ? 'avec' : 'sans'} transpondeur (modifiable dans Réglages).`);
   if (!S.airAn) {
-    $('#airSummary').innerHTML = `<p class="airbig">${S.air.loading ? 'Chargement des zones aériennes…' : `Zones aériennes indisponibles${S.air.error ? ` (${esc(S.air.error)})` : ''}. Consulte la carte OACI et SOFIA-Briefing.`}</p>`;
+    $('#airSummary').innerHTML = frHtml(`<p class="airbig">${S.air.loading ? 'Chargement des zones aériennes…' : `Zones aériennes indisponibles${S.air.error ? ` (${esc(S.air.error)})` : ''}. Consulte la carte OACI et SOFIA-Briefing.`}</p>`);
     $('#airNear').innerHTML = '';
     $('#airSource').textContent = '';
     return;
   }
-  $('#airSummary').innerHTML = buildAirSummary(S.airAn, P);
-  $('#airNear').innerHTML = buildAirNear(S.airAn);
+  $('#airSummary').innerHTML = frHtml(buildAirSummary(S.airAn, P));
+  $('#airNear').innerHTML = frHtml(buildAirNear(S.airAn));
   const q = S.airAn.qnhKnown ? `Niveaux de vol convertis avec la pression la plus basse prévue sur 24 h (${Math.round(S.airAn.qnh)} hPa).` : `Niveaux de vol convertis avec une pression prudente de ${AIR.qnhFallback} hPa.`;
-  $('#airSource').textContent = `${airSourceText(S.air.zones, tz(), (S.data && S.data.utcOffset) || 0)} ${q}${S.air.error ? ` Dernière mise à jour impossible (${S.air.error}).` : ''}`;
+  $('#airSource').textContent = fr(`${airSourceText(S.air.zones, tz(), (S.data && S.data.utcOffset) || 0)} ${q}${S.air.error ? ` Dernière mise à jour impossible (${S.air.error}).` : ''}`);
 }
 
 async function loadAir({ force = false } = {}) {
@@ -323,10 +350,17 @@ async function renderSat() {
   img.src = satUrl(id, S.loc, time.t);
   if (time.t) {
     const ageMin = Math.round((Date.now() - new Date(time.t).getTime()) / 60000);
-    $('#satTime').textContent = `Image du ${shortDateTime(zonedIso(new Date(time.t).getTime(), tz(), 0))} (il y a ${ageMin} min), Meteosat.`;
+    $('#satTime').textContent = fr(`Image du ${shortDateTime(zonedIso(new Date(time.t).getTime(), tz(), 0))} (il y a ${ageMin} min), Meteosat.`);
   } else {
     $('#satTime').textContent = 'Dernière image Meteosat disponible (heure inconnue).';
   }
+}
+
+// Pas encore de prévision : la silhouette de la page pendant le téléchargement, sinon de quoi réessayer
+function renderWaiting(has) {
+  const page = S.view === 'forecast' || S.view === 'windgram';
+  $('#loading').hidden = !(page && S.loc && !has && S.loading);
+  $('#nodata').hidden = !(page && S.loc && !has && !S.loading);
 }
 
 function renderAll() {
@@ -337,6 +371,8 @@ function renderAll() {
   $('#onboarding').hidden = !!S.loc || S.view === 'prevol';
   $('#forecast').hidden = !S.loc || !has || S.view !== 'forecast';
   $('#wgView').hidden = !S.loc || !has || S.view !== 'windgram';
+  renderWaiting(has);
+  paintSky();
   if (!has) {
     if (mapApi) mapApi.onData();
     if (S.view === 'prevol') renderPrevolView();
@@ -358,9 +394,10 @@ function renderAll() {
   renderTables();
   renderChecklist();
   if (S.view === 'prevol') renderPrevolView();
-  $('#runs').innerHTML = buildRuns(S.data, S.meta, S.fetchedAt, Date.now());
+  $('#runs').innerHTML = frHtml(buildRuns(S.data, S.meta, S.fetchedAt, Date.now()));
   $('#scale').innerHTML = buildScale(S.settings.speed);
   $('#scaleUnit').textContent = speedLabel(S.settings.speed);
+  document.querySelectorAll('[data-unit]').forEach((x) => { x.textContent = speedLabel(S.settings.speed); });
   if (S.view === 'windgram') renderWg();
   if (mapApi) mapApi.onData();
 }
@@ -405,19 +442,24 @@ function slotDays() {
 
 function renderSlots() {
   const nowIso = localNowIso(S.data);
-  $('#slots').innerHTML = buildSlots(slotDays(), nowIso.slice(0, 10), nowIso, S.day);
-  $('#chipProfile').textContent = profileLabel();
+  $('#slots').innerHTML = frHtml(buildSlots(slotDays(), nowIso.slice(0, 10), nowIso, S.day));
+  $('#chipProfile').innerHTML = `${icon('i-pilot')}<span>${esc(profileLabel())}</span>`;
   const terr = terrain();
   const chip = $('#chipAxis');
-  if (!terr) chip.textContent = 'Axe de décollage : à renseigner';
-  else if (terr.anyDir) chip.textContent = 'Terrain : toutes directions';
-  else chip.textContent = `Axe ${pad3(terr.axis)}° / ${pad3(terr.axis + 180)}°`;
+  const txt = !terr ? 'Axe de décollage : à renseigner' : terr.anyDir ? 'Terrain : toutes directions' : `Axe ${pad3(terr.axis)}° / ${pad3(terr.axis + 180)}°`;
+  chip.innerHTML = `${axisDial(terr)}<span>${esc(fr(txt))}</span>`;
   chip.classList.toggle('warn', !terr);
 }
 
-function renderDayTabs() {
+// Onglets des jours ; le trait sous chaque jour reprend la couleur de son résumé (carte des créneaux)
+function dayTabsHtml() {
   const today = localNowIso(S.data).slice(0, 10);
-  $('#dayTabs').innerHTML = S.data.dates.map((d, i) => `<button type="button" role="tab" aria-selected="${i === S.day}" data-day="${i}">${esc(dayLabel(d.date, today))}</button>`).join('');
+  const days = slotDays();
+  return S.data.dates.map((d, i) => `<button type="button" role="tab" class="dv ${daySummary(days[i]).cls}" aria-selected="${i === S.day}" data-day="${i}">${esc(fr(dayLabel(d.date, today)))}</button>`).join('');
+}
+
+function renderDayTabs() {
+  $('#dayTabs').innerHTML = dayTabsHtml();
 }
 
 function renderModelTabs() {
@@ -426,7 +468,7 @@ function renderModelTabs() {
     return `<button type="button" role="tab" aria-selected="${S.settings.model === m.key}" data-model="${m.key}"${ok ? '' : ' disabled'}>${esc(m.label)}</button>`;
   }).join('');
   const m = modelByKey(S.settings.model);
-  $('#modelNote').textContent = m ? `${m.label} · ${m.org} · maille ${m.res}${m.key === 'aromehd' ? ' · vent calculé jusqu’à 100 m' : ''}${m.key === 'ecmwf' ? ' · au-dessus de 100 m : grille de 25 km' : ''}` : '';
+  $('#modelNote').textContent = m ? fr(`${m.label} · ${m.org} · maille ${m.res}${m.key === 'aromehd' ? ' · vent calculé jusqu’à 100 m' : ''}${m.key === 'ecmwf' ? ' · au-dessus de 100 m : grille de 25 km' : ''}`) : '';
 }
 
 function renderTables() {
@@ -438,10 +480,11 @@ function renderTables() {
   const box = $('#cellInfo');
   const sel = box.hidden ? null : document.querySelector('#surfaceTable td.sel, #profileTable td.sel');
   const keep = sel ? { table: sel.closest('table').id, x: sel.dataset.x, top: box.scrollTop } : null;
-  $('#sunLine').innerHTML = sunLine(cols);
-  $('#surfaceTable').innerHTML = buildSurfaceTable(d, cols, S.settings, { verdicts: S.verdicts, profileLabel: LEVEL_NAMES[S.profile.level] });
-  $('#profileTable').innerHTML = buildProfileTable(d, cols, S.settings, S.settings.model);
-  $('#skyTable').innerHTML = buildSkyTable(d, cols, S.settings, S.settings.model);
+  $('#sunLine').innerHTML = frHtml(sunLine(cols));
+  $('#surfaceTable').innerHTML = frHtml(buildSurfaceTable(d, cols, S.settings, { verdicts: S.verdicts, profileLabel: LEVEL_NAMES[S.profile.level] }));
+  $('#profileTable').innerHTML = frHtml(buildProfileTable(d, cols, S.settings, S.settings.model));
+  $('#skyTable').innerHTML = frHtml(buildSkyTable(d, cols, S.settings, S.settings.model));
+  requestAnimationFrame(markAllEdges);
   hideInfo();
   if (keep) {
     const td = [...document.querySelectorAll(`#${keep.table} td[data-x]`)].find((c) => c.dataset.x === keep.x);
@@ -463,15 +506,24 @@ function selectDay(i) {
   renderTables();
 }
 
-// Fait défiler les tableaux pour montrer l'heure actuelle (ou le début de journée)
+// Fait défiler les tableaux pour montrer l'heure actuelle (ou le début de journée), calés sur le bord de
+// l'heure précédente : aucune colonne coupée contre les titres des lignes
 function scrollToNow() {
   document.querySelectorAll('#forecast .scroll').forEach((box) => {
     const now = box.querySelector('thead th.now');
     const head = box.querySelector('thead th.rh');
-    if (now && head) box.scrollLeft = Math.max(0, now.offsetLeft - head.offsetWidth - 46);
-    else box.scrollLeft = 0;
+    const before = now && now.previousElementSibling !== head ? now.previousElementSibling : now;
+    box.scrollLeft = before && head ? Math.max(0, before.offsetLeft - head.offsetWidth) : 0;
   });
 }
+
+// Bords d'une grille qui défile : ombre sous les titres des lignes quand des heures passent dessous,
+// estompe à droite tant qu'il en reste à voir
+function markEdges(box) {
+  box.classList.toggle('moved', box.scrollLeft > 2);
+  box.classList.toggle('suite', box.scrollLeft + box.clientWidth < box.scrollWidth - 3);
+}
+const markAllEdges = () => document.querySelectorAll('#forecast .scroll, #wgScroll').forEach(markEdges);
 
 // ------------------------------------------------------- détail d'une case
 function hideInfo() {
@@ -497,7 +549,7 @@ function describe(x) {
   if (kind === 'v') {
     const r = S.verdicts && S.verdicts.get(a);
     if (!r) return null;
-    let html = `<b class="vt v${r.level}">${VERDICT_NAME[r.level]}</b> · ${esc(when(a))} · ${esc(profileLabel())}`;
+    let html = `<b class="vt v${r.level}">${VERDICT_NAME[r.level]}</b> ${esc(when(a))} · ${esc(profileLabel())}`;
     if (!r.reasons.length) html += '<p>Tous les critères de ton profil sont respectés, au pire des modèles et des scénarios.</p>';
     else html += `<ul class="why">${r.reasons.map((x) => `<li class="l${x.level}">${esc(x.text)}</li>`).join('')}</ul>`;
     if (r.heading) html += `<p>Décollage face au vent : cap ${pad3(r.heading.deg)}° (vent de face ≈ ${sp(Math.max(0, r.heading.head))}).</p>`;
@@ -574,7 +626,7 @@ function onGridTap(e) {
 
 function showInfo(msg) {
   const box = $('#cellInfo');
-  box.innerHTML = `${msg}<button type="button" class="infoclose" aria-label="Fermer">×</button>`;
+  box.innerHTML = `${frHtml(msg)}<button type="button" class="infoclose" aria-label="Fermer">${icon('i-close')}</button>`;
   box.hidden = false;
   box.scrollTop = 0;
 }
@@ -815,7 +867,7 @@ function renderWgStatus(mk) {
   else if (S.wg.loading[mk]) txt = 'Téléchargement de l’humidité, des nuages et du vent jusqu’à 4 000 m…';
   else if (S.wg.err[mk]) txt = `Humidité et nuages en altitude indisponibles (${S.wg.err[mk].msg}) : le reste vient de la prévision.`;
   else if (!navigator.onLine) txt = 'Hors ligne : humidité et nuages en altitude indisponibles ; le reste vient de la prévision gardée.';
-  el.textContent = txt;
+  el.textContent = fr(txt);
 }
 
 function wgColumns() {
@@ -855,7 +907,7 @@ function renderWg() {
   if (!d || !d.times.length || S.view !== 'windgram') return;
   if (S.day >= d.dates.length) S.day = 0;
   const today = localNowIso(d).slice(0, 10);
-  $('#wgDays').innerHTML = d.dates.map((x, i) => `<button type="button" role="tab" aria-selected="${i === S.day}" data-day="${i}">${esc(dayLabel(x.date, today))}</button>`).join('');
+  $('#wgDays').innerHTML = dayTabsHtml();
   const mk = wgModelKey();
   $('#wgModels').innerHTML = WG_MODELS.map((k) => {
     const ok = !!d.models[k];
@@ -864,12 +916,12 @@ function renderWg() {
   const top = wgTop();
   document.querySelectorAll('input[name="wgtop"]').forEach((r) => { r.checked = Number(r.value) === top; });
   const ft = S.settings.height === 'ft';
-  $('#wgTop2').textContent = ft ? 'Jusqu’à 6 500 ft' : 'Jusqu’à 2 000 m';
-  $('#wgTop4').textContent = ft ? 'Jusqu’à 13 000 ft' : 'Jusqu’à 4 000 m';
+  $('#wgTop2').textContent = fr(ft ? 'Jusqu’à 6 500 ft' : 'Jusqu’à 2 000 m');
+  $('#wgTop4').textContent = fr(ft ? 'Jusqu’à 13 000 ft' : 'Jusqu’à 4 000 m');
   $('#wgScale').innerHTML = wgScale(S.settings.speed);
   $('#wgScaleUnit').textContent = speedLabel(S.settings.speed);
   const cols = wgColumns();
-  $('#wgSun').innerHTML = sunLine(cols);
+  $('#wgSun').innerHTML = frHtml(sunLine(cols));
   const box = $('#wgChart');
   const sdBox = $('#sdChart');
   const empty = $('#wgEmpty');
@@ -890,7 +942,7 @@ function renderWg() {
   const wg = renderWindgram({ md, ext, cols, st: S.settings, top, sel, width: Math.min(1100, (box.clientWidth || $('#wgView').clientWidth || 366) - 4), label: m.label });
   box.hidden = !wg.hasData;
   empty.hidden = wg.hasData;
-  empty.textContent = wg.hasData ? '' : `${m.label} ne prévoit pas ce jour-là : choisis un autre modèle.`;
+  empty.textContent = wg.hasData ? '' : fr(`${m.label} ne prévoit pas ce jour-là : choisis un autre modèle.`);
   if (wg.hasData) {
     // Le graphique défile sur le côté : on garde la position, et l'heure choisie reste visible
     const sc = $('#wgScroll');
@@ -909,15 +961,17 @@ function renderWg() {
       else if (x0 + wg.cw > keep + vis) left = Math.ceil((x0 + wg.cw - vis) / wg.cw) * wg.cw;
     }
     sc.scrollLeft = Math.min(max, Math.max(0, left));
+    markEdges(sc);
     if (vis > 0) S.wg.reveal = false;
   }
-  $('#wgNote').textContent = `${m.label} · ${m.org} · maille ${m.res} · sol du modèle à ${Math.round(md.elevation)} m${mk === 'ecmwf' ? ' · en altitude : grille de 25 km' : ''}`;
+  $('#wgNote').textContent = fr(`${m.label} · ${m.org} · maille ${m.res} · sol du modèle à ${Math.round(md.elevation)} m${mk === 'ecmwf' ? ' · en altitude : grille de 25 km' : ''}`);
   // Curseur des heures (comme le curseur temporel des sites de vol libre)
   const idx = cols.list.findIndex((c) => c.t === sel);
   const range = $('#wgHour');
   range.max = String(Math.max(0, cols.list.length - 1));
   range.value = String(Math.max(0, idx));
-  $('#wgHourLabel').textContent = sel ? `${Number(sel.slice(11, 13))} h` : '—';
+  setSlide(range, cols.list.map((c) => c.t));
+  $('#wgHourLabel').textContent = sel ? fr(`${Number(sel.slice(11, 13))} h`) : '—';
   $('#wgPrev').disabled = idx <= 0;
   $('#wgNext').disabled = idx < 0 || idx >= cols.list.length - 1;
   // Sondage de l'heure choisie (axe des températures fixe pour la journée)
@@ -925,10 +979,19 @@ function renderWg() {
   const ks = cols.list.map((c) => md.idx.get(c.t)).filter((x) => x != null);
   const sd = renderSounding({ md, ext, k, st: S.settings, top, width: Math.min(900, (sdBox.clientWidth || 372) - 12), xr: soundingRange(md, ext, ks, top) });
   sdBox.innerHTML = sd.ok ? sd.svg : '';
-  $('#sdWhen').textContent = sel ? `${m.label} · ${dayLabel(sel.slice(0, 10), today)} à ${Number(sel.slice(11, 13))} h` : '';
-  $('#sdSum').innerHTML = sd.ok ? soundingSummary(md, k, sd) : 'Pas de donnée à cette heure pour ce modèle.';
+  $('#sdWhen').textContent = sel ? fr(`${m.label} · ${dayLabel(sel.slice(0, 10), today)} à ${Number(sel.slice(11, 13))} h`) : '';
+  $('#sdSum').innerHTML = sd.ok ? frHtml(soundingSummary(md, k, sd)) : 'Pas de donnée à cette heure pour ce modèle.';
   renderWgStatus(mk);
   ensureWg(mk);
+}
+
+// Glissière des heures : sa piste reprend le verdict de chaque heure au terrain, avec quelques repères dessous
+function setSlide(range, times) {
+  const level = (t) => { const v = S.verdicts && S.verdicts.get(t); return v ? v.level : null; };
+  const { track, ticks } = hourTrack(times, level);
+  range.style.setProperty('--piste', track || 'var(--track)');
+  range.style.setProperty('--pt', LEVEL_VAR[level(times[Number(range.value)])] || 'var(--accent)');
+  $(`#${range.id}Ticks`).innerHTML = ticks;
 }
 
 function stepWg(delta) {
@@ -1004,6 +1067,7 @@ const mapCtx = {
     const b = $('#bottomNav button[data-view="vol"]');
     b.classList.toggle('flying', flying);
     b.lastChild.textContent = flying ? 'En vol' : 'Vol';
+    $('#mapView').classList.toggle('inflight', flying);
     applyTabs();
   },
   openSettings: (sel) => {
@@ -1012,6 +1076,13 @@ const mapCtx = {
     if (el) requestAnimationFrame(() => el.scrollIntoView({ block: 'center' }));
   },
   measure: () => measureBars(),
+  slide: setSlide,
+  // Couleur du résumé d'un jour (carte des créneaux), pour ses onglets sur la carte
+  dayCls: (date) => {
+    if (!S.data || !S.data.times.length || !S.verdicts || !S.verdicts.has(S.data.times[0])) return '';
+    const day = slotDays().find((x) => x.date === date);
+    return day ? daySummary(day).cls : '';
+  },
   toast,
 };
 
@@ -1061,6 +1132,7 @@ async function setView(v) {
   $('#wgView').hidden = view !== 'windgram' || !S.loc || !has;
   $('#prevolView').hidden = view !== 'prevol';
   $('#onboarding').hidden = !!S.loc || view === 'prevol';
+  renderWaiting(has);
   hideInfo();
   measureBars();
   if (PAGES.includes(view)) {
@@ -1091,7 +1163,7 @@ async function setView(v) {
     mapPromise = null;
     const box = $('#mapMsg');
     box.hidden = false;
-    box.textContent = navigator.onLine ? `Carte indisponible : ${(e && e.message) || e}` : 'Carte indisponible : ouvre-la une première fois avec du réseau.';
+    box.textContent = fr(navigator.onLine ? `Carte indisponible : ${(e && e.message) || e}` : 'Carte indisponible : ouvre-la une première fois avec du réseau.');
   }
 }
 
@@ -1103,7 +1175,10 @@ function openSheet(sel) {
   const s = $(sel);
   s.hidden = false;
   s.scrollTop = 0;
-  s.querySelector('[data-close]').focus();
+  // Le titre reçoit le focus : le lecteur d'écran l'annonce, et aucun bouton ne s'entoure à l'ouverture
+  const h = s.querySelector('.sheethead h2');
+  h.tabIndex = -1;
+  h.focus({ preventScroll: true });
   if (sel === '#sheetPlaces') renderPlaces();
   if (sel === '#sheetSettings') renderSettings();
 }
@@ -1121,7 +1196,7 @@ const nearLoc = (f) => S.loc && Math.abs(f.lat - S.loc.lat) < 0.0005 && Math.abs
 function axisOptions() {
   let html = '<option value="">Non renseigné</option><option value="any">Toutes directions (grand terrain dégagé)</option>';
   for (let a = 0; a < 180; a += 10) {
-    html += `<option value="${a}">${pad3(a)}° ↔ ${pad3(a + 180)}° (${cardinal(a)} – ${cardinal(a + 180)})</option>`;
+    html += `<option value="${a}">${pad3(a)}° / ${pad3(a + 180)}° (${cardinal(a)} – ${cardinal(a + 180)})</option>`;
   }
   return html;
 }
@@ -1134,6 +1209,7 @@ function renderPlaces() {
     const sel = $('#spAxis');
     if (!sel.options.length) sel.innerHTML = axisOptions();
     sel.value = S.loc.anyDir ? 'any' : isNum(S.loc.axis) ? String((Math.round(S.loc.axis / 10) * 10) % 180) : '';
+    $('#spDial').innerHTML = axisDial(terrain());
   }
   const ul = $('#spFavs');
   if (!S.favs.length) {
@@ -1142,7 +1218,7 @@ function renderPlaces() {
   }
   ul.innerHTML = S.favs.map((f, i) => {
     const axis = f.anyDir ? 'toutes directions' : isNum(f.axis) ? `axe ${pad3(f.axis)}°/${pad3(f.axis + 180)}°` : 'axe non renseigné';
-    return `<li class="fav"><button type="button" class="pick" data-fav="${i}"><span>${esc(f.name)}<small>${esc(f.sub || coordsText(f))} · ${axis}</small></span></button><button type="button" class="del" data-del="${i}" aria-label="Supprimer ${esc(f.name)}"><svg class="ic"><use href="#i-trash"/></svg></button></li>`;
+    return `<li class="fav"><button type="button" class="pick" data-fav="${i}">${axisDial(f)}<span><span>${esc(f.name)}${nearLoc(f) ? '<em class="here">affiché</em>' : ''}</span><small>${esc(shortSub(f.sub || coordsText(f)))} · ${axis}</small></span></button><button type="button" class="del" data-del="${i}" aria-label="Supprimer ${esc(f.name)}"><svg class="ic"><use href="#i-trash"/></svg></button></li>`;
   }).join('');
 }
 
@@ -1167,7 +1243,7 @@ function onSearchInput() {
   const ul = $('#spResults');
   const co = parseCoords(q);
   if (co) {
-    ul.innerHTML = `<li><button type="button" class="pick" data-co="${co.lat},${co.lon}"><span>Utiliser ces coordonnées<small>${esc(coordsText(co))}</small></span></button></li>`;
+    ul.innerHTML = `<li><button type="button" class="pick" data-co="${co.lat},${co.lon}">${icon('i-pin')}<span>Utiliser ces coordonnées<small>${esc(coordsText(co))}</small></span></button></li>`;
     return;
   }
   if (q.length < 2) { ul.innerHTML = ''; return; }
@@ -1179,7 +1255,7 @@ function onSearchInput() {
       if (seq !== searchSeq) return;
       S.lastResults = res;
       ul.innerHTML = res.length
-        ? res.map((r, i) => `<li><button type="button" class="pick" data-res="${i}"><span>${esc(r.name)}<small>${esc(r.sub)}${isNum(r.elev) ? ` · ${Math.round(r.elev)} m` : ''}</small></span></button></li>`).join('')
+        ? res.map((r, i) => `<li><button type="button" class="pick" data-res="${i}">${icon('i-pin')}<span>${esc(r.name)}<small>${esc(r.sub)}${isNum(r.elev) ? ` · ${Math.round(r.elev)} m` : ''}</small></span></button></li>`).join('')
         : '<li class="empty">Aucun résultat. Essaie une autre orthographe ou des coordonnées.</li>';
     } catch (e) {
       if (seq === searchSeq) ul.innerHTML = '<li class="empty">Recherche impossible (réseau ?).</li>';
@@ -1262,7 +1338,7 @@ function renderSettings() {
     const v = P.limits[f.key];
     const changed = v !== PRESETS[P.level][f.key];
     return `<label class="lim${changed ? ' changed' : ''}"><span>${esc(f.label)}</span><span class="limin"><input type="number" inputmode="decimal" min="0" step="${f.step}" data-lim="${f.key}" value="${v}"><em>${esc(f.unit)}</em></span></label>`;
-  }).join('');
+  }).map(frHtml).join('');
   $('#ssVersion').textContent = `v${APP_VERSION}`;
   $('#machineFields').innerHTML = MACHINE_FIELDS.map((f) => {
     const v = S.machine[f.key];
@@ -1412,8 +1488,10 @@ function pvFacts() {
 function renderPrevolView(keepOpen = true) {
   const box = $('#prevolView');
   const open = keepOpen ? [...box.querySelectorAll('details[open]')].map((x) => x.dataset.sec) : [];
-  box.innerHTML = renderPrevol(pvLoad(), pvFacts(), { views: TAB_IDS.filter(tabOn) });
+  const info = !!box.querySelector('.infobtn[aria-expanded="true"]');
+  box.innerHTML = frHtml(renderPrevol(pvLoad(), pvFacts(), { views: TAB_IDS.filter(tabOn) }));
   if (open.length) box.querySelectorAll('details.pvsec').forEach((x) => { x.open = open.includes(x.dataset.sec); });
+  if (info) { box.querySelector('.infobtn').setAttribute('aria-expanded', 'true'); $('#hPv').hidden = false; }
   // Un nouvel affichage (données rafraîchies…) entre les deux touchers garde la confirmation en cours
   const rb = box.querySelector('button[data-pv="reset"]');
   if (rb && !rb.disabled && Date.now() - pvResetArmed < 4000) pvArm(rb);
@@ -1427,6 +1505,20 @@ function renderChecklist() {
   $('#checkCount').classList.toggle('done', pr.done === PREVOL_TOTAL);
 }
 
+// Après une coche, la barre et les anneaux avancent depuis leur valeur d'avant : on voit ce qui vient de changer
+const pvGauges = (box) => [...box.querySelectorAll('.pvprog span, .pvn')];
+function pvAdvance(box, before, key) {
+  const now = pvGauges(box);
+  const val = (x) => (x.classList.contains('pvn') ? ['--p', x.style.getPropertyValue('--p')] : ['width', x.style.width]);
+  const goal = now.map(val);
+  if (before.length !== now.length) return;
+  now.forEach((x, i) => x.style.setProperty(goal[i][0], before[i][1]));
+  box.getBoundingClientRect(); // la valeur d'avant est prise en compte, puis la nouvelle s'anime
+  now.forEach((x, i) => x.style.setProperty(goal[i][0], goal[i][1]));
+  const inp = box.querySelector(`input[data-pv="${key}"]`);
+  if (inp) inp.closest('.pvitem').classList.add('vient');
+}
+
 function onPrevolChange(e) {
   const inp = e.target.closest('input[data-pv]');
   if (!inp) return;
@@ -1437,7 +1529,9 @@ function onPrevolChange(e) {
   store.save('prevol', st);
   const secId = inp.closest('details.pvsec') && inp.closest('details.pvsec').dataset.sec;
   const box = $('#prevolView');
+  const before = pvGauges(box).map((x) => (x.classList.contains('pvn') ? ['--p', x.style.getPropertyValue('--p')] : ['width', x.style.width]));
   renderPrevolView();
+  pvAdvance(box, before, key);
   const again = box.querySelector(`input[data-pv="${key}"]`);
   if (again) again.focus({ preventScroll: true });
   if (!secId || !inp.checked) return;
@@ -1530,6 +1624,26 @@ function bind() {
   $('#chipProfile').addEventListener('click', () => openSheet('#sheetSettings'));
   $('#chipAxis').addEventListener('click', () => openSheet('#sheetPlaces'));
   $('#btnRefresh').addEventListener('click', () => refresh({ manual: true }));
+  $('#retryBtn').addEventListener('click', () => refresh({ manual: true }));
+  // « i » d'un bloc : son explication se déplie ou se replie
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.infobtn');
+    if (!b) return;
+    const p = document.getElementById(b.getAttribute('aria-controls'));
+    if (!p) return;
+    p.hidden = !p.hidden;
+    p.classList.toggle('vient', !p.hidden);
+    b.setAttribute('aria-expanded', String(!p.hidden));
+  });
+  const edges = window.ResizeObserver ? new ResizeObserver((list) => list.forEach((x) => markEdges(x.target))) : null;
+  document.querySelectorAll('#forecast .scroll, #wgScroll').forEach((box) => {
+    box.addEventListener('scroll', () => markEdges(box), { passive: true });
+    if (edges) edges.observe(box);
+  });
+  if (window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', barColor);
+  }
   $('#backdrop').addEventListener('click', closeSheets);
   document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheets));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeSheets(); hideInfo(); } });

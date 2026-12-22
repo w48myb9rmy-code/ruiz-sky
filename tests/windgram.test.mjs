@@ -195,7 +195,7 @@ test('windgram : une colonne par heure, flèches, thermiques, nuages, pluie, heu
   assert.ok(svg.includes('>0,6<'), 'pluie de 15 h');
   assert.equal((svg.match(/class="wghr on"/g) || []).length, 1);
   assert.ok(svg.includes(`data-t="${sel}"`));
-  assert.ok(svg.includes('>sol<') && svg.includes('>4000 m<'));
+  assert.ok(svg.includes('>sol<') && svg.includes('>4\u202f000 m<'));
   // Avec le complément, plus rien n'est hachuré sous 4 000 m
   assert.ok(!svg.includes('class="wgna"'));
   // Sans complément : hachures au-dessus du dernier niveau (700 hPa ≈ 3 000 m)
@@ -204,7 +204,7 @@ test('windgram : une colonne par heure, flèches, thermiques, nuages, pluie, heu
   assert.ok((bare.match(/class="wga g\d( lt)?"/g) || []).length < arrows);
   // Échelle 2 000 m et pieds
   const ft = renderWindgram({ md, ext, cols, st: { speed: 'kt', height: 'ft' }, top: 2000, sel, width: 360 }).svg;
-  assert.ok(ft.includes('>6000 ft<') && !/NaN/.test(ft));
+  assert.ok(ft.includes('>6\u202f000 ft<') && !/NaN/.test(ft));
 });
 
 test('jour aéronautique : nuit grisée, un trait à chaque bord, heures du jour sur une pastille', () => {

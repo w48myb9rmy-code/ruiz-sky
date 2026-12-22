@@ -2,7 +2,7 @@
 // Chaque point a un identifiant stable (les cases cochées sont gardées pour la journée sous ces clés).
 // go : onglet de l'appli à ouvrir ; href : lien officiel (vérifié). Le texte reste général : la notice
 // du matériel, la formation et le moniteur priment.
-import { esc } from './util.js';
+import { esc, icon } from './util.js';
 
 const L = {
   meteo: { href: 'https://aviation.meteo.fr/', label: 'Météo aéronautique officielle' },
@@ -164,6 +164,7 @@ export function prevolProgress(state) {
 }
 
 const TAB_LABEL = { forecast: 'Prévision', windgram: 'Windgram', map: 'Carte', nav: 'Nav', vol: 'Vol' };
+const TAB_ICON = { forecast: 'i-sock', windgram: 'i-wgram', map: 'i-map', nav: 'i-route', prevol: 'i-prevol', vol: 'i-wing' };
 
 // Page Prévol. today : { place, verdict: { level, sym, name, when, why }, slots: { cls, text }, ja: 'HH:MM → HH:MM', jaLeft }
 // (chaque clé est facultative). opts.views : onglets affichés dans la barre du bas (par défaut tous) ;
@@ -175,7 +176,7 @@ export function renderPrevol(state, today = {}, opts = {}) {
   const firstOpen = opts.open || (PREVOL.find((s, i) => pr.sections[i].done < pr.sections[i].total) || PREVOL[0]).id;
   const pct = Math.round((pr.done / pr.total) * 100);
   const out = [];
-  out.push(`<section class="block pvhead"><div class="bh"><h2>Prévol</h2><p class="hint">Tout ce qu'il faut faire avant de voler, dans l'ordre. Coche au fur et à mesure : les cases restent cochées pour la journée et repartent à zéro le lendemain. Touche un titre pour ouvrir ou fermer sa partie.</p></div>`
+  out.push(`<section class="block pvhead"><div class="bh"><h2>Prévol</h2><button type="button" class="infobtn" aria-expanded="false" aria-controls="hPv" aria-label="Explication : Prévol">${icon('i-info')}</button><p id="hPv" class="hint more" hidden>Tout ce qu'il faut faire avant de voler, dans l'ordre. Coche au fur et à mesure : un point coché se replie, les cases restent cochées pour la journée et repartent à zéro le lendemain. Touche un titre pour ouvrir ou fermer sa partie.</p></div>`
     + `<div class="pvbar"><div class="pvprog" role="progressbar" aria-label="Points vérifiés" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><span style="width:${pct}%"></span></div>`
     + `<b id="pvCount" class="pvcount${pr.done === pr.total ? ' done' : ''}">${pr.done} / ${pr.total}</b>`
     + `<button type="button" class="btn small" data-pv="reset"${pr.done ? '' : ' disabled'}>Tout décocher</button></div></section>`);
@@ -183,12 +184,12 @@ export function renderPrevol(state, today = {}, opts = {}) {
   // Aujourd'hui : ce que l'appli sait déjà
   const rows = [];
   if (today.place) rows.push(`<li><span>Terrain</span><b>${esc(today.place)}</b></li>`);
-  if (today.verdict) rows.push(`<li><span>${esc(today.verdict.when)}</span><b class="pvv v${today.verdict.level}">${esc(today.verdict.sym)} ${esc(today.verdict.name)}</b></li>`);
+  if (today.verdict) rows.push(`<li class="pvp"><span>${esc(today.verdict.when)}</span><b class="pvv v${today.verdict.level}">${esc(today.verdict.sym)} ${esc(today.verdict.name)}</b></li>`);
   if (today.verdict && today.verdict.why) rows.push(`<li><span>Pourquoi</span><b>${esc(today.verdict.why)}</b></li>`);
-  if (today.slots) rows.push(`<li><span>Créneaux du jour</span><b class="pvv ${esc(today.slots.cls)}">${esc(today.slots.text)}</b></li>`);
+  if (today.slots) rows.push(`<li class="pvp"><span>Créneaux</span><b class="pvv ${esc(today.slots.cls)}">${esc(today.slots.text)}</b></li>`);
   if (today.ja) rows.push(`<li><span>Jour aéronautique</span><b>${esc(today.ja)}${today.jaLeft ? ` <small>(${esc(today.jaLeft)})</small>` : ''}</b></li>`);
   out.push(`<section class="block pvtoday"><h3>Aujourd'hui</h3>${rows.length ? `<ul class="pvfacts">${rows.join('')}</ul>` : '<p class="hint">Choisis un terrain pour voir ici son verdict et son jour aéronautique.</p>'}`
-    + `<p class="pvgo">${['forecast', 'map', 'nav'].filter(shown).map((v) => `<button type="button" class="btn small" data-go="${v}">${TAB_LABEL[v]}</button>`).join('')}</p></section>`);
+    + `<p class="pvgo">${['forecast', 'map', 'nav'].filter(shown).map((v) => `<button type="button" class="btn small" data-go="${v}">${icon(TAB_ICON[v])}${TAB_LABEL[v]}</button>`).join('')}</p></section>`);
 
   PREVOL.forEach((s, i) => {
     const sp = pr.sections[i];
@@ -197,13 +198,13 @@ export function renderPrevol(state, today = {}, opts = {}) {
       const key = `${s.id}.${it.id}`;
       const on = !!state.done[key];
       const acts = [];
-      if (it.go && shown(it.go)) acts.push(`<button type="button" class="btn small" data-go="${it.go}">Ouvrir ${TAB_LABEL[it.go]}</button>`);
-      for (const l of it.links || []) acts.push(`<a class="btn small" href="${L[l].href}" target="_blank" rel="noopener">${esc(L[l].label)}</a>`);
+      if (it.go && shown(it.go)) acts.push(`<button type="button" class="btn small" data-go="${it.go}">${icon(TAB_ICON[it.go])}Ouvrir ${TAB_LABEL[it.go]}</button>`);
+      for (const l of it.links || []) acts.push(`<a class="btn small" href="${L[l].href}" target="_blank" rel="noopener">${esc(L[l].label)}${icon('i-link')}</a>`);
       return `<li class="pvitem${on ? ' on' : ''}"><label><input type="checkbox" data-pv="${esc(key)}"${on ? ' checked' : ''}><span class="pvt">${esc(it.t)}</span></label>`
         + `<p class="pvd">${esc(it.d)}</p>${acts.length ? `<p class="pvacts">${acts.join('')}</p>` : ''}</li>`;
     }).join('');
     out.push(`<details class="block pvsec${full ? ' full' : ''}" data-sec="${s.id}"${s.id === firstOpen ? ' open' : ''}>`
-      + `<summary><span class="pvn">${i + 1}</span><span class="pvst">${esc(s.title)}</span><span class="count${full ? ' done' : ''}">${sp.done}/${sp.total}</span></summary>`
+      + `<summary><span class="pvn" style="--p:${Math.round((sp.done / sp.total) * 100)}">${full ? icon('v-ok') : i + 1}</span><span class="pvst">${esc(s.title)}</span><span class="count${full ? ' done' : ''}">${sp.done}/${sp.total}</span></summary>`
       + `<p class="hint pvintro">${esc(s.intro)}</p><ul class="pvlist">${items}</ul></details>`);
   });
 

@@ -25,7 +25,7 @@ import { arrow, VERDICT_SYM, VERDICT_NAME } from './ui.js';
 import { fmtSpeed, speedLabel, speedFromKmh, cardinal } from './units.js';
 import { windClass } from './wind.js';
 import { aeroWindow, minutesOf } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel } from './util.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml } from './util.js';
 
 const DATA_CACHE = 'ruizsky-data';
 const FIELD_KEY = './__vents-carte-3.json';
@@ -33,6 +33,7 @@ const FIELD_KEY = './__vents-carte-3.json';
 const OLD_FIELD_KEYS = ['./__grille-carte.json', './__vents-carte-2.json'];
 const FRANCE = { lat: 46.6, lon: 2.4, zoom: 5 };
 const RADAR_OPACITY = 0.7;
+const LOW_MAP = 360; // hauteur en px d'une carte « basse » : même seuil que « @container carte » dans css/app.css
 const BASES = ['plan', 'photo', 'osm'];
 
 let ctx = null; // accès à l'appli : state(), setLocation(), saveSettings(), toast()
@@ -139,8 +140,10 @@ function initLeaflet() {
   // Bulles : la carte revient là où elle était quand on referme une bulle qui l'avait décalée,
   // sauf si on l'a déplacée ou zoomée entre-temps
   // (la bulle ouverte est suivie par ces évènements : son élément reste un instant à l'écran le temps de s'effacer)
-  M.map.on('popupopen', (e) => { M.openPop = e.popup; });
-  M.map.on('popupclose', (e) => { if (M.openPop === e.popup) M.openPop = null; onPopupClose(); });
+  // Classe « bulle » : sur une carte basse, les couches et les boutons s'effacent le temps de la lecture (css/app.css)
+  const wrap = $('.mapwrap');
+  M.map.on('popupopen', (e) => { M.openPop = e.popup; wrap.classList.add('bulle'); });
+  M.map.on('popupclose', (e) => { if (M.openPop === e.popup) { M.openPop = null; wrap.classList.remove('bulle'); } onPopupClose(); });
   M.map.on('dragstart zoomstart', () => { M.popView = null; });
   // La carte change de hauteur quand le panneau du bas change (heures, informations) : Leaflet doit le
   // savoir, sinon la partie « visible » qu'il calcule déborde de l'écran (et on chargerait des points cachés)
@@ -186,7 +189,9 @@ function navWinds(lat, lon, iso, h) {
 async function show(mode = 'meteo') {
   M.visible = true;
   if (!M.map) initLeaflet();
+  const was = M.mode;
   M.mode = mode === 'nav' || mode === 'vol' ? mode : 'meteo';
+  if (M.mode !== was) closeInfo(); // la bulle d'un onglet ne reste pas ouverte dans l'autre
   if (M.mode === 'vol') setFull(false); // en vol, le panneau (vitesse, retour, carburant) reste toujours visible
   $('#mapView').classList.toggle('nav', M.mode === 'nav');
   $('#mapView').classList.toggle('vol', M.mode === 'vol');
@@ -538,7 +543,7 @@ function renderControls() {
   const hs = heights();
   const hi = hIdx();
   const box = $('#mapHeights');
-  box.innerHTML = hs.map((h, i) => `<button type="button" role="radio" aria-checked="${i === hi}" data-h="${i}">${esc(h.label)}</button>`).join('');
+  box.innerHTML = hs.map((h, i) => `<button type="button" role="radio" aria-checked="${i === hi}" data-h="${i}">${esc(fr(h.label))}</button>`).join('');
   box.hidden = !on.wind;
 }
 
@@ -547,13 +552,16 @@ function renderTime() {
   const row = $('#mapHourRow');
   if (!M.t || !days.length) {
     $('#mapDays').innerHTML = '';
+    $('#mapHourLabel').textContent = '';
+    row.closest('.maptime').classList.add('sansheure');
     row.hidden = true;
     return;
   }
   row.hidden = false;
+  row.closest('.maptime').classList.remove('sansheure');
   const today = gridNow().slice(0, 10);
   const cur = M.t.slice(0, 10);
-  $('#mapDays').innerHTML = days.map((d) => `<button type="button" role="tab" aria-selected="${d === cur}" data-mday="${d}">${esc(dayLabel(d, today))}</button>`).join('');
+  $('#mapDays').innerHTML = days.map((d) => { const v = ctx.dayCls(d); return `<button type="button" role="tab"${v ? ` class="dv ${v}"` : ''} aria-selected="${d === cur}" data-mday="${d}">${esc(fr(dayLabel(d, today)))}</button>`; }).join('');
   const { list, win } = dayHours(cur);
   const i = Math.max(0, list.indexOf(M.t));
   const r = $('#mapHour');
@@ -561,7 +569,8 @@ function renderTime() {
   r.value = String(i);
   const m = minutesOf(M.t);
   const night = win && (m < win.start || m > win.end);
-  $('#mapHourLabel').textContent = `${M.mode === 'nav' ? 'Départ ' : ''}${Number(M.t.slice(11, 13))} h${night ? ' · nuit' : ''}`;
+  ctx.slide(r, list);
+  $('#mapHourLabel').innerHTML = `${M.mode === 'nav' ? '<small>départ</small> ' : ''}${Number(M.t.slice(11, 13))}\u00a0h${night ? ' <small>nuit</small>' : ''}`;
   const di = days.indexOf(cur);
   $('#mapPrev').disabled = i <= 0 && di <= 0;
   $('#mapNext').disabled = i >= list.length - 1 && di >= days.length - 1;
@@ -697,7 +706,7 @@ function airportHtml(ap) {
   const st = S();
   const dist = st.loc ? distanceKm(st.loc, { lat: ap.p[1], lon: ap.p[0] }) : null;
   if (isNum(dist)) meta.push(`à ${fmtDec(dist, 1)} km de ton terrain`);
-  const fq = (ap.fq || []).filter((f) => f[1]).map((f) => `${f[0]} ${f[1]}`).join(' · ');
+  const fq = (ap.fq || []).filter((f) => f[1]).map((f) => `${f[0]}\u00a0${f[1]}`).join(' · ');
   const lines = [];
   if (fq) lines.push(`<p>Fréquences : ${esc(fq)}</p>`);
   if (ap.ppr) lines.push('<p>Accord préalable de l’exploitant obligatoire (PPR).</p>');
@@ -738,6 +747,10 @@ function renderTerrain() {
 function renderInfo() {
   const st = S();
   const parts = [];
+  if (M.t && st.verdicts && st.verdicts.get(M.t)) {
+    const r = st.verdicts.get(M.t);
+    parts.push(`<span class="mv v${r.level}">Ton terrain à ${Number(M.t.slice(11, 13))} h : ${VERDICT_SYM[r.level]} ${esc(VERDICT_NAME[r.level])}</span>`);
+  }
   const v = M.view;
   if (v && M.windLayer && M.windLayer.getLayers().length) {
     const Lt = lattice(v.key);
@@ -750,14 +763,10 @@ function renderInfo() {
     if (old.length && (M.error || !navigator.onLine)) txt += `, téléchargé ${shortDateTime(zonedIso(Math.min(...old.map((x) => x.at)), tzOf(), offOf()))}`;
     parts.push(`<span class="mmodel">${esc(txt)}.</span>`);
   }
-  if (M.t && st.verdicts && st.verdicts.get(M.t)) {
-    const v = st.verdicts.get(M.t);
-    parts.push(`<span class="mv v${v.level}">Ton terrain à ${Number(M.t.slice(11, 13))} h : ${VERDICT_SYM[v.level]} ${esc(VERDICT_NAME[v.level])}</span>`);
-  }
   if (st.obs && st.obs.recal) {
     parts.push(`<span class="mwarn">Mesuré +${Math.round((st.obs.recal.factor - 1) * 100)} % au-dessus de la prévision près du terrain : la carte n'est pas corrigée.</span>`);
   }
-  $('#mapInfo').innerHTML = parts.join(' ');
+  $('#mapInfo').innerHTML = frHtml(parts.join(' '));
 }
 
 function renderLive(frame) {
@@ -774,21 +783,24 @@ function renderLive(frame) {
     else parts.push('Satellite : dernière image Meteosat.');
   }
   const p = $('#mapLive');
-  p.innerHTML = parts.join(' ');
+  p.innerHTML = frHtml(parts.join(' '));
   p.hidden = !parts.length;
+  $('#mapLiveRow').classList.toggle('vide', !parts.length);
   const play = $('#mapRadarPlay');
   play.hidden = !on.radar || M.radar.frames.length < 2;
-  play.textContent = M.radar.anim ? '■ Arrêter' : '▶ 2 dernières heures';
+  play.innerHTML = M.radar.anim ? `${icon('i-stop')}<span>Arrêter</span>` : `${icon('i-play')}<span>2 dernières heures</span>`;
 }
 
 function renderLegend() {
   const u = unit();
   const edges = [0, ...WIND_STEPS];
   const chips = edges.map((lo, i) => `<span class="w${i}">${Math.round(speedFromKmh(lo, u))}</span>`).join('');
-  $('#mapLegend').innerHTML = `<span class="mlscale">${chips}</span><small>${esc(speedLabel(u))}</small>`
-    + '<span class="mlring"><i class="lim1"></i>proche de tes limites <i class="lim2"></i>au-delà, rafales comprises</span>'
-    + '<span class="mlring"><i class="sq"></i>mesure réelle</span>'
-    + (layersOn().zones ? '<span class="mlring"><i class="zn"></i>zone interdite pour toi <i class="zc"></i>prudence</span>' : '');
+  const open = !!S().settings.mapKeys;
+  $('#mapLegend').innerHTML = `<span class="mlscale">${chips}</span><span class="mlunit">${esc(speedLabel(u))}</span>`
+    + `<button type="button" id="mapKeys" class="linkbtn" aria-expanded="${open}">Légende${icon('i-down')}</button>`
+    + (open ? '<span class="mlkeys"><span class="mlring"><i class="lim1"></i>proche de tes limites</span><span class="mlring"><i class="lim2"></i>au-delà, rafales comprises</span>'
+      + '<span class="mlring"><i class="sq"></i>mesure réelle</span>'
+      + (layersOn().zones ? '<span class="mlring"><i class="zn"></i>zone interdite pour toi</span><span class="mlring"><i class="zc"></i>prudence</span>' : '') + '</span>' : '');
 }
 
 function renderMsg() {
@@ -814,7 +826,7 @@ function renderMsg() {
     small = shown;
   } else if (windOn && M.recs.size && !M.t) { txt = 'Plus de prévision AROME à venir dans ces données.'; small = false; }
   if ((M.mode === 'nav' && st.loc && !(M.loading && !shown)) || M.mode === 'vol') txt = '';
-  box.textContent = txt;
+  box.textContent = fr(txt);
   box.hidden = !txt;
   box.classList.toggle('small', small);
 }
@@ -823,17 +835,25 @@ function renderMsg() {
 const popupOpen = () => !!M.openPop;
 
 function openPopup(latlng, html) {
-  // Bulle sous les boutons du haut de la carte, déroulante si elle est trop longue ; jamais plus de la
-  // moitié de la carte environ, pour qu'on voie toujours la carte autour
-  const top = Math.round(($('.mapbar') && $('.mapbar').getBoundingClientRect().height) || 90) + 14;
-  const h = M.map.getSize().y;
-  const maxHeight = Math.round(Math.max(150, Math.min(h * 0.55, h - top - 60)));
+  // Bulle sous les boutons du haut de la carte et à gauche de ceux du côté, déroulante si elle est trop
+  // longue ; jamais plus de la moitié de la carte environ, pour qu'on voie toujours la carte autour.
+  // Carte basse (LOW_MAP : Nav, Vol, petit téléphone) : les boutons s'effacent, la bulle a toute la carte,
+  // sauf la place des alertes de vol, toujours visibles (elles remontent alors à 8 px du haut)
+  const { x: w, y: h } = M.map.getSize();
+  const low = h <= LOW_MAP;
+  let top = low ? 10 : Math.round(($('.mapbar') && $('.mapbar').getBoundingClientRect().height) || 90) + 14;
+  if (M.mode === 'vol') {
+    const al = $('#flightAlerts').getBoundingClientRect();
+    top = Math.max(top, Math.round(low ? 8 + al.height : al.bottom - M.map.getContainer().getBoundingClientRect().top) + 8);
+  }
+  const left = 12 + (parseFloat(getComputedStyle($('.mapbar')).paddingLeft) || 0); // téléphone couché : pas sous l'encoche
+  const maxHeight = Math.round(Math.max(90, Math.min(Math.max(150, h * 0.55), h - top - 52)));
   if (!popupOpen()) M.popView = { center: M.map.getCenter(), zoom: M.map.getZoom() };
   M.popOpenedAt = Date.now();
   // closeOnClick : false — c'est onMapClick qui referme la bulle quand on touche la carte
-  popup({ maxWidth: 280, minWidth: 220, maxHeight, closeOnClick: false, autoPanPaddingTopLeft: [12, top], autoPanPaddingBottomRight: [56, 12], className: 'mpop' })
+  popup({ maxWidth: Math.max(220, Math.min(280, w - left - (low ? 42 : 86))), minWidth: 220, maxHeight, closeOnClick: false, autoPanPaddingTopLeft: [left, top], autoPanPaddingBottomRight: low ? [12, 6] : [56, 48], className: 'mpop' })
     .setLatLng(latlng)
-    .setContent(html)
+    .setContent(frHtml(html))
     .openOn(M.map);
 }
 
@@ -925,9 +945,9 @@ function terrainHtml() {
   const lines = [];
   if (M.t && st.verdicts && st.verdicts.get(M.t)) {
     const v = st.verdicts.get(M.t);
-    lines.push(`<p class="mv v${v.level}">${whenText()} : ${VERDICT_SYM[v.level]} ${esc(VERDICT_NAME[v.level])}</p>`);
+    lines.push(`<small class="ppwhen">${whenText()}</small><p class="mv v${v.level}">${VERDICT_SYM[v.level]} ${esc(VERDICT_NAME[v.level])}</p>`);
     const reasons = (v.reasons || []).filter((r) => r.level >= 1).slice(0, 3);
-    if (reasons.length) lines.push(`<ul class="ppr">${reasons.map((r) => `<li>${esc(r.text)}</li>`).join('')}</ul>`);
+    if (reasons.length) lines.push(`<ul class="ppr">${reasons.map((r) => `<li class="l${r.level}">${esc(r.text)}</li>`).join('')}</ul>`);
   }
   const axis = isNum(st.loc.axis) && !st.loc.anyDir ? `axe ${pad3(st.loc.axis)}° / ${pad3(st.loc.axis + 180)}°` : st.loc.anyDir ? 'toutes directions' : 'axe non renseigné';
   return `<div class="pp"><b class="pph">${esc(st.loc.name)}</b><small>Ton terrain · ${axis}</small>${lines.join('')}</div>`;
@@ -1109,13 +1129,26 @@ function bindControls() {
   });
   $('#mapPrev').addEventListener('click', () => stepHour(-1));
   $('#mapNext').addEventListener('click', () => stepHour(1));
-  $('#mapZoomIn').addEventListener('click', () => M.map && M.map.zoomIn());
-  $('#mapZoomOut').addEventListener('click', () => M.map && M.map.zoomOut());
+  // En vol suivi, le zoom se fait autour de la position, pas du centre de la carte
+  const zoom = (d) => {
+    if (!M.map) return;
+    const me = M.flight && M.flight.followed();
+    const z = Math.max(M.map.getMinZoom(), Math.min(M.map.getMaxZoom(), M.map.getZoom() + d));
+    if (z === M.map.getZoom()) return;
+    if (me) M.map.setZoomAround(me, z); else M.map.setZoom(z);
+  };
+  $('#mapZoomIn').addEventListener('click', () => zoom(1));
+  $('#mapZoomOut').addEventListener('click', () => zoom(-1));
   $('#mapHome').addEventListener('click', () => {
     const st = S();
     if (M.map && st.loc) M.map.setView([st.loc.lat, st.loc.lon], Math.max(M.map.getZoom(), MAP.zoom));
   });
   $('#mapRadarPlay').addEventListener('click', toggleRadarAnim);
+  $('#mapLegend').addEventListener('click', (e) => {
+    if (!e.target.closest('#mapKeys')) return;
+    ctx.saveSettings({ mapKeys: !S().settings.mapKeys });
+    renderLegend();
+  });
   $('#mapFull').addEventListener('click', () => setFull(!M.full));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && M.full && M.visible) setFull(false); });
   // Sortie du plein écran par le navigateur (touche Échap, geste retour) : la carte suit

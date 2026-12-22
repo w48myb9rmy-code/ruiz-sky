@@ -6,6 +6,29 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
+// Icône du dessin commun (voir le début d'index.html)
+export const icon = (id, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+// Typographie française, à l'affichage seulement : espace insécable avant « : ; ! ? », dans les guillemets et
+// entre un nombre et son unité (« 1 500 m » ne se coupe plus en fin de ligne), apostrophe courbe.
+// Aucune valeur n'est modifiée. fr : texte seul ; frHtml : le texte d'un morceau de page, jamais ses balises.
+const NBSP = '\u00a0';
+export const fr = (t) => String(t ?? '')
+  .replace(/ ([:;!?»])/g, `${NBSP}$1`)
+  .replace(/« /g, `«${NBSP}`)
+  .replace(/ (·|→|›)(?= )/g, `${NBSP}$1`) // un séparateur reste en fin de ligne, jamais en début
+  .replace(/≈ (?=\d)/g, `≈${NBSP}`)
+  .replace(/(classe) (?=[A-G]\b)/g, `$1${NBSP}`)
+  .replace(/(limite|cap|FL|dès) (?=\d)/g, `$1${NBSP}`)
+  .replace(/(ta) (?=limite\u00a0\d)/g, `$1${NBSP}`)
+  .replace(/au-(?=del|dessus|dessous)/g, 'au\u2011')
+  .replace(/(\p{L})'(?=\p{L})/gu, '$1’')
+  .replace(/(^|[^\d.,])(\d{1,2})(\d{3})(?=[ \u00a0](?:m|ft)(?!\p{L}))/gu, `$1$2${NBSP}$3`) // « 1 500 m », comme partout ailleurs
+  .replace(/(\d) (?=(?:\d{3}(?!\d)|km\/h|km|m|ft|h|min|s|%|°C|hPa|L|J\/kg|kg)(?!\p{L}))/gu, `$1${NBSP}`)
+  .replace(/(\d\u00a0h) (?=\d\d(?!\d))/g, `$1${NBSP}`)
+  .replace(/(\d\d) (?=\d\d(?![\d.,]))/g, `$1${NBSP}`); // numéro de téléphone
+export const frHtml = (h) => String(h ?? '').replace(/(<[^>]*>)|([^<]+)/g, (m, tag, txt) => tag || fr(txt.replace(/&#39;/g, "'")));
+
 // Date/heure "murale" d'un fuseau, au format AAAA-MM-JJTHH:MM (gère l'heure d'été).
 const FMT = new Map(); // un seul formateur par fuseau (leur création est lente)
 function formatter(timeZone) {

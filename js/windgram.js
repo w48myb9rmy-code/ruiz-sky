@@ -249,6 +249,9 @@ export function rowsFor(elev, top, chartH = WG_CHART_H) {
   return { rows, ppm };
 }
 
+// « 4 000 » : milliers séparés sur les axes, comme dans le reste de l'appli (affichage seulement)
+const mille = (t) => String(t).replace(/(\d)(\d{3})$/, '$1\u202f$2');
+
 // Graduations de l'axe des altitudes
 export function axisTicks(top, unit) {
   const out = [];
@@ -290,14 +293,14 @@ function cumulus(cx, cy, s) {
 // ------------------------------------------------------------ windgram
 // Deux dessins côte à côte : l'axe des altitudes (fixe) et le graphique, qui défile sur le côté
 // quand les heures ne tiennent pas dans la largeur de l'écran.
-export const WG_MIN_COL = 34; // largeur minimale d'une heure : la flèche et sa vitesse
+export const WG_MIN_COL = 36; // largeur minimale d'une heure : la flèche et sa vitesse, sans qu'elles se touchent
 
 // o : { md, ext, cols (buildColumns), st (réglages), top (m), sel (heure choisie), width (place disponible), label }
 export function renderWindgram(o) {
   const { md, ext = null, cols, st, top = 4000, sel = null, width = 360, label = '' } = o;
   const unit = st.height === 'ft' ? 'ft' : 'm';
   const W = Math.max(280, Math.round(width));
-  const padL = unit === 'ft' ? 62 : 54; // axe : place pour « 4000 m » ou « 12000 ft » en gros chiffres
+  const padL = unit === 'ft' ? 65 : 57; // axe : place pour « 4000 m » ou « 12000 ft » en gros chiffres
   const padR = 2;
   const n = Math.max(1, cols.list.length);
   // L'écran montre toujours un nombre entier d'heures : aucune colonne coupée au bord
@@ -316,7 +319,7 @@ export function renderWindgram(o) {
   const elev = isNum(md.elevation) ? md.elevation : 0;
   const y = (alt) => chartTop + chartH * (1 - clamp(alt, 0, top) / top);
   const { rows, ppm } = rowsFor(elev, top, chartH);
-  const Lmax = Math.min(cw * 0.5, 17);
+  const Lmax = Math.min(cw * 0.44, 17);
   const drawY = (row) => y(row.at);
   // Longueur des flèches de chaque ligne : un peu plus que l'écart avec la ligne voisine la plus proche
   const rowL = rows.map((row, i) => {
@@ -343,7 +346,7 @@ export function renderWindgram(o) {
   const ticks = axisTicks(top, unit);
   A.push(`<text class="wglab" x="${padL - 5}" y="${r1(bandTop + 1.5 * bandRow + 3.6)}" text-anchor="end">nuages</text>`);
   ticks.forEach((tk, i) => {
-    A.push(`<text class="wgax" x="${padL - 5}" y="${r1(y(tk.alt) + 4)}" text-anchor="end">${tk.label}${i === ticks.length - 1 ? ` ${unit}` : ''}</text>`);
+    A.push(`<text class="wgax" x="${padL - 5}" y="${r1(y(tk.alt) + 4)}" text-anchor="end">${mille(tk.label)}${i === ticks.length - 1 ? ` ${unit}` : ''}</text>`);
   });
   A.push(`<text class="wgax" x="${padL - 5}" y="${r1(drawY(rows[0]) + 4)}" text-anchor="end">sol</text>`);
   A.push(`<text class="wglab" x="${padL - 5}" y="${precipY}" text-anchor="end">pluie</text>`);
@@ -417,7 +420,7 @@ export function renderWindgram(o) {
   // Flèches de vent et leur vitesse, comme sur les sites de vol libre
   for (const cd of colData) {
     if (!cd.pr) continue;
-    const ax = xOf(cd.ci) + cw * 0.3;
+    const ax = xOf(cd.ci) + cw * 0.27;
     const nx = xOf(cd.ci) + cw * 0.74;
     rows.forEach((row, ri) => {
       const r = interpolateProfile(cd.pr.wind, row.h);
@@ -504,8 +507,8 @@ export function renderSounding(o) {
   const unit = st.height === 'ft' ? 'ft' : 'm';
   const W = Math.max(280, Math.round(width));
   const H = Math.round(clamp(W * 1.08, 320, 540));
-  const padL = unit === 'ft' ? 52 : 46; // place pour « 4000 m » ou « 12000 ft »
-  const padR = 50;
+  const padL = unit === 'ft' ? 64 : 56; // place pour « 4000 m » ou « 12000 ft »
+  const padR = 46;
   const padT = 8;
   const padB = 22;
   const plotW = W - padL - padR;
@@ -546,8 +549,10 @@ export function renderSounding(o) {
   ticks.forEach((tk, i) => {
     const yy = r1(y(tk.alt));
     P.push(`<line class="wggrid" x1="${padL}" x2="${padL + plotW}" y1="${yy}" y2="${yy}"/>`);
-    P.push(`<text class="wgax" x="${padL - 4}" y="${r1(yy + 3.5)}" text-anchor="end">${tk.label}${i === ticks.length - 1 ? ` ${unit}` : ''}</text>`);
+    P.push(`<text class="wgax" x="${padL - 4}" y="${r1(yy + 3.5)}" text-anchor="end">${mille(tk.label)}${i === ticks.length - 1 ? ` ${unit}` : ''}</text>`);
   });
+
+  P.push(`<rect class="wgframe" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="none"/>`);
 
   // Température (couleur selon la stabilité) et point de rosée
   const lines = [];
@@ -592,7 +597,6 @@ export function renderSounding(o) {
     if (xx < padL + 8 || xx > padL + plotW - 8) continue;
     P.push(`<text class="sdlab" x="${r1(xx)}" y="${H - 7}" text-anchor="middle">${T} °C</text>`);
   }
-  P.push(`<rect class="wgframe" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}"/>`);
 
   const svg = `<svg class="wgsvg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Émagramme : température, point de rosée et vent de 0 à ${top} m d'altitude`)}">${P.join('')}</svg>`;
   return { svg, ok: true, th, segs, profile: pr };

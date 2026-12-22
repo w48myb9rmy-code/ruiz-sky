@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d2a52" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0f14" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#081c3a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#070c13" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,8 +14,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="vendor/b612/b612-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/app.css">
+<script>
+// Thème choisi, posé avant le premier affichage : pas d'éclair clair à l'ouverture en thème sombre
+try { var t = (JSON.parse(localStorage.getItem('ruizsky.settings')) || {}).theme; if (t === 'light' || t === 'dark' || t === 'sun') document.documentElement.dataset.theme = t; } catch (e) { /* réglages illisibles : thème automatique */ }
+</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -37,28 +42,58 @@
   <symbol id="sky-rain2" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(0 -4)" style="--sky-fill:var(--sky-cloud3)"/><g style="stroke:var(--sky-rain)" stroke-width="2" stroke-linecap="round"><path d="M7.2 19.3l-1.3 3.3M12.3 19.3l-1.3 3.3M17.4 19.3l-1.3 3.3"/></g></symbol>
   <symbol id="sky-storm" viewBox="0 0 24 24"><use href="#sky-cloudshape" transform="translate(0 -4)" style="--sky-fill:var(--sky-cloud3)"/><path d="M13.4 14.2 9.4 19.6h3.1l-1.4 4.2 4.9-6.1h-3.2l1.6-3.5z" style="fill:var(--sky-bolt);stroke:var(--sky-edge)" stroke-width=".8" stroke-linejoin="round"/></symbol>
   <symbol id="calm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
-  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2Z" fill="currentColor"/></symbol>
-  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.4 12a7.4 7.4 0 1 1-2.2-5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 3.5v5.2h-5.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.6-2-3.4-2.4.9a7.5 7.5 0 0 0-2.6-1.5L14 2.4h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.4l-2.4-.9-2 3.4 2 1.6a7.7 7.7 0 0 0 0 3l-2 1.6 2 3.4 2.4-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4.9 2-3.4ZM12 15.3a3.3 3.3 0 1 1 0-6.6 3.3 3.3 0 0 1 0 6.6Z" fill="currentColor"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8Z" fill="currentColor"/></symbol>
-  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6" fill="currentColor"/><circle cx="12" cy="12" r="7.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3.6M12 18.9v3.6M1.5 12h3.6M18.9 12h3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9.5h18M3 14.8h18M9.5 4v16" stroke="currentColor" stroke-width="2"/></symbol>
-  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6.2 6-2.4 6 2.4 6-2.4v14l-6 2.4-6-2.4-6 2.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 3.8v14M15 6.2v14" stroke="currentColor" stroke-width="2"/></symbol>
-  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9.5 5L12 13 2.5 8Z" fill="currentColor"/><path d="m4.4 12.1-1.9 1L12 18l9.5-4.9-1.9-1L12 16Z" fill="currentColor" opacity=".75"/><path d="m4.4 16.2-1.9 1L12 22l9.5-4.8-1.9-1L12 20Z" fill="currentColor" opacity=".5"/></symbol>
-  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="5.5" cy="18.5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18.5" cy="5.5" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 18.5h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3"/></symbol>
-  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M12 2.5c.9 0 1.5.9 1.5 2v5.3l7.5 4.3v2.1l-7.5-2.3v4.4l2.2 1.7v1.6L12 20.6l-3.7 1v-1.6l2.2-1.7v-4.4L3 16.2v-2.1l7.5-4.3V4.5c0-1.1.6-2 1.5-2Z" fill="currentColor"/></symbol>
-  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9.5V4h5.5M20 9.5V4h-5.5M4 14.5V20h5.5M20 14.5V20h-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-wgram" viewBox="0 0 24 24"><path d="M3.5 2.8v17.7h17.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 6.3h11.2m-3-3 3 3-3 3M7.5 11.4h7.6m-3-3 3 3-3 3M7.5 16.4h4.2m-2.6-2.6 2.6 2.6-2.6 2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-prevol" viewBox="0 0 24 24"><path d="M9 4.5H6.8a2.3 2.3 0 0 0-2.3 2.3v12.4a2.3 2.3 0 0 0 2.3 2.3h10.4a2.3 2.3 0 0 0 2.3-2.3V6.8a2.3 2.3 0 0 0-2.3-2.3H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="9" y="2.5" width="6" height="4" rx="1.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m8.4 13.6 2.5 2.5 4.7-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <!-- Icônes : trait de 1,8 arrondi ; --ic-fill teinte l'intérieur quand l'onglet est choisi -->
+  <symbol id="i-sock" viewBox="0 0 24 24"><path d="M4.8 4.2v10.4l5.3-1.2V5.2ZM15.4 6.2v6l5-1.1V7.2Z" fill="currentColor" opacity="var(--ic-fill, 0)"/><path d="M4.8 2.8v18.4M4.8 4.2l15.6 3v3.9L4.8 14.6M10.1 5.2v8.2M15.4 6.2v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wgram" viewBox="0 0 24 24"><path d="M3.8 3v14.2a3 3 0 0 0 3 3H21M8.6 7.6h10.6M16 4.4l3.2 3.2L16 10.8M8.6 14.6h6.2M12 11.8l2.8 2.8-2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4v13.4l6 2.4V6.4Z" fill="currentColor" opacity="var(--ic-fill, 0)"/><path d="M9 4 4.1 6a1.7 1.7 0 0 0-1.1 1.6v10.6c0 .9.9 1.5 1.7 1.2L9 17.6l6 2.4 4.9-2a1.7 1.7 0 0 0 1.1-1.6V5.8c0-.9-.9-1.5-1.7-1.2L15 6.4ZM9 4v13.6M15 6.4V20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><g fill="currentColor" opacity="var(--ic-fill, 0)"><circle cx="5.6" cy="18.6" r="2.4"/><circle cx="18.4" cy="5.4" r="2.4"/></g><path d="M8 18.6h8.2a3.3 3.3 0 0 0 0-6.6H7.8a3.3 3.3 0 0 1 0-6.6H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5.6" cy="18.6" r="2.4"/><circle cx="18.4" cy="5.4" r="2.4"/></g></symbol>
+  <symbol id="i-prevol" viewBox="0 0 24 24"><rect x="4.6" y="4.4" width="14.8" height="16.8" rx="2.8" fill="currentColor" opacity="var(--ic-fill, 0)"/><path d="M8.6 4.4H7.4a2.8 2.8 0 0 0-2.8 2.8v11.2a2.8 2.8 0 0 0 2.8 2.8h9.2a2.8 2.8 0 0 0 2.8-2.8V7.2a2.8 2.8 0 0 0-2.8-2.8h-1.2M8.4 13.4l2.6 2.6 4.8-5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="8.6" y="2.6" width="6.8" height="3.9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-wing" viewBox="0 0 24 24"><path d="M2.4 10.4C3.8 5.7 7.5 3 12 3s8.2 2.7 9.6 7.4C19 8.4 15.7 7.3 12 7.3S5 8.4 2.4 10.4Z" fill="currentColor" opacity="var(--ic-fill, 0)"/><path d="M2.4 10.4C3.8 5.7 7.5 3 12 3s8.2 2.7 9.6 7.4C19 8.4 15.7 7.3 12 7.3S5 8.4 2.4 10.4ZM4.4 9.4l5.3 6.4M19.6 9.4l-5.3 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="18" r="3.1" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M10.29 5.11 10.42 2.53H13.58L13.71 5.11 15.66 5.92 17.58 4.19 19.81 6.42 18.08 8.34 18.89 10.29 21.47 10.42V13.58L18.89 13.71 18.08 15.66 19.81 17.58 17.58 19.81 15.66 18.08 13.71 18.89 13.58 21.47H10.42L10.29 18.89 8.34 18.08 6.42 19.81 4.19 17.58 5.92 15.66 5.11 13.71 2.53 13.58V10.42L5.11 10.29 5.92 8.34 4.19 6.42 6.42 4.19 8.34 5.92Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.8 12a7.8 7.8 0 1 1-2.3-5.5l2.4 2.3M20.2 4v4.9h-4.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 1.9a7.2 7.2 0 0 0-7.2 7.2c0 5.3 7.2 13.1 7.2 13.1s7.2-7.8 7.2-13.1A7.2 7.2 0 0 0 12 1.9Zm0 9.9a2.7 2.7 0 1 1 0-5.4 2.7 2.7 0 0 1 0 5.4Z" fill="currentColor"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.75 5.7 6.25.85-4.55 4.35 1.1 6.2L12 17.1l-5.55 3 1.1-6.2L3 9.55l6.25-.85Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="m15.8 15.8 4.7 4.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11.2v5.3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.7" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.2 5.4 6.6 6.6-6.6 6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M14.8 5.4 8.2 12l6.6 6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m5.4 9.2 6.6 6.6 6.6-6.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9.2V6a2 2 0 0 1 2-2h3.2M20 9.2V6a2 2 0 0 0-2-2h-3.2M4 14.8V18a2 2 0 0 0 2 2h3.2M20 14.8V18a2 2 0 0 1-2 2h-3.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9.4 4v3.4a2 2 0 0 1-2 2H4M14.6 4v3.4a2 2 0 0 0 2 2H20M9.4 20v-3.4a2 2 0 0 0-2-2H4M14.6 20v-3.4a2 2 0 0 1 2-2H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.2 9 4.6-9 4.6-9-4.6Z" fill="currentColor" fill-opacity=".18"/><path d="m12 3.2 9 4.6-9 4.6-9-4.6ZM3 12.2l9 4.6 9-4.6M3 16.4 12 21l9-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.8h15M9.3 6.8V5a1.4 1.4 0 0 1 1.4-1.4h2.6A1.4 1.4 0 0 1 14.7 5v1.8M6.5 6.8l.8 11.5a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.8-11.5M10.3 10.8v5.4M13.7 10.8v5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pilot" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.8 20.2a7.3 7.3 0 0 1 14.4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.4 5 4 9.4l4.4 4.4M4.4 9.4h10a5.3 5.3 0 0 1 0 10.6H9.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 14.6V3.4M8 7.2l4-4 4 4M8 10.6H7A2.4 2.4 0 0 0 4.6 13v5.4A2.4 2.4 0 0 0 7 20.8h10a2.4 2.4 0 0 0 2.4-2.4V13a2.4 2.4 0 0 0-2.4-2.4h-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M13.6 3.2H8a2.6 2.6 0 0 0-2.6 2.6v12.4A2.6 2.6 0 0 0 8 20.8h8a2.6 2.6 0 0 0 2.6-2.6v-10ZM13.6 3.2v5h5M12 11.6v5.2M9.6 14.6l2.4 2.4 2.4-2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4.2 11.2a7.9 7.9 0 0 1 13.5-4.7l2.1 2M20 4v4.6h-4.6M19.8 12.8a7.9 7.9 0 0 1-13.5 4.7l-2.1-2M4 20v-4.6h4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.6v4.8h3.2L12 18.6V5.4L7.2 9.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.6v4.8h3.2L12 18.6V5.4L7.2 9.6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m16 9.6 4.8 4.8M20.8 9.6 16 14.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-follow" viewBox="0 0 24 24"><path d="M20.2 3.8 4.2 10.4l6.8 2.6 2.6 6.8Z" fill="currentColor" fill-opacity=".18" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="v-ok" viewBox="0 0 24 24"><path d="m5 12.8 4.6 4.6L19.2 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="v-care" viewBox="0 0 24 24"><path d="M12 4.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></symbol>
+  <symbol id="v-no" viewBox="0 0 24 24"><path d="m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <symbol id="v-unk" viewBox="0 0 24 24"><path d="M8 8.4a4 4 0 1 1 6 3.4c-1.3.8-2 1.4-2 2.7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="19.2" r="2" fill="currentColor"/></symbol>
+  <symbol id="l-wind" viewBox="0 0 24 24"><path d="M3 9.2h11.4a2.9 2.9 0 1 0-2.8-3.6M3 13.6h15.4a2.9 2.9 0 1 1-2.8 3.7M3 18h7.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="l-radar" viewBox="0 0 24 24"><path d="M7 14.6a4.3 4.3 0 0 1-.3-8.6 5.9 5.9 0 0 1 11.1 1.4 3.7 3.7 0 0 1-.4 7.2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.4 18.2-1 2.6M12.6 18.2l-1 2.6M16.8 18.2l-1 2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="l-sat" viewBox="0 0 24 24"><g transform="rotate(45 12 12)" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1"/><path d="M8.4 1.8h7.2v4.4H8.4zM8.4 17.8h7.2v4.4H8.4zM12 6.2v3M12 14.8v3"/></g></symbol>
+  <symbol id="l-stations" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="2.3" fill="currentColor"/><path d="M12 11v10M8 21h8M7.3 13a6.6 6.6 0 0 1 0-9.2M16.7 3.8a6.6 6.6 0 0 1 0 9.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="l-zones" viewBox="0 0 24 24"><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4Z" fill="currentColor" fill-opacity=".2"/><path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-dasharray="6 3.22" stroke-dashoffset="3"/></symbol>
+  <symbol id="l-airports" viewBox="0 0 24 24"><path d="M9 3h6l4.4 18H4.6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 6.4v2.2M12 11.4v2.6M12 16.8V20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24"><path d="M12 3.4 21.4 20H2.6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 9.6v4.6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.1" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M9 6.4h8.6V15M17.2 6.8 6.4 17.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <header class="top">
   <button id="btnPlaces" class="loc" type="button" aria-haspopup="dialog">
     <svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>
-    <span class="loctext"><span id="locName">Choisir un lieu</span><small id="locSub"></small></span>
+    <span class="loctext"><span class="locname"><span id="locName">Choisir un lieu</span><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></span><small id="locSub"></small></span>
   </button>
   <button id="btnRefresh" class="icbtn" type="button" aria-label="Actualiser les prévisions"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
   <button id="btnSettings" class="icbtn" type="button" aria-label="Réglages" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg></button>
@@ -71,26 +106,38 @@
   <section id="onboarding" class="onboard" hidden>
     <svg class="wing" viewBox="64 70 384 392" aria-hidden="true"><g fill="currentColor" opacity=".16" transform="rotate(-28 256 340)"><path d="M256 340 C270 332 342 326 356 336 C348 346 276 348 256 340 Z"/><path d="M256 340 C242 348 170 354 156 344 C164 334 236 332 256 340 Z"/></g><g stroke="currentColor" stroke-width="1.3" opacity=".32" fill="none"><path d="M276.0 340.0 L360.0 340.0"/><path d="M274.8 346.8 L353.7 375.6"/><path d="M271.3 352.9 L335.7 406.8"/><path d="M266.0 357.3 L308.0 430.1"/><path d="M259.5 359.7 L274.1 442.4"/><path d="M252.5 359.7 L237.9 442.4"/><path d="M246.0 357.3 L204.0 430.1"/><path d="M240.7 352.9 L176.3 406.8"/><path d="M237.2 346.8 L158.3 375.6"/><path d="M236.0 340.0 L152.0 340.0"/><path d="M237.2 333.2 L158.3 304.4"/><path d="M240.7 327.1 L176.3 273.2"/><path d="M246.0 322.7 L204.0 249.9"/><path d="M252.5 320.3 L237.9 237.6"/><path d="M259.5 320.3 L274.1 237.6"/><path d="M266.0 322.7 L308.0 249.9"/><path d="M271.3 327.1 L335.7 273.2"/><path d="M274.8 333.2 L353.7 304.4"/><circle cx="256" cy="340" r="48"/><circle cx="256" cy="340" r="78"/></g><circle cx="256" cy="340" r="9" fill="currentColor" opacity=".35"/><circle cx="256" cy="340" r="108" fill="none" stroke="currentColor" stroke-width="8"/><g stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".7"><path d="M218 248 L95.1 192.3"/><path d="M218 248 L109.5 171.0"/><path d="M218 248 L129.3 152.1"/><path d="M218 248 L153.7 136.3"/><path d="M218 248 L181.8 124.1"/><path d="M218 248 L212.6 116.0"/><path d="M218 248 L245.1 112.3"/><path d="M294 248 L416.9 192.3"/><path d="M294 248 L402.5 171.0"/><path d="M294 248 L382.7 152.1"/><path d="M294 248 L358.3 136.3"/><path d="M294 248 L330.2 124.1"/><path d="M294 248 L299.4 116.0"/><path d="M294 248 L266.9 112.3"/></g><path d="M430.0 190.4 L426.3 181.0 421.9 171.8 416.8 162.9 411.0 154.3 404.6 146.0 397.6 138.0 390.1 130.5 382.0 123.4 373.4 116.8 364.3 110.6 354.7 104.9 344.8 99.8 334.5 95.3 323.9 91.3 313.0 87.8 301.9 85.0 290.6 82.8 279.1 81.3 267.6 80.3 256.0 80.0 244.4 80.3 232.9 81.3 221.4 82.8 210.1 85.0 199.0 87.8 188.1 91.3 177.5 95.3 167.2 99.8 157.3 104.9 147.7 110.6 138.6 116.8 130.0 123.4 121.9 130.5 114.4 138.0 107.4 146.0 101.0 154.3 95.2 162.9 90.1 171.8 85.7 181.0 82.0 190.4 L76.0 210.4 L91.5 199.7 95.1 192.3 99.2 185.0 104.1 177.9 109.5 171.0 115.5 164.4 122.1 158.1 129.3 152.1 137.0 146.5 145.1 141.2 153.7 136.3 162.7 131.8 172.1 127.8 181.8 124.1 191.8 120.9 202.1 118.2 212.6 116.0 223.3 114.3 234.1 113.0 245.1 112.3 256.0 112.0 266.9 112.3 277.9 113.0 288.7 114.3 299.4 116.0 309.9 118.2 320.2 120.9 330.2 124.1 339.9 127.8 349.3 131.8 358.3 136.3 366.9 141.2 375.0 146.5 382.7 152.1 389.9 158.1 396.5 164.4 402.5 171.0 407.9 177.9 412.8 185.0 416.9 192.3 420.5 199.7 L436.0 210.4 Z" fill="#ff7a1a"/><path d="M425.3 195.7 L421.6 187.3 417.3 179.2 412.4 171.3 406.8 163.7 400.5 156.4 393.7 149.3 386.4 142.7 378.5 136.4 370.1 130.5 361.3 125.1 352.0 120.1 342.4 115.5 332.3 111.5 322.0 108.0 311.4 104.9 300.6 102.5 289.6 100.5 278.5 99.1 267.3 98.3 256.0 98.0 244.7 98.3 233.5 99.1 222.4 100.5 211.4 102.5 200.6 104.9 190.0 108.0 179.7 111.5 169.6 115.5 160.0 120.1 150.7 125.1 141.9 130.5 133.5 136.4 125.6 142.7 118.3 149.3 111.5 156.4 105.2 163.7 99.6 171.3 94.7 179.2 90.4 187.3 86.7 195.7 L76.0 210.4 L91.5 199.7 95.1 192.3 99.2 185.0 104.1 177.9 109.5 171.0 115.5 164.4 122.1 158.1 129.3 152.1 137.0 146.5 145.1 141.2 153.7 136.3 162.7 131.8 172.1 127.8 181.8 124.1 191.8 120.9 202.1 118.2 212.6 116.0 223.3 114.3 234.1 113.0 245.1 112.3 256.0 112.0 266.9 112.3 277.9 113.0 288.7 114.3 299.4 116.0 309.9 118.2 320.2 120.9 330.2 124.1 339.9 127.8 349.3 131.8 358.3 136.3 366.9 141.2 375.0 146.5 382.7 152.1 389.9 158.1 396.5 164.4 402.5 171.0 407.9 177.9 412.8 185.0 416.9 192.3 420.5 199.7 L436.0 210.4 Z" fill="#e9600d"/><g stroke="#c9520a" stroke-width="1.6" opacity=".55"><path d="M412.8 185.0 L421.9 171.8"/><path d="M402.5 171.0 L411.0 154.3"/><path d="M389.9 158.1 L397.6 138.0"/><path d="M375.0 146.5 L382.0 123.4"/><path d="M358.3 136.3 L364.3 110.6"/><path d="M339.9 127.8 L344.8 99.8"/><path d="M320.2 120.9 L323.9 91.3"/><path d="M299.4 116.0 L301.9 85.0"/><path d="M277.9 113.0 L279.1 81.3"/><path d="M256.0 112.0 L256.0 80.0"/><path d="M234.1 113.0 L232.9 81.3"/><path d="M212.6 116.0 L210.1 85.0"/><path d="M191.8 120.9 L188.1 91.3"/><path d="M172.1 127.8 L167.2 99.8"/><path d="M153.7 136.3 L147.7 110.6"/><path d="M137.0 146.5 L130.0 123.4"/><path d="M122.1 158.1 L114.4 138.0"/><path d="M109.5 171.0 L101.0 154.3"/><path d="M99.2 185.0 L90.1 171.8"/></g><g class="lgs" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M233 291 L214 315 L222 286" stroke-width="23"/><path d="M279 291 L298 315 L290 286" stroke-width="23"/><path d="M244 352 L238 402 M268 352 L274 402" stroke-width="26"/><path d="M230 408 L243 410 M269 410 L282 408" stroke-width="22"/></g><path class="lgf lgs" d="M233 296 C233 286 242 282 256 282 C270 282 279 286 279 296 L276 326 L285 334 L285 350 C285 354 282 356 278 356 L234 356 C230 356 227 354 227 350 L227 334 L236 326 Z" stroke-width="12" stroke-linejoin="round"/><rect class="lgf" x="243.0" y="272" width="26" height="14"/><circle class="lgf" cx="256" cy="259" r="26.0"/><circle class="lgf" cx="236.5" cy="265" r="13.0"/><circle class="lgf" cx="275.5" cy="265" r="13.0"/><circle class="lgf" cx="222" cy="285" r="12.5"/><circle class="lgf" cx="290" cy="285" r="12.5"/><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M233 291 L214 315 L222 286" stroke-width="11"/><path d="M279 291 L298 315 L290 286" stroke-width="11"/><path d="M244 352 L238 402 M268 352 L274 402" stroke-width="14"/><path d="M230 408 L243 410 M269 410 L282 408" stroke-width="10"/></g><path d="M233 296 C233 286 242 282 256 282 C270 282 279 286 279 296 L276 326 L285 334 L285 350 C285 354 282 356 278 356 L234 356 C230 356 227 354 227 350 L227 334 L236 326 Z" fill="currentColor" /><rect x="249.0" y="272" width="14" height="14" fill="currentColor"/><circle cx="256" cy="259" r="20.0" fill="currentColor"/><circle cx="236.5" cy="265" r="7.0" fill="currentColor"/><circle cx="275.5" cy="265" r="7.0" fill="currentColor"/><circle cx="222" cy="285" r="6.5" fill="currentColor"/><circle cx="290" cy="285" r="6.5" fill="currentColor"/><g class="lgs" stroke-linecap="round" fill="none" stroke-width="3"><path d="M244 287 L246 330 M268 287 L266 330"/><path d="M245 312 L267 312"/><path d="M231 343 H281" stroke-width="2.5" opacity=".7"/></g><path class="lgf" d="M246 262 C246 256 250 253 256 253 C262 253 266 256 266 262 L266 267 C266 272 262 275 256 275 C250 275 246 272 246 267 Z"/><path class="lgs" d="M241 253 C246 246 266 246 271 253" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"/><g stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="M226 293 L218 248 M286 293 L294 248"/></g><g fill="currentColor"><circle cx="226" cy="293" r="4.5"/><circle cx="286" cy="293" r="4.5"/></g></svg>
     <h1>RUIZ SKY</h1>
-    <p class="lead">La météo du paramoteur : le vent du sol à 1 500 m, heure par heure, et cinq modèles comparés.</p>
+    <p class="lead">La météo du paramoteur : le vent du sol à 1 500 m, heure par heure, et cinq modèles comparés.</p>
     <div class="obtns">
       <button id="obGps" class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg>Utiliser ma position</button>
-      <button id="obSearch" class="btn" type="button">Chercher un terrain</button>
+      <button id="obSearch" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>Chercher un terrain</button>
     </div>
     <p class="fine">Tes terrains et réglages restent sur ce téléphone.</p>
   </section>
 
+  <section id="loading" class="skel" aria-hidden="true" hidden>
+    <div class="block"><i></i><i class="t"></i><i></i><i></i><i></i></div>
+    <div class="block"><i></i><i class="t"></i><i class="l"></i></div>
+  </section>
+  <section id="nodata" class="nodata" hidden>
+    <svg class="ic" aria-hidden="true"><use href="#i-sock"/></svg>
+    <h2>Pas de prévision à afficher</h2>
+    <p>La raison est écrite dans le bandeau ci-dessus.</p>
+    <button id="retryBtn" class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>Réessayer</button>
+  </section>
+
   <section id="forecast" hidden>
+    <div class="colA">
     <section class="block verdict" id="verdictBlock">
       <div class="bh">
-        <h2>Créneaux dans tes limites</h2>
-        <p class="hint">Verdict calculé au pire des cinq modèles et des scénarios d'ensemble. Sous un jour sans créneau vert, la raison principale est écrite. Touche un jour pour voir ses heures.</p>
+        <h2>Créneaux dans tes limites</h2><button type="button" class="infobtn" aria-expanded="false" aria-controls="hSlots" aria-label="Explication : créneaux"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+        <p id="hSlots" class="hint more" hidden>Verdict calculé au pire des cinq modèles et des scénarios d’ensemble. Sous un jour sans créneau vert, la raison principale est écrite. Touche un jour pour voir ses heures.</p>
       </div>
       <div class="chips">
         <button id="chipProfile" class="chipbtn" type="button" aria-label="Modifier mon profil de pilote"></button>
         <button id="chipAxis" class="chipbtn" type="button" aria-label="Renseigner l'axe de décollage"></button>
       </div>
       <ul id="slots" class="slots"></ul>
-      <p class="fine vnote">Vert = dans tes limites selon les prévisions · orange = proche d'une limite ou incertain · rouge = hors limites. Toujours à confirmer sur place et avec ton moniteur.</p>
+      <p class="fine vnote"><span><i class="lgd v0"></i>Vert =</span> dans tes limites selon les prévisions · <span><i class="lgd v1"></i>orange =</span> proche d’une limite ou incertain · <span><i class="lgd v2"></i>rouge =</span> hors limites. Toujours à confirmer sur place et avec ton moniteur.</p>
     </section>
 
     <section class="block air" id="airBlock" hidden>
@@ -99,32 +146,35 @@
         <p class="hint" id="airProfile"></p>
       </div>
       <div id="airSummary" class="airsum"></div>
-      <h3 class="airh">Zones basses à moins de 15 km</h3>
+      <h3 class="airh">Zones basses à moins de 15 km</h3>
       <ul id="airNear" class="airnear"></ul>
-      <p class="airwarn">Zones temporaires (ZRT, ZIT), NOTAM et activité du réseau militaire très basse altitude : vérifie <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol. Une zone réglementée dont l'activité n'est pas vérifiée est considérée active.</p>
-      <div class="airbtns"><button id="airMap" class="btn" type="button">Voir les zones sur la carte</button></div>
+      <p class="airwarn">Zones temporaires (ZRT, ZIT), NOTAM et activité du réseau militaire très basse altitude : vérifie <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol. Une zone réglementée dont l’activité n’est pas vérifiée est considérée active.</p>
+      <div class="airbtns"><button id="airMap" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Voir les zones sur la carte</button></div>
       <p id="airSource" class="fine airsrc"></p>
     </section>
 
     <section class="block" id="obsBlock" hidden>
       <div class="bh">
-        <h2>Mesures en direct</h2>
-        <p class="hint">Balises et aérodromes à moins de 60 km, comparés à la prévision la plus forte des modèles au même endroit et à la même heure. Vent moyen et rafales en <span id="obsUnit">km/h</span>.</p>
+        <h2>Mesures en direct</h2><span class="bhr"><span class="bunit" data-unit>km/h</span><button type="button" class="infobtn" aria-expanded="false" aria-controls="hObs" aria-label="Explication : mesures en direct"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button></span>
+        <p id="hObs" class="hint more" hidden>Balises et aérodromes à moins de 60 km, comparés à la prévision la plus forte des modèles au même endroit et à la même heure. Vent moyen et rafales en <span id="obsUnit">km/h</span>.</p>
       </div>
       <p id="obsSummary" class="obssum"></p>
       <ul id="obsList" class="obslist"></ul>
       <p id="obsRel" class="obsrel" hidden></p>
       <p id="obsNote" class="fine obsnote"></p>
-      <p class="fine obsnote">Balises : réseau OpenWindMap / Pioupiou (© contributeurs), moyenne et maximum sur 4 min. METAR : aviationweather.gov, récupérés toutes les 20 min par la tâche automatique de l'appli.</p>
+      <p class="fine obsnote">Balises : réseau OpenWindMap / Pioupiou (© contributeurs), moyenne et maximum sur 4 min. METAR : aviationweather.gov, récupérés toutes les 20 min par la tâche automatique de l’appli.</p>
     </section>
 
-    <nav id="dayTabs" class="tabs" role="tablist" aria-label="Jour"></nav>
+    </div>
+
+    <div class="colB hours">
+    <div class="daybar"><nav id="dayTabs" class="tabs" role="tablist" aria-label="Jour"></nav></div>
     <p id="sunLine" class="sunline"></p>
 
     <section class="block">
       <div class="bh">
-        <h2>Verdict et vent au sol</h2>
-        <p class="hint">Première ligne : verdict de l'heure (touche-la pour les raisons). Puis vent moyen à 10 m (gros chiffre) et rafales (petit chiffre) de chaque modèle.</p>
+        <h2>Verdict et vent au sol</h2><button type="button" class="infobtn" aria-expanded="false" aria-controls="hSurf" aria-label="Explication : verdict et vent au sol"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+        <p id="hSurf" class="hint more" hidden>Première ligne : verdict de l’heure (touche-la pour les raisons). Puis vent moyen à 10 m (gros chiffre) et rafales (petit chiffre) de chaque modèle.</p>
       </div>
       <div class="scroll"><table id="surfaceTable" class="grid"></table></div>
     </section>
@@ -132,7 +182,7 @@
     <section class="block">
       <div class="bh">
         <h2>Vent / Alti</h2>
-        <p class="hint">Hauteurs au-dessus du sol. La flèche montre où va l'air.</p>
+        <p class="hint">Hauteurs au‑dessus du sol. La flèche montre où va l’air.</p>
       </div>
       <nav id="modelTabs" class="tabs small" role="tablist" aria-label="Modèle"></nav>
       <p id="modelNote" class="modelnote"></p>
@@ -141,12 +191,15 @@
 
     <section class="block">
       <div class="bh">
-        <h2>Ciel et air</h2>
-        <p class="hint">Même modèle que Vent / Alti. Première ligne : le ciel en un coup d'œil (soleil ou lune, nuages, brouillard, pluie, averse orageuse possible). Base des nuages estimée d'après l'écart entre température et point de rosée au sol et, quand elle est téléchargée, l'humidité du modèle en altitude.</p>
+        <h2>Ciel et air</h2><button type="button" class="infobtn" aria-expanded="false" aria-controls="hSky" aria-label="Explication : ciel et air"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+        <p id="hSky" class="hint more" hidden>Même modèle que Vent / Alti. Première ligne : le ciel en un coup d’œil (soleil ou lune, nuages, brouillard, pluie, averse orageuse possible). Base des nuages estimée d’après l’écart entre température et point de rosée au sol et, quand elle est téléchargée, l’humidité du modèle en altitude.</p>
       </div>
       <div class="scroll"><table id="skyTable" class="grid sky"></table></div>
     </section>
 
+    </div>
+
+    <div class="colC">
     <section class="block" id="satBlock">
       <div class="bh">
         <h2>Satellite</h2>
@@ -155,14 +208,14 @@
       <nav id="satTabs" class="tabs small" role="tablist" aria-label="Type d'image"></nav>
       <p id="satHint" class="modelnote"></p>
       <div class="satwrap"><img id="satImg" alt="Image satellite Meteosat autour du terrain" width="640" height="640"><span class="satdot" aria-hidden="true"></span></div>
-      <p class="fine obsnote">Meteosat (EUMETSAT, service EUMETView), environ 260 km de côté, centré sur le terrain (point orange). Traits : côtes et frontières.</p>
+      <p class="fine obsnote">Meteosat (EUMETSAT, service EUMETView), environ 260 km de côté, centré sur le terrain (point orange). Traits : côtes et frontières.</p>
     </section>
 
     <section class="block check" id="checkBlock">
-      <div class="bh"><h2>Check-list avant décollage <span id="checkCount" class="count"></span></h2>
-        <p class="hint">Elle est dans l'onglet Prévol : tout ce qu'il faut faire avant de voler, dans l'ordre, de la météo de la veille au check final.</p></div>
+      <div class="bh"><h2>Check-list avant décollage</h2><span id="checkCount" class="count"></span>
+        <p class="hint">Elle est dans l’onglet Prévol : tout ce qu’il faut faire avant de voler, dans l’ordre, de la météo de la veille au check final.</p></div>
       <div class="checkgo"><button type="button" class="btn wide" data-go="prevol"><svg class="ic" aria-hidden="true"><use href="#i-prevol"/></svg>Ouvrir Prévol</button></div>
-      <p class="links">Liens officiels : <a href="https://aviation.meteo.fr/" rel="noopener">météo aéronautique (aviation.meteo.fr)</a> · <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">NOTAM (SOFIA-Briefing)</a></p>
+      <p class="links">Liens officiels : <a href="https://aviation.meteo.fr/" rel="noopener">météo aéronautique (aviation.meteo.fr)</a> · <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">NOTAM (SOFIA-Briefing)</a></p>
     </section>
 
     <section class="block">
@@ -173,49 +226,51 @@
     <details class="block legend">
       <summary>Comment lire les tableaux</summary>
       <div class="legbody">
-        <p><b>Verdict</b> : ✓ dans tes limites, ! proche d'une limite ou incertain, ✕ hors limites, ? impossible de conclure (données trop anciennes). Chaque critère est jugé sur le modèle le plus défavorable ; à 80 % d'une limite, le verdict passe en orange.</p>
-        <p><b>Scénarios</b> : part des scénarios d'ensemble (ICON-EU, 40 ; ECMWF, 51) qui dépassent ta limite de vent ou de rafales. À partir de 20 % : orange ; 50 % : rouge.</p>
-        <p><b>Mesures</b> : si une station à moins de 25 km mesure plus de 15 % au-dessus de la prévision la plus forte, toutes les prévisions de la journée sont majorées d'autant (jusqu'à 60 %). Une station à moins de 15 km juge aussi l'heure en cours. Les mesures ne servent jamais à baisser la prévision.</p>
-        <p><b>Thermiques</b> (estimés) : vitesse verticale typique en m/s et plafond, la hauteur où ils s'arrêtent. <span class="chip th1">faibles</span> <span class="chip th2">modérés</span> <span class="chip th3">forts</span> ; « – » : air calme. Dans le tableau Vent / Alti, le pointillé marque leur plafond. En paramoteur ce sont des turbulences : forts, mieux vaut voler tôt le matin ou en fin de journée. Calculés à partir du soleil reçu au sol et du profil de température de chaque modèle ; souvent surestimés près de la mer.</p>
-        <p><b>Flèche</b> : elle pointe là où va l'air. « Vent du NO » veut dire que l'air vient du nord-ouest : tu décolles face au nord-ouest.</p>
-        <p><b>Couleurs du vent</b> (<span id="scaleUnit">km/h</span>) :</p>
+        <p><b>Verdict</b> : <span class="nb"><i class="vk v0"><svg class="ic" aria-hidden="true"><use href="#v-ok"/></svg></i> dans</span> tes limites, <span class="nb"><i class="vk v1"><svg class="ic" aria-hidden="true"><use href="#v-care"/></svg></i> proche</span> d’une limite ou incertain, <span class="nb"><i class="vk v2"><svg class="ic" aria-hidden="true"><use href="#v-no"/></svg></i> hors</span> limites, <span class="nb"><i class="vk v3"><svg class="ic" aria-hidden="true"><use href="#v-unk"/></svg></i> impossible</span> de conclure (données trop anciennes). Chaque critère est jugé sur le modèle le plus défavorable ; à 80 % d’une limite, le verdict passe en orange.</p>
+        <p><b>Scénarios</b> : part des scénarios d’ensemble (ICON-EU, 40 ; ECMWF, 51) qui dépassent ta limite de vent ou de rafales. À partir de 20 % : orange ; 50 % : rouge.</p>
+        <p><b>Mesures</b> : si une station à moins de 25 km mesure plus de 15 % au‑dessus de la prévision la plus forte, toutes les prévisions de la journée sont majorées d’autant (jusqu’à 60 %). Une station à moins de 15 km juge aussi l’heure en cours. Les mesures ne servent jamais à baisser la prévision.</p>
+        <p><b>Thermiques</b> (estimés) : vitesse verticale typique en m/s et plafond, la hauteur où ils s’arrêtent. <span class="chip th1">faibles</span> <span class="chip th2">modérés</span> <span class="chip th3">forts</span> ; « – » : air calme. Dans le tableau Vent / Alti, le pointillé marque leur plafond. En paramoteur ce sont des turbulences : forts, mieux vaut voler tôt le matin ou en fin de journée. Calculés à partir du soleil reçu au sol et du profil de température de chaque modèle ; souvent surestimés près de la mer.</p>
+        <p><b>Flèche</b> : elle pointe là où va l’air. « Vent du NO » veut dire que l’air vient du nord-ouest : tu décolles face au nord-ouest.</p>
+        <p><b>Couleurs du vent</b> (<span id="scaleUnit">km/h</span>) :</p>
         <p id="scale" class="scale"></p>
-        <p>Ces couleurs décrivent la force du vent, pas tes limites : ton verdict est sur la ligne « Verdict » et dans les créneaux.</p>
-        <p><b>Chiffre gris clair, bord pointillé</b> : valeur interpolée entre les deux niveaux calculés par le modèle les plus proches. Touche la case pour voir lesquels.</p>
-        <p><b>—</b> : pas de donnée (modèle au-delà de son échéance, ou hauteur qu'il ne calcule pas).</p>
-        <p><b>Colonnes pâles</b> : nuit aéronautique (du coucher + 30 min au lever − 30 min). Le vol de nuit est interdit en ULM.</p>
-        <p><b>Rafales</b> : maximum de l'heure écoulée (AROME, ARPEGE, ICON-EU) ; maximum sur 3 h pour ECMWF.</p>
-        <p><b>Écart T − Td</b> faible : air proche de la saturation (brume, brouillard, nuages bas possibles).</p>
-        <p><b>Base nuages</b> : là où l'air du sol se condense s'il monte (125 m par degré d'écart). Quand le modèle montre une couche humide collée au sol sous des nuages plus hauts, c'est la base de ces nuages qui est donnée. Le verdict ne la juge que si le modèle annonce des nuages bas.</p>
-        <p><b>CAPE</b> élevée : air instable, thermiques forts, averses ou orages possibles.</p>
+        <p>Ces couleurs décrivent la force du vent, pas tes limites : ton verdict est sur la ligne « Verdict » et dans les créneaux.</p>
+        <p><b>Chiffre fin, bord pointillé</b> : valeur interpolée entre les deux niveaux calculés par le modèle les plus proches. Touche la case pour voir lesquels.</p>
+        <p><b>—</b> : pas de donnée (modèle au‑delà de son échéance, ou hauteur qu’il ne calcule pas).</p>
+        <p><b>Colonnes pâles</b> : nuit aéronautique (du coucher + 30 min au lever − 30 min). Le vol de nuit est interdit en ULM.</p>
+        <p><b>Rafales</b> : maximum de l’heure écoulée (AROME, ARPEGE, ICON-EU) ; maximum sur 3 h pour ECMWF.</p>
+        <p><b>Écart T − Td</b> faible : air proche de la saturation (brume, brouillard, nuages bas possibles).</p>
+        <p><b>Base nuages</b> : là où l’air du sol se condense s’il monte (125 m par degré d’écart). Quand le modèle montre une couche humide collée au sol sous des nuages plus hauts, c’est la base de ces nuages qui est donnée. Le verdict ne la juge que si le modèle annonce des nuages bas.</p>
+        <p><b>CAPE</b> élevée : air instable, thermiques forts, averses ou orages possibles.</p>
       </div>
     </details>
+    </div>
   </section>
 
   <section id="wgView" class="wgview" hidden>
-    <nav id="wgDays" class="tabs" role="tablist" aria-label="Jour"></nav>
+    <div class="daybar"><nav id="wgDays" class="tabs" role="tablist" aria-label="Jour"></nav></div>
     <p id="wgSun" class="sunline"></p>
 
+    <div class="wgcols">
     <section class="block">
       <div class="bh">
-        <h2>Windgram</h2>
-        <p class="hint">Altitude au-dessus de la mer, heure par heure : nuages en haut, vent en flèches avec sa vitesse, thermiques estimés en jaune, sol du modèle en gris, pluie en bas. Fais glisser pour voir toutes les heures ; touche une heure pour son émagramme.</p>
+        <h2>Windgram</h2><button type="button" class="infobtn" aria-expanded="false" aria-controls="hWg" aria-label="Explication : windgram"><svg class="ic" aria-hidden="true"><use href="#i-info"/></svg></button>
+        <p id="hWg" class="hint more" hidden>Altitude au‑dessus de la mer, heure par heure : nuages en haut, vent en flèches avec sa vitesse, thermiques estimés en jaune, sol du modèle en gris, pluie en bas. Fais glisser pour voir toutes les heures ; touche une heure pour son émagramme.</p>
       </div>
       <nav id="wgModels" class="tabs small" role="tablist" aria-label="Modèle"></nav>
       <div class="wgopts">
         <div class="segs" role="radiogroup" aria-label="Hauteur du graphique">
-          <label><input type="radio" name="wgtop" value="2000"><span id="wgTop2">Jusqu’à 2 000 m</span></label>
-          <label><input type="radio" name="wgtop" value="4000"><span id="wgTop4">Jusqu’à 4 000 m</span></label>
+          <label><input type="radio" name="wgtop" value="2000"><span id="wgTop2">Jusqu’à 2 000 m</span></label>
+          <label><input type="radio" name="wgtop" value="4000"><span id="wgTop4">Jusqu’à 4 000 m</span></label>
         </div>
       </div>
       <p id="wgNote" class="modelnote"></p>
       <div id="wgChart" class="wgchart"><div id="wgAxis" class="wgaxis"></div><div id="wgScroll" class="wgscroll"></div></div>
       <p id="wgEmpty" class="modelnote" hidden></p>
       <div class="maphour wghour">
-        <button id="wgPrev" class="mapbtn" type="button" aria-label="Heure précédente">‹</button>
-        <input id="wgHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure de l'émagramme">
+        <button id="wgPrev" class="mapbtn" type="button" aria-label="Heure précédente"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+        <div class="slide"><input id="wgHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure de l'émagramme"><div class="ticks" id="wgHourTicks" aria-hidden="true"></div></div>
+        <button id="wgNext" class="mapbtn" type="button" aria-label="Heure suivante"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
         <b id="wgHourLabel" class="maphourlabel"></b>
-        <button id="wgNext" class="mapbtn" type="button" aria-label="Heure suivante">›</button>
       </div>
       <p id="wgStatus" class="fine wgstatus"></p>
     </section>
@@ -228,20 +283,21 @@
       <div id="sdChart" class="sdchart"></div>
       <p id="sdSum" class="sdsum"></p>
     </section>
+    </div>
 
     <details class="block legend">
-      <summary>Comment lire le windgram et l'émagramme</summary>
+      <summary>Comment lire le windgram et l’émagramme</summary>
       <div class="legbody">
-        <p><b>Altitude</b> : en mètres au-dessus de la mer, de 0 au haut du graphique. Le gris du bas est le sol tel que le modèle le voit ; il peut différer de l'altitude réelle du terrain.</p>
-        <p><b>Flèches</b> : elles pointent là où va l'air, comme dans Prévision, et le chiffre à côté est la vitesse du vent. Leur couleur suit la force du vent, comme sur les sites de vol libre : fines et turquoise pour un vent faible, puis vert, jaune, orange, rouge et violet (<span id="wgScaleUnit">km/h</span>) :</p>
+        <p><b>Altitude</b> : en mètres au‑dessus de la mer, de 0 au haut du graphique. Le gris du bas est le sol tel que le modèle le voit ; il peut différer de l’altitude réelle du terrain.</p>
+        <p><b>Flèches</b> : elles pointent là où va l’air, comme dans Prévision, et le chiffre à côté est la vitesse du vent. Leur couleur suit la force du vent, comme sur les sites de vol libre : fines et turquoise pour un vent faible, puis vert, jaune, orange, rouge et violet (<span id="wgScaleUnit">km/h</span>) :</p>
         <p id="wgScale" class="scale"></p>
-        <p>La ligne du bas, marquée « sol », est le vent à 10&nbsp;m. Les autres lignes sont à leur vraie altitude, plus serrées près du sol, là où tu voles. Hachures : au-dessus du dernier niveau calculé par le modèle, pas de donnée.</p>
-        <p><b>Jaune</b> : thermiques estimés, du sol jusqu'à leur plafond (le haut du jaune). Plus c'est foncé, plus ils sont forts : <span class="chip wgthk th1">faibles</span> <span class="chip wgthk th2">modérés</span> <span class="chip wgthk th3">forts</span>. Le jaune est plus soutenu vers le premier tiers de la hauteur, là où les thermiques sont en général les plus forts. Petit nuage en haut du jaune : les thermiques s'arrêtent à la base des cumulus. Ce sont les mêmes estimations que dans Prévision.</p>
-        <p><b>Gris</b> : en haut, les nuages hauts, moyens et bas ; dans le graphique, les nuages à cette altitude. Plus le gris est marqué, plus le ciel est couvert.</p>
-        <p><b>En bas</b> : pluie de l'heure en mm, puis les heures. L'heure en gras est celle de l'émagramme ; en orange, l'heure actuelle. <b>Jour aéronautique</b> (du lever − 30 min au coucher + 30 min) : ses heures sur fond ambré, entre deux traits ambrés ; la nuit aéronautique est grisée.</p>
-        <p><b>Émagramme</b> : la température (trait épais) et le point de rosée (bleu) selon l'altitude. Les lignes obliques sont les températures (isothermes). Quand les deux courbes se touchent, l'air est saturé : nuage ou pluie.</p>
-        <p>Trait <span class="sdk abs">rouge</span> : l'air se refroidit plus vite que l'air qui monte, il est franchement instable. Trait <span class="sdk cond">vert</span> : instable seulement si l'air est saturé (instabilité conditionnelle). Les couches instables sont surlignées en jaune. Pointillé orange : plafond des thermiques estimé. À droite : le vent à chaque altitude.</p>
-        <p>Ces deux graphiques montrent la prévision d'un modèle à la fois. Ton verdict reste dans Prévision, au pire des cinq modèles.</p>
+        <p>La ligne du bas, marquée « sol », est le vent à 10&nbsp;m. Les autres lignes sont à leur vraie altitude, plus serrées près du sol, là où tu voles. Hachures : au‑dessus du dernier niveau calculé par le modèle, pas de donnée.</p>
+        <p><b>Jaune</b> : thermiques estimés, du sol jusqu’à leur plafond (le haut du jaune). Plus c’est foncé, plus ils sont forts : <span class="chip wgthk th1">faibles</span> <span class="chip wgthk th2">modérés</span> <span class="chip wgthk th3">forts</span>. Le jaune est plus soutenu vers le premier tiers de la hauteur, là où les thermiques sont en général les plus forts. Petit nuage en haut du jaune : les thermiques s’arrêtent à la base des cumulus. Ce sont les mêmes estimations que dans Prévision.</p>
+        <p><b>Gris</b> : en haut, les nuages hauts, moyens et bas ; dans le graphique, les nuages à cette altitude. Plus le gris est marqué, plus le ciel est couvert.</p>
+        <p><b>En bas</b> : pluie de l’heure en mm, puis les heures. L’heure en gras est celle de l’émagramme ; en orange, l’heure actuelle. <b>Jour aéronautique</b> (du lever − 30 min au coucher + 30 min) : ses heures sur fond ambré, entre deux traits ambrés ; la nuit aéronautique est grisée.</p>
+        <p><b>Émagramme</b> : la température (trait épais) et le point de rosée (bleu) selon l’altitude. Les lignes obliques sont les températures (isothermes). Quand les deux courbes se touchent, l’air est saturé : nuage ou pluie.</p>
+        <p>Trait <span class="sdk abs">rouge</span> : l’air se refroidit plus vite que l’air qui monte, il est franchement instable. Trait <span class="sdk cond">vert</span> : instable seulement si l’air est saturé (instabilité conditionnelle). Les couches instables sont surlignées en jaune. Pointillé orange : plafond des thermiques estimé. À droite : le vent à chaque altitude.</p>
+        <p>Ces deux graphiques montrent la prévision d’un modèle à la fois. Ton verdict reste dans Prévision, au pire des cinq modèles.</p>
       </div>
     </details>
   </section>
@@ -251,9 +307,9 @@
 
 <footer class="foot">
   <p><b>Aide à la décision uniquement.</b> RUIZ SKY ne remplace ni ton jugement sur place (manche à air, ciel), ni la météo aéronautique officielle, ni les NOTAM. Une prévision peut se tromper.</p>
-  <p>Données : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (licence CC BY 4.0), modèles Météo-France (AROME, ARPEGE), DWD (ICON-EU) et ECMWF.</p>
-  <p>Espaces aériens et aérodromes : <a href="https://www.openaip.net/" rel="noopener">OpenAIP</a> (licence CC BY-NC 4.0), importés des publications officielles ; la carte OACI et l'AIP du SIA font foi.</p>
-  <p>Carte : fonds <a href="https://geoservices.ign.fr/" rel="noopener">IGN</a> et <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, radar <a href="https://www.rainviewer.com/" rel="noopener">RainViewer</a>, satellite EUMETSAT, affichage <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> (licence BSD).</p>
+  <p>Données : <a href="https://open-meteo.com/" rel="noopener">Open-Meteo.com</a> (licence CC BY 4.0), modèles Météo-France (AROME, ARPEGE), DWD (ICON-EU) et ECMWF.</p>
+  <p>Espaces aériens et aérodromes : <a href="https://www.openaip.net/" rel="noopener">OpenAIP</a> (licence CC BY-NC 4.0), importés des publications officielles ; la carte OACI et l’AIP du SIA font foi.</p>
+  <p>Carte : fonds <a href="https://geoservices.ign.fr/" rel="noopener">IGN</a> et <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a>, radar <a href="https://www.rainviewer.com/" rel="noopener">RainViewer</a>, satellite EUMETSAT, affichage <a href="https://leafletjs.com/" rel="noopener">Leaflet</a> (licence BSD).</p>
   <p id="version" class="ver"></p>
 </footer>
 
@@ -262,12 +318,12 @@
     <div id="mapCanvas" class="mapcanvas"></div>
     <div class="mapbar">
       <div id="mapLayers" class="mapchips" role="group" aria-label="Couches de la carte">
-        <button type="button" data-layer="wind" aria-pressed="true">Vent</button>
-        <button type="button" data-layer="radar" aria-pressed="false">Pluie</button>
-        <button type="button" data-layer="sat" aria-pressed="false">Satellite</button>
-        <button type="button" data-layer="stations" aria-pressed="true">Balises</button>
-        <button type="button" data-layer="zones" aria-pressed="true">Zones</button>
-        <button type="button" data-layer="airports" aria-pressed="true">Aérodromes</button>
+        <button type="button" data-layer="wind" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#l-wind"/></svg>Vent</button>
+        <button type="button" data-layer="radar" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#l-radar"/></svg>Pluie</button>
+        <button type="button" data-layer="sat" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#l-sat"/></svg>Satellite</button>
+        <button type="button" data-layer="stations" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#l-stations"/></svg>Balises</button>
+        <button type="button" data-layer="zones" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#l-zones"/></svg>Zones</button>
+        <button type="button" data-layer="airports" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#l-airports"/></svg>Aérodromes</button>
       </div>
       <div id="mapHeights" class="mapchips" role="radiogroup" aria-label="Hauteur du vent au-dessus du sol"></div>
     </div>
@@ -275,19 +331,21 @@
     <div id="mapMsg" class="mapmsg" role="status" hidden></div>
     <div class="mapside">
       <button id="mapFull" class="mapbtn" type="button" aria-pressed="false" aria-label="Carte en plein écran"><svg class="ic" aria-hidden="true"><use href="#i-expand"/></svg></button>
-      <button id="mapZoomIn" class="mapbtn" type="button" aria-label="Zoomer">+</button>
-      <button id="mapZoomOut" class="mapbtn" type="button" aria-label="Dézoomer">−</button>
+      <button id="mapZoomIn" class="mapbtn" type="button" aria-label="Zoomer"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
+      <button id="mapZoomOut" class="mapbtn" type="button" aria-label="Dézoomer"><svg class="ic" aria-hidden="true"><use href="#i-minus"/></svg></button>
       <button id="mapHome" class="mapbtn" type="button" aria-label="Revenir sur mon terrain"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg></button>
       <button id="mapBase" class="mapbtn" type="button" aria-label="Changer le fond de carte (Plan IGN)"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg></button>
     </div>
   </div>
   <div class="maptime">
-    <div id="mapDays" class="tabs small" role="tablist" aria-label="Jour"></div>
-    <div id="mapHourRow" class="maphour" hidden>
-      <button id="mapPrev" class="mapbtn" type="button" aria-label="Heure précédente">‹</button>
-      <input id="mapHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure de la prévision">
+    <div class="daterow">
+      <div id="mapDays" class="tabs small" role="tablist" aria-label="Jour"></div>
       <b id="mapHourLabel" class="maphourlabel"></b>
-      <button id="mapNext" class="mapbtn" type="button" aria-label="Heure suivante">›</button>
+    </div>
+    <div id="mapHourRow" class="maphour" hidden>
+      <button id="mapPrev" class="mapbtn" type="button" aria-label="Heure précédente"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <div class="slide"><input id="mapHour" type="range" min="0" max="0" step="1" value="0" aria-label="Heure de la prévision"><div class="ticks" id="mapHourTicks" aria-hidden="true"></div></div>
+      <button id="mapNext" class="mapbtn" type="button" aria-label="Heure suivante"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
     <div id="flightPanel" class="flightpanel" hidden>
       <div class="fgrid">
@@ -295,31 +353,31 @@
         <div class="fcell"><small>Hauteur</small><b id="fHgt">—</b><i id="fHgtU">m</i></div>
         <div class="fcell"><small>Plafond ici</small><b id="fCeil">—</b><i id="fCeilU">ft</i></div>
         <div class="fcell"><small>Terrain</small><b id="fHome">—</b><i id="fHomeDir"></i></div>
-        <div class="fcell"><small>Retour</small><b id="fBack">—</b><i>au pire vent</i></div>
+        <div class="fcell"><small>Retour</small><b id="fBack">—</b><i id="fBackU">au pire vent</i></div>
         <div class="fcell"><small>Carburant</small><b id="fFuel">—</b><i>L estimés</i></div>
         <div class="fcell"><small>Route</small><b id="fTrk">—</b><i>vraie</i></div>
         <div class="fcell"><small>Altitude</small><b id="fAlt">—</b><i>ft</i></div>
         <div class="fcell"><small>Fin jour aéro</small><b id="fNight">—</b><i id="fTimeU">vol <span id="fTime">—</span></i></div>
       </div>
       <div class="fbtns">
-        <button id="fStart" class="btn primary" type="button">Démarrer le vol</button>
+        <button id="fStart" class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-wing"/></svg>Démarrer le vol</button>
         <button id="fStop" class="btn danger" type="button" hidden>Terminer le vol</button>
-        <button id="fMute" class="btn" type="button" aria-pressed="true">Son actif</button>
-        <button id="fFollow" class="btn" type="button" aria-pressed="true">Suivre ma position</button>
+        <button id="fMute" class="btn" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-sound"/></svg><span>Son actif</span></button>
+        <button id="fFollow" class="btn" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-follow"/></svg><span>Suivre ma position</span></button>
       </div>
       <p id="fStatus" class="fine"></p>
       <details class="navsaved"><summary>Mes vols</summary><ul id="fFlights" class="list"></ul></details>
-      <p class="fine">Garde l'écran allumé et l'appli ouverte pendant le vol : un iPhone coupe le GPS des applis web en arrière-plan. Hauteur comptée depuis l'altitude du terrain de départ ; altitude GPS précise à quelques dizaines de mètres. Ces alertes ne remplacent ni ton altimètre ni ta vigilance.</p>
+      <p class="fine">Garde l’écran allumé et l’appli ouverte pendant le vol : un iPhone coupe le GPS des applis web en arrière-plan. Hauteur comptée depuis l’altitude du terrain de départ ; altitude GPS précise à quelques dizaines de mètres. Ces alertes ne remplacent ni ton altimètre ni ta vigilance.</p>
     </div>
     <div id="navPanel" class="navpanel" hidden>
       <div id="navSum" class="navsum"></div>
       <ul id="navIssues" class="navissues"></ul>
       <ol id="navLegs" class="navlegs"></ol>
       <div class="navbtns">
-        <button id="navLoop" class="btn" type="button" aria-pressed="true">Retour au terrain</button>
-        <button id="navUndo" class="btn" type="button">Retirer le dernier point</button>
-        <button id="navShare" class="btn primary" type="button">Partager le briefing</button>
-        <button id="navGpx" class="btn" type="button">Fichier GPX</button>
+        <button id="navLoop" class="btn" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-loop"/></svg>Retour au terrain</button>
+        <button id="navUndo" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-undo"/></svg><span>Retirer le dernier point</span></button>
+        <button id="navShare" class="btn primary" type="button"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>Partager le briefing</button>
+        <button id="navGpx" class="btn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-file"/></svg>Fichier GPX</button>
         <button id="navClear" class="btn danger" type="button">Tout effacer</button>
       </div>
       <details class="navsaved">
@@ -327,22 +385,22 @@
         <div class="saverow"><input id="navSaveName" type="text" maxlength="40" placeholder="Nom de la route" aria-label="Nom de la route"><button id="navSaveBtn" class="btn" type="button">Enregistrer</button></div>
         <ul id="navSaved" class="list"></ul>
       </details>
-      <p class="fine navmach"><span id="navMachineTxt"></span> · <button id="navMachine" class="linkbtn" type="button">modifier</button></p>
-      <p class="fine">Préparation indicative : vent au pire des modèles à la hauteur de croisière, zones aériennes connues (pas les NOTAM). Vérifie SOFIA-Briefing et ton carburant réel.</p>
+      <p class="fine navmach"><span id="navMachineTxt"></span> · <button id="navMachine" class="linkbtn" type="button">modifier</button></p>
+      <p class="fine">Préparation indicative : vent au pire des modèles à la hauteur de croisière, zones aériennes connues (pas les NOTAM). Vérifie SOFIA-Briefing et ton carburant réel.</p>
     </div>
     <p id="mapInfo" class="mapinfo"></p>
-    <p class="mapinfo"><span id="mapLive" hidden></span> <button id="mapRadarPlay" class="linkbtn" type="button" hidden>▶ 2 dernières heures</button></p>
+    <p id="mapLiveRow" class="mapinfo vide"><span id="mapLive" hidden></span> <button id="mapRadarPlay" class="linkbtn" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>2 dernières heures</span></button></p>
     <div id="mapLegend" class="maplegend"></div>
   </div>
 </section>
 
 <nav id="bottomNav" class="bottomnav" aria-label="Vues">
-  <button type="button" data-view="forecast" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg>Prévision</button>
+  <button type="button" data-view="forecast" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-sock"/></svg>Prévision</button>
   <button type="button" data-view="windgram" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-wgram"/></svg>Windgram</button>
   <button type="button" data-view="map" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg>Carte</button>
   <button type="button" data-view="nav" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg>Nav</button>
   <button type="button" data-view="prevol" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-prevol"/></svg>Prévol</button>
-  <button type="button" data-view="vol" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-plane"/></svg>Vol</button>
+  <button type="button" data-view="vol" aria-current="false"><svg class="ic" aria-hidden="true"><use href="#i-wing"/></svg>Vol</button>
 </nav>
 
 <div id="cellInfo" class="cellinfo" role="status" hidden></div>
@@ -355,13 +413,13 @@
   </div>
   <button id="spGps" class="btn primary wide" type="button"><svg class="ic" aria-hidden="true"><use href="#i-gps"/></svg>Ma position actuelle</button>
   <label class="field" for="spInput"><span>Commune, ou coordonnées (ex. 45.62, -1.03)</span>
-    <input id="spInput" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Rechercher">
+    <span class="searchbox"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><input id="spInput" type="search" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Rechercher"></span>
   </label>
   <ul id="spResults" class="list" aria-live="polite"></ul>
   <div id="spAxisWrap" class="axiswrap">
     <h3>Axe de décollage du lieu affiché</h3>
-    <label class="field" for="spAxis"><span>Sert à calculer le vent de travers. Choisis l'orientation de ta piste ou de ta bande de décollage.</span>
-      <select id="spAxis"></select>
+    <label class="field" for="spAxis"><span>Sert à calculer le vent de travers. Choisis l’orientation de ta piste ou de ta bande de décollage.</span>
+      <span class="axisrow"><span id="spDial"></span><select id="spAxis"></select></span>
     </label>
   </div>
   <h3>Mes terrains</h3>
@@ -389,7 +447,7 @@
   </div></fieldset>
   <details class="limits">
     <summary>Mes limites</summary>
-    <p class="fine">Préréglages prudents proposés par l'appli, pas des règles officielles : <b>fais-les valider par ton moniteur</b>. Les valeurs modifiées apparaissent en orange.</p>
+    <p class="fine">Préréglages prudents proposés par l’appli, pas des règles officielles : <b>fais-les valider par ton moniteur</b>. Les valeurs modifiées apparaissent en orange.</p>
     <div id="limitFields" class="limgrid"></div>
     <button id="limReset" class="btn" type="button">Revenir au préréglage</button>
   </details>
@@ -404,7 +462,7 @@
   <p class="fine">Radio et transpondeur décident des zones aériennes qui te sont fermées.</p>
 
   <h3>Ma machine (navigation)</h3>
-  <p class="fine">Valeurs de ton paramoteur pour préparer une navigation : vérifie-les sur tes propres vols.</p>
+  <p class="fine">Valeurs de ton paramoteur pour préparer une navigation : vérifie-les sur tes propres vols.</p>
   <div id="machineFields" class="limgrid"></div>
 
   <h3>Affichage</h3>
@@ -418,8 +476,8 @@
     <label><input type="radio" name="height" value="ft"><span>pieds</span></label>
   </div></fieldset>
   <fieldset class="seg"><legend>Heures affichées</legend><div class="segs">
-    <label><input type="radio" name="hours" value="aero"><span>Jour aéro ± 1 h</span></label>
-    <label><input type="radio" name="hours" value="all"><span>24 h</span></label>
+    <label><input type="radio" name="hours" value="aero"><span>Jour aéro ± 1 h</span></label>
+    <label><input type="radio" name="hours" value="all"><span>24 h</span></label>
   </div></fieldset>
   <fieldset class="seg"><legend>Thème</legend><div class="segs">
     <label><input type="radio" name="theme" value="auto"><span>Auto</span></label>
@@ -427,19 +485,19 @@
     <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
     <label><input type="radio" name="theme" value="sun"><span>Plein soleil</span></label>
   </div></fieldset>
-  <fieldset class="seg"><legend>Onglets affichés en bas de l'écran</legend><div class="tabrows">
-    <label class="tabchk"><input type="checkbox" data-tab="forecast" checked disabled><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg><span>Prévision <small>toujours affichée</small></span></label>
+  <fieldset class="seg"><legend>Onglets affichés en bas de l’écran</legend><div class="tabrows">
+    <label class="tabchk"><input type="checkbox" data-tab="forecast" checked disabled><svg class="ic" aria-hidden="true"><use href="#i-sock"/></svg><span>Prévision <small>toujours affichée</small></span></label>
     <label class="tabchk"><input type="checkbox" data-tab="windgram" checked><svg class="ic" aria-hidden="true"><use href="#i-wgram"/></svg><span>Windgram</span></label>
     <label class="tabchk"><input type="checkbox" data-tab="map" checked><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span>Carte</span></label>
     <label class="tabchk"><input type="checkbox" data-tab="nav" checked><svg class="ic" aria-hidden="true"><use href="#i-route"/></svg><span>Nav</span></label>
     <label class="tabchk"><input type="checkbox" data-tab="prevol" checked><svg class="ic" aria-hidden="true"><use href="#i-prevol"/></svg><span>Prévol</span></label>
-    <label class="tabchk"><input type="checkbox" data-tab="vol" checked><svg class="ic" aria-hidden="true"><use href="#i-plane"/></svg><span>Vol</span></label>
+    <label class="tabchk"><input type="checkbox" data-tab="vol" checked><svg class="ic" aria-hidden="true"><use href="#i-wing"/></svg><span>Vol</span></label>
   </div></fieldset>
-  <p class="fine">Coché : l'onglet est dans la barre du bas. Décoché : il disparaît, avec les boutons qui y mènent ailleurs dans l'appli. Rien n'est effacé : recoche-le pour le retrouver tel quel. Pendant un vol en cours, l'onglet Vol reste affiché.</p>
+  <p class="fine">Coché : l’onglet est dans la barre du bas. Décoché : il disparaît, avec les boutons qui y mènent ailleurs dans l’appli. Rien n’est effacé : recoche-le pour le retrouver tel quel. Pendant un vol en cours, l’onglet Vol reste affiché.</p>
   <div class="about">
-    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · prévision au terrain sur cinq modèles, verdict selon tes limites, mesures en direct, satellite, carte des vents, espaces aériens, préparation de navigation.</p>
-    <p>Tout reste sur ce téléphone : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
-    <button id="ssHelp" class="btn wide" type="button">Aide et limites de l'appli</button>
+    <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · prévision au terrain sur cinq modèles, verdict selon tes limites, mesures en direct, satellite, carte des vents, espaces aériens, préparation de navigation.</p>
+    <p>Tout reste sur ce téléphone : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
+    <button id="ssHelp" class="btn wide" type="button">Aide et limites de l’appli</button>
     <button id="ssClear" class="btn danger" type="button">Effacer mes données</button>
   </div>
 </section>
@@ -450,34 +508,34 @@
     <button type="button" class="icbtn plain" data-close aria-label="Fermer"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button>
   </div>
   <div class="helpbody">
-    <p class="helpwarn"><b>RUIZ SKY t'aide à décider, il ne décide pas pour toi.</b> La manche à air, le ciel, ton moniteur, la météo aéronautique officielle, la carte OACI et les NOTAM restent la référence.</p>
+    <p class="helpwarn"><b>RUIZ SKY t’aide à décider, il ne décide pas pour toi.</b> La manche à air, le ciel, ton moniteur, la météo aéronautique officielle, la carte OACI et les NOTAM restent la référence.</p>
     <h3>Prévision</h3>
-    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages › Mon profil), au pire des cinq modèles et des scénarios d'ensemble : ✓ dans tes limites, ! proche ou incertain, ✕ hors limites, ? impossible de conclure. Sous chaque jour sans créneau vert, les raisons qui touchent le plus d'heures sont écrites (« Rouge : brouillard, nuages bas ») ; touche une case de la ligne Verdict pour le détail, avec le modèle en cause. Un rouge venu d'un seul modèle reste un rouge : l'appli préfère une fausse alerte à un faux feu vert. Le verdict d'une heure vaut pour cette heure-là (les rafales sont celles de l'heure écoulée) : regarde toujours aussi la suivante. Tant que les zones aériennes ne sont pas téléchargées, il reste au mieux orange.</p>
-    <p>Les tableaux donnent le vent du sol à 1 500 m modèle par modèle, le ciel et l'air. Les <b>mesures en direct</b> des balises corrigent la prévision du jour vers le haut si le vent réel est plus fort que prévu, jamais vers le bas.</p>
-    <p>Le bloc <b>Espace aérien</b> dit jusqu'où tu peux monter au-dessus du terrain et quelles zones éviter autour, selon que tu as une radio et un transpondeur.</p>
+    <p>Les <b>créneaux</b> et la ligne <b>Verdict</b> comparent chaque heure à tes limites (Réglages&nbsp;› Mon profil), au pire des cinq modèles et des scénarios d’ensemble : <span class="nb"><i class="vk v0"><svg class="ic" aria-hidden="true"><use href="#v-ok"/></svg></i> dans</span> tes limites, <span class="nb"><i class="vk v1"><svg class="ic" aria-hidden="true"><use href="#v-care"/></svg></i> proche</span> ou incertain, <span class="nb"><i class="vk v2"><svg class="ic" aria-hidden="true"><use href="#v-no"/></svg></i> hors</span> limites, <span class="nb"><i class="vk v3"><svg class="ic" aria-hidden="true"><use href="#v-unk"/></svg></i> impossible</span> de conclure. Sous chaque jour sans créneau vert, les raisons qui touchent le plus d’heures sont écrites (« Rouge : brouillard, nuages bas ») ; touche une case de la ligne Verdict pour le détail, avec le modèle en cause. Un rouge venu d’un seul modèle reste un rouge : l’appli préfère une fausse alerte à un faux feu vert. Le verdict d’une heure vaut pour cette heure-là (les rafales sont celles de l’heure écoulée) : regarde toujours aussi la suivante. Tant que les zones aériennes ne sont pas téléchargées, il reste au mieux orange.</p>
+    <p>Les tableaux donnent le vent du sol à 1 500 m modèle par modèle, le ciel et l’air. Les <b>mesures en direct</b> des balises corrigent la prévision du jour vers le haut si le vent réel est plus fort que prévu, jamais vers le bas.</p>
+    <p>Le bloc <b>Espace aérien</b> dit jusqu’où tu peux monter au‑dessus du terrain et quelles zones éviter autour, selon que tu as une radio et un transpondeur.</p>
     <h3>Windgram</h3>
-    <p>La même présentation que les outils de vol libre : vent, thermiques et nuages de 0 à 4 000 m d'altitude, heure par heure, pour un modèle. Dessous, l'émagramme de l'heure choisie. Pratique pour comparer avec un autre site de prévision.</p>
+    <p>La même présentation que les outils de vol libre : vent, thermiques et nuages de 0 à 4 000 m d’altitude, heure par heure, pour un modèle. Dessous, l’émagramme de l’heure choisie. Pratique pour comparer avec un autre site de prévision.</p>
     <h3>Carte</h3>
-    <p>Vent prévu par AROME à la hauteur choisie, chargé tout seul là où tu regardes : plus tu zoomes (à deux doigts ou avec + et −), plus il y a de flèches, jusqu'à la maille du modèle. Pour refermer une bulle d'informations : touche la carte ou le bouton ×. À côté de chaque flèche, le vent moyen ; en orange ou en rouge : proche ou au-delà de tes limites, rafales comprises (touche la flèche pour voir les rafales). Le bouton à quatre coins, au-dessus du zoom, met la carte en plein écran (sauf en vol, où le panneau de vol reste affiché). Pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
+    <p>Vent prévu par AROME à la hauteur choisie, chargé tout seul là où tu regardes : plus tu zoomes (à deux doigts ou avec + et −), plus il y a de flèches, jusqu’à la maille du modèle. Pour refermer une bulle d’informations : touche la carte ou le bouton ×. À côté de chaque flèche, le vent moyen ; en orange ou en rouge : proche ou au‑delà de tes limites, rafales comprises (touche la flèche pour voir les rafales). Le bouton à quatre coins, au‑dessus du zoom, met la carte en plein écran (sauf en vol, où le panneau de vol reste affiché). Pluie au radar, satellite, balises, zones aériennes et aérodromes. Touche un endroit pour voir ses zones, son vent, et obtenir la prévision complète.</p>
     <h3>Nav</h3>
-    <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées ou frôlées, aérodromes et terrains de parachutage trop proches). Renseigne d'abord ta machine (Réglages › Ma machine).</p>
+    <p>Touche la carte pour tracer une route depuis ton terrain. Pour chaque branche : cap, vitesse sol au pire vent, temps, carburant ; et les alertes (réserve, demi-tour, nuit, zones traversées ou frôlées, aérodromes et terrains de parachutage trop proches). Renseigne d’abord ta machine (Réglages&nbsp;› Ma machine).</p>
     <h3>Prévol</h3>
-    <p>La check-list avant vol, dans l'ordre : de la décision météo la veille au check final juste avant de décoller, en passant par l'espace aérien, les papiers, la visite du paramoteur et de l'aile, le secours et la chauffe. Chaque point est détaillé ; certains ouvrent l'onglet utile ou un site officiel. Les cases restent cochées pour la journée et repartent à zéro le lendemain. Elle ne remplace ni ta formation, ni la notice de ton matériel, ni ton moniteur.</p>
+    <p>La check-list avant vol, dans l’ordre : de la décision météo la veille au check final juste avant de décoller, en passant par l’espace aérien, les papiers, la visite du paramoteur et de l’aile, le secours et la chauffe. Chaque point est détaillé ; certains ouvrent l’onglet utile ou un site officiel. Les cases restent cochées pour la journée et repartent à zéro le lendemain. Elle ne remplace ni ta formation, ni la notice de ton matériel, ni ton moniteur.</p>
     <h3>Vol</h3>
-    <p>Touche « Démarrer le vol » au sol, au terrain : l'altitude se cale et le son des alarmes s'active. Garde l'écran allumé et l'appli ouverte. Les alarmes : zone interdite proche ou traversée, plancher ou plafond de zone trop proche, aérodrome ou parachutage proche, carburant, fin du jour, GPS perdu.</p>
-    <h3>Ce que l'appli ne sait pas</h3>
+    <p>Touche « Démarrer le vol » au sol, au terrain : l’altitude se cale et le son des alarmes s’active. Garde l’écran allumé et l’appli ouverte. Les alarmes : zone interdite proche ou traversée, plancher ou plafond de zone trop proche, aérodrome ou parachutage proche, carburant, fin du jour, GPS perdu.</p>
+    <h3>Ce que l’appli ne sait pas</h3>
     <ul>
-      <li>Les NOTAM, les zones temporaires du jour et l'activité réelle du réseau militaire très basse altitude : consulte <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol.</li>
-      <li>Si un aérodrome ou un terrain de parachutage est en activité : elle signale qu'il est proche, pas ce qui s'y passe.</li>
+      <li>Les NOTAM, les zones temporaires du jour et l’activité réelle du réseau militaire très basse altitude : consulte <a href="https://sofia-briefing.aviation-civile.gouv.fr/" rel="noopener">SOFIA-Briefing</a> avant chaque vol.</li>
+      <li>Si un aérodrome ou un terrain de parachutage est en activité : elle signale qu’il est proche, pas ce qui s’y passe.</li>
       <li>Le relief sous toi en vol (la hauteur est comptée depuis le terrain de départ).</li>
-      <li>Ce qui se passe écran verrouillé : le GPS s'arrête.</li>
+      <li>Ce qui se passe écran verrouillé : le GPS s’arrête.</li>
       <li>Les effets très locaux (brise de mer, turbulences derrière un obstacle) que les modèles ne voient pas.</li>
     </ul>
     <h3>Mises à jour</h3>
-    <p>Quand une nouvelle version est prête, un bandeau propose de recharger. Rien ne change tant que tu ne le touches pas (jamais pendant un vol) ; sinon elle s'installe à la prochaine ouverture de l'appli.</p>
+    <p>Quand une nouvelle version est prête, un bandeau propose de recharger. Rien ne change tant que tu ne le touches pas (jamais pendant un vol) ; sinon elle s’installe à la prochaine ouverture de l’appli.</p>
     <h3>Sources</h3>
-    <p>Prévisions : Open-Meteo (Météo-France, DWD, ECMWF). Mesures : OpenWindMap / Pioupiou, METAR. Satellite : EUMETSAT. Radar : RainViewer. Zones et aérodromes : OpenAIP. Fonds de carte : IGN, OpenStreetMap.</p>
-    <p>Ce qu'il faut vérifier avant de faire confiance à l'appli est décrit dans le <a href="https://github.com/w48myb9rmy-code/ruiz-sky/blob/main/VERIFICATION.md" rel="noopener">cahier de vérification</a>.</p>
+    <p>Prévisions : Open-Meteo (Météo-France, DWD, ECMWF). Mesures : OpenWindMap / Pioupiou, METAR. Satellite : EUMETSAT. Radar : RainViewer. Zones et aérodromes : OpenAIP. Fonds de carte : IGN, OpenStreetMap. Chiffres et titres : B612, la police dessinée pour les écrans de bord d’Airbus.</p>
+    <p>Ce qu’il faut vérifier avant de faire confiance à l’appli est décrit dans le <a href="https://github.com/w48myb9rmy-code/ruiz-sky/blob/main/VERIFICATION.md" rel="noopener">cahier de vérification</a>.</p>
   </div>
 </section>
 

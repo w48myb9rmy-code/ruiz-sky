@@ -8,7 +8,7 @@ import { airportsToWatch } from './airspace.js';
 import { sunInstants } from './sun.js';
 import { normalizeMachine, distanceKm, fmtMin } from './nav.js';
 import { fmtSpeed, speedLabel, cardinal } from './units.js';
-import { isNum, esc, $, zonedIso, shortDateTime } from './util.js';
+import { isNum, esc, $, zonedIso, shortDateTime, icon, fr, frHtml } from './util.js';
 
 const CACHE = 'ruizsky-data';
 const KEY_CUR = './__vol-en-cours.json';
@@ -128,8 +128,8 @@ export function createFlight({ map, ctx, winds }) {
       F.zonesAt = { lat: fix.lat, lon: fix.lon, t: Date.now() };
     }
     evaluate();
+    render(); // d'abord les alertes : la carte se centre dans la place qu'elles laissent
     draw();
-    render();
   }
   function tick() { if (F.pos) { evaluate(); render(); } else render(); }
 
@@ -201,17 +201,38 @@ export function createFlight({ map, ctx, winds }) {
     const pts = F.track.map((p) => [p.lat, p.lon]);
     if (!F.line) F.line = polyline(pts, { color: '#ff7a1a', weight: 4, opacity: 0.85, interactive: false }).addTo(layer);
     else F.line.setLatLngs(pts);
-    if (F.active && F.follow) map.setView(ll, Math.max(map.getZoom(), 12), { animate: false });
+    if (F.active && F.follow) center(false);
+  }
+  // Position suivie au milieu de la partie libre de la carte : sous les alertes, au-dessus des boutons du bas.
+  // Sans alerte longue, c'est le milieu de la carte
+  function center(animate) {
+    const z = Math.max(map.getZoom(), 12);
+    const h = map.getSize().y;
+    const top = $('#flightAlerts').getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top;
+    const y = Math.min(h - 24, Math.max(h / 2, (top + h - 62) / 2, top + 22));
+    const ll = [F.pos.lat, F.pos.lon];
+    map.setView(y > h / 2 + 1 ? map.unproject(map.project(ll, z).subtract([0, Math.round(y - h / 2)]), z) : ll, z, { animate });
   }
   map.on('dragstart', () => { if (F.active && F.follow) { F.follow = false; render(); } });
+  map.on('resize', () => { if (F.active && F.follow && F.pos) center(false); }); // panneau ouvert, téléphone tourné
 
   // ------------------------------------------------------------------ panneau
+  // Une valeur trop longue pour sa case se réduit : en vol, rien n'est coupé par « … »
+  const fitted = new WeakMap();
+  function fit(el) {
+    const w = el.clientWidth;
+    const key = `${el.textContent}|${w}`;
+    if (!w || fitted.get(el) === key) return;
+    fitted.set(el, key);
+    el.style.fontSize = '';
+    if (el.scrollWidth > w) el.style.fontSize = `${Math.max(9.5, Math.floor((parseFloat(getComputedStyle(el).fontSize) * w * 2) / el.scrollWidth) / 2)}px`;
+  }
   function render() {
     if (!F.active) return;
     const st = S();
     const u = st.settings.speed;
     const ft = st.settings.height === 'ft';
-    const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+    const set = (id, v) => { const el = $(id); if (el) el.textContent = typeof v === 'string' ? fr(v) : v; };
     const a = altM();
     set('#fGs', isNum(F.gs) ? fmtSpeed(F.gs, u) : '—');
     set('#fGsU', speedLabel(u));
@@ -230,19 +251,21 @@ export function createFlight({ map, ctx, winds }) {
     if (F.back && st.loc) {
       set('#fHome', `${nf1(F.back.d)} km`);
       set('#fHomeDir', `cap ${String(Math.round(F.back.course)).padStart(3, '0')}° (${cardinal(F.back.course)})`);
-      set('#fBack', Number.isFinite(F.back.min) ? `${fmtMin(F.back.min)}${F.back.noWind ? ' (vent inconnu)' : ''}` : 'impossible');
-    } else { set('#fHome', '—'); set('#fHomeDir', ''); set('#fBack', '—'); }
+      set('#fBack', Number.isFinite(F.back.min) ? fmtMin(F.back.min) : 'impossible');
+      set('#fBackU', Number.isFinite(F.back.min) && F.back.noWind ? 'vent inconnu' : 'au pire vent');
+    } else { set('#fHome', '—'); set('#fHomeDir', ''); set('#fBack', '—'); set('#fBackU', 'au pire vent'); }
     set('#fTime', F.flying ? fmtMin((Date.now() - F.start) / 60000) : '—');
     set('#fFuel', isNum(F.fuel) ? nf1(Math.max(0, F.fuel)) : '—');
     set('#fNight', isNum(F.nightMs) ? (F.nightMs > Date.now() ? fmtMin((F.nightMs - Date.now()) / 60000) : 'nuit') : '—');
+    document.querySelectorAll('.fcell b, .fcell i').forEach(fit);
     const box = $('#flightAlerts');
     const list = F.alerts.slice(0, 3);
     box.className = `falerts l${F.level}`;
-    box.innerHTML = list.length ? list.map((x) => `<p class="l${x.level}">${x.level >= ALERT.ALARM ? '⚠ ' : ''}${esc(x.text)}</p>`).join('') : `<p class="l0">${F.pos ? 'Aucune alerte.' : 'Recherche de la position…'}</p>`;
+    box.innerHTML = frHtml(list.length ? list.map((x) => `<p class="l${x.level}">${x.level >= ALERT.ALARM ? icon('i-alarm') : ''}${esc(x.text)}</p>`).join('') : `<p class="l0">${F.pos ? 'Aucune alerte.' : 'Recherche de la position…'}</p>`);
     $('#fStart').hidden = F.flying;
     $('#fStop').hidden = !F.flying;
     $('#fMute').setAttribute('aria-pressed', String(!F.muted));
-    $('#fMute').textContent = F.muted ? 'Son coupé' : 'Son actif';
+    $('#fMute').innerHTML = `${icon(F.muted ? 'i-mute' : 'i-sound')}<span>${F.muted ? 'Son coupé' : 'Son actif'}</span>`;
     $('#fFollow').setAttribute('aria-pressed', String(F.follow));
     const parts = [];
     if (F.gpsError) parts.push(F.gpsError);
@@ -254,8 +277,8 @@ export function createFlight({ map, ctx, winds }) {
   }
 
   function renderFlights() {
-    $('#fFlights').innerHTML = F.flights.length
-      ? F.flights.map((f, i) => `<li><button type="button" class="pick" data-fgpx="${i}">${esc(shortDateTime(zonedIso(f.start, tz(), off())))}<small>${esc(fmtMin(f.summary.min))} · ${esc(nf1(f.summary.dist))} km${isNum(f.summary.maxAlt) ? ` · ${Math.round(f.summary.maxAlt)} m max` : ''} · GPX</small></button><button type="button" class="del" data-fdel="${i}" aria-label="Supprimer ce vol">✕</button></li>`).join('')
+    $('#fFlights').innerHTML = F.flights.length // le chiffre et l'unité ne se séparent pas en fin de ligne
+      ? F.flights.map((f, i) => `<li><button type="button" class="pick" data-fgpx="${i}">${esc(shortDateTime(zonedIso(f.start, tz(), off())))}<small>${esc(fmtMin(f.summary.min))} · ${esc(nf1(f.summary.dist))} km${isNum(f.summary.maxAlt) ? ` · ${Math.round(f.summary.maxAlt)} m max` : ''} · GPX</small></button><button type="button" class="del" data-fdel="${i}" aria-label="Supprimer ce vol">${icon('i-trash')}</button></li>`).join('')
       : '<li class="empty">Aucun vol enregistré.</li>';
   }
 
@@ -347,7 +370,7 @@ export function createFlight({ map, ctx, winds }) {
       stopFlight();
     });
     $('#fMute').addEventListener('click', () => { F.muted = !F.muted; if (!F.muted) { audio(); beep(660, 0, 0.1); } render(); });
-    $('#fFollow').addEventListener('click', () => { F.follow = !F.follow; if (F.follow && F.pos) map.setView([F.pos.lat, F.pos.lon], Math.max(map.getZoom(), 12)); render(); });
+    $('#fFollow').addEventListener('click', () => { F.follow = !F.follow; if (F.follow && F.pos) center(true); render(); });
     $('#fFlights').addEventListener('click', async (e) => {
       const g = e.target.closest('button[data-fgpx]');
       const d = e.target.closest('button[data-fdel]');
@@ -384,6 +407,7 @@ export function createFlight({ map, ctx, winds }) {
       else if (!F.flying) unwatch();
     },
     get flying() { return F.flying; },
+    followed: () => (F.active && F.follow && F.pos ? [F.pos.lat, F.pos.lon] : null),
     refresh() { if (F.pos) { evaluate(); render(); } },
   };
 }

@@ -4,12 +4,13 @@ import { layerGroup, marker, divIcon, polyline } from '../vendor/leaflet/leaflet
 import { AERO_MARGIN_MIN, AIR } from './config.js';
 import { evaluateRoute, briefingText, routeGpx, normalizeMachine, fmtMin, LEVEL } from './nav.js';
 import { fmtSpeed, speedLabel, cardinal } from './units.js';
-import { isNum, esc, $, zonedIso, dayLabel, wallToMs } from './util.js';
+import { isNum, esc, $, zonedIso, dayLabel, wallToMs, icon, fr, frHtml } from './util.js';
 import { sunInstants } from './sun.js';
 
 const LEVEL_COLOR = ['#178a4c', '#e08a00', '#cc2f26'];
 const LEVEL_TEXT = ['Navigation possible selon la préparation', 'Navigation à revoir', 'Navigation à ne pas faire ainsi'];
 const LEVEL_SYM = ['✓', '!', '✕'];
+const LEVEL_ICON = ['v-ok', 'v-care', 'v-no'];
 const MAX_POINTS = 20;
 
 export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
@@ -112,10 +113,10 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
     $('#navUndo').disabled = !n.points.length;
     $('#navClear').disabled = !n.points.length;
     const M = normalizeMachine(st.machine);
-    $('#navMachineTxt').textContent = `Machine : ${fmtSpeed(M.tas, st.settings.speed)} ${speedLabel(st.settings.speed)} air · ${nf1(M.burn)} L/h · ${nf1(M.tank)} L au départ · réserve ${M.reserveMin} min · croisière ${M.cruiseM} m sol`;
+    $('#navMachineTxt').textContent = fr(`Machine : ${fmtSpeed(M.tas, st.settings.speed)} ${speedLabel(st.settings.speed)} air · ${nf1(M.burn)} L/h · ${nf1(M.tank)} L au départ · réserve ${M.reserveMin} min · croisière ${M.cruiseM} m sol`);
     renderSaved();
     if (!st.loc) {
-      $('#navSum').innerHTML = '<p>Choisis d’abord ton terrain de départ.</p>';
+      $('#navSum').innerHTML = '<p class="navhint">Choisis d’abord ton terrain de départ.</p>';
       $('#navIssues').innerHTML = '';
       $('#navLegs').innerHTML = '';
       $('#navShare').disabled = true;
@@ -126,13 +127,13 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
     $('#navShare').disabled = !ev;
     $('#navGpx').disabled = !n.points.length;
     if (!n.points.length) {
-      $('#navSum').innerHTML = '<p class="navhint">Touche la carte pour ajouter les points de ta route. Elle part de ton terrain et y revient si « Retour au terrain » est activé. Déplace un point au doigt pour l’ajuster.</p>';
+      $('#navSum').innerHTML = frHtml('<p class="navhint">Touche la carte pour ajouter les points de ta route. Elle part de ton terrain et y revient si « Retour au terrain » est activé. Déplace un point au doigt pour l’ajuster.</p>');
       $('#navIssues').innerHTML = '';
       $('#navLegs').innerHTML = '';
       return;
     }
     if (!ev) {
-      $('#navSum').innerHTML = '<p>Pas d’heure de départ disponible : il faut la prévision du terrain.</p>';
+      $('#navSum').innerHTML = frHtml('<p class="navhint">Pas d’heure de départ disponible : il faut la prévision du terrain.</p>');
       $('#navIssues').innerHTML = '';
       $('#navLegs').innerHTML = '';
       return;
@@ -141,22 +142,25 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
     const u = st.settings.speed;
     const today = zonedIso(Date.now(), tz(), off()).slice(0, 10);
     const day = dayLabel(getTime().slice(0, 10), today);
-    $('#navSum').innerHTML = `<p class="navverdict v${ev.level}">${LEVEL_SYM[ev.level]} ${esc(LEVEL_TEXT[ev.level])}</p>`
-      + `<p class="navtot"><b>${esc(nf1(T.dist))} km</b> · <b>${esc(fmtMin(T.min))}</b> · ${esc(nf1(T.fuel))} L (reste ${esc(nf1(Math.max(0, T.fuelLeft)))} L) · ${esc(day)}, départ ${esc(hhmm(T.depart))} → arrivée ${esc(hhmm(T.arrival))}</p>`;
-    $('#navIssues').innerHTML = ev.issues.length
-      ? ev.issues.map((x) => `<li class="l${x.level}">${x.level === LEVEL.NO ? '✕' : '!'} ${esc(x.text)}</li>`).join('')
-      : '<li class="l0">✓ Aucune alerte : vent, carburant, réserve, jour aéronautique, zones aériennes et aérodromes connus sont compatibles.</li>';
+    $('#navSum').innerHTML = frHtml(`<p class="navverdict v${ev.level}">${LEVEL_SYM[ev.level]} ${esc(LEVEL_TEXT[ev.level])}</p>`
+      + `<div class="navstats"><div><small>Distance</small><b>${esc(nf1(T.dist))} km</b></div>`
+      + `<div><small>Durée</small><b>${esc(fmtMin(T.min))}</b></div>`
+      + `<div><small>Carburant</small><b>${esc(nf1(T.fuel))} L</b><i>reste ${esc(nf1(Math.max(0, T.fuelLeft)))} L</i></div>`
+      + `<div><small>Arrivée</small><b>${esc(hhmm(T.arrival))}</b><i>${esc(day)}, <span class="nb">départ ${esc(hhmm(T.depart))}</span></i></div></div>`);
+    $('#navIssues').innerHTML = frHtml(ev.issues.length
+      ? ev.issues.map((x) => `<li class="l${x.level}">${icon(LEVEL_ICON[x.level === LEVEL.NO ? 2 : 1])}<span class="sr">${x.level === LEVEL.NO ? 'À ne pas faire : ' : 'Attention : '}</span>${esc(x.text)}</li>`).join('')
+      : `<li class="l0">${icon(LEVEL_ICON[0])}Aucune alerte : vent, carburant, réserve, jour aéronautique, zones aériennes et aérodromes connus sont compatibles.</li>`);
     const pts = route();
     const name = (k) => (k === 0 || (n.loop && k === pts.length - 1) ? esc(pts[k].name) : `Point ${k + 1}`);
-    $('#navLegs').innerHTML = ev.legs.map((l, k) => `<li class="l${l.level}"><b>${name(k)} → ${name(k + 1)}</b>`
+    $('#navLegs').innerHTML = frHtml(ev.legs.map((l, k) => `<li class="l${l.level}"><b>${name(k)} → ${name(k + 1)}</b>`
       + `<span>route ${p3(l.course)}° · cap ${l.heading == null ? '?' : `${p3(l.heading)}°`} · ${esc(nf1(l.d))} km · ${esc(fmtMin(l.min))} · ${esc(nf1(l.fuel))} L</span>`
-      + `<span>${l.wind ? `vent ${esc(fmtSpeed(l.wind.speed, u))} ${esc(speedLabel(u))} du ${esc(cardinal(l.wind.dir))} (${esc(l.wind.src)})` : 'vent inconnu'} · vitesse sol ${esc(fmtSpeed(l.gs, u))} ${esc(speedLabel(u))}${isNum(l.backMin) && Number.isFinite(l.backMin) ? ` · retour direct ${esc(fmtMin(l.backMin))}` : ''}</span></li>`).join('');
+      + `<span>${l.wind ? `vent ${esc(fmtSpeed(l.wind.speed, u))} ${esc(speedLabel(u))} du ${esc(cardinal(l.wind.dir))} (${esc(l.wind.src)})` : 'vent inconnu'} · vitesse sol ${esc(fmtSpeed(l.gs, u))} ${esc(speedLabel(u))}${isNum(l.backMin) && Number.isFinite(l.backMin) ? ` · retour direct ${esc(fmtMin(l.backMin))}` : ''}</span></li>`).join(''));
   }
 
   function renderSaved() {
     const list = S().navs || [];
     $('#navSaved').innerHTML = list.length
-      ? list.map((r, i) => `<li><button type="button" class="pick" data-navload="${i}">${esc(r.name)}<small>${r.points.length} point${r.points.length > 1 ? 's' : ''}${r.loop ? ', retour au terrain' : ''}</small></button><button type="button" class="del" data-navdelsaved="${i}" aria-label="Supprimer ${esc(r.name)}">✕</button></li>`).join('')
+      ? list.map((r, i) => `<li><button type="button" class="pick" data-navload="${i}">${esc(r.name)}<small>${r.points.length} point${r.points.length > 1 ? 's' : ''}${r.loop ? ', retour au terrain' : ''}</small></button><button type="button" class="del" data-navdelsaved="${i}" aria-label="Supprimer ${esc(r.name)}">${icon('i-trash')}</button></li>`).join('')
       : '<li class="empty">Aucune route enregistrée.</li>';
   }
 

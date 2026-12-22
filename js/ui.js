@@ -3,7 +3,7 @@ import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN, WIND_STEPS } from './config.js';
 import { fmtSpeed, speedLabel, fmtHeight, speedFromKmh } from './units.js';
 import { interpolateProfile, windClass, spreadClass, findInversion, cloudBaseAt } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
-import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel } from './util.js';
+import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel, icon } from './util.js';
 import { thermalAt } from './thermal.js';
 import { runIsLate, dayWhy } from './verdict.js';
 
@@ -46,8 +46,8 @@ export function buildColumns(d, date, settings, nowIso) {
 export function sunLine(cols) {
   const date = esc(fullDate(cols.date));
   if (!cols.sun || !cols.win) return `<b>${date}</b>`;
-  return `<b>${date}</b> · lever ${hhmm(cols.sun.sunrise)} · coucher ${hhmm(cols.sun.sunset)} · `
-    + `<span class="aero">jour aéronautique ${minToHHMM(cols.win.start)} → ${minToHHMM(cols.win.end)}</span>`;
+  return `<b>${date}</b><span>lever ${hhmm(cols.sun.sunrise)} · coucher ${hhmm(cols.sun.sunset)}</span>`
+    + `<span class="aero">jour aéronautique <em>${minToHHMM(cols.win.start)} → ${minToHHMM(cols.win.end)}</em></span>`;
 }
 
 const colCls = (c) => `${c.night ? ' night' : ''}${c.now ? ' now' : ''}`;
@@ -55,7 +55,7 @@ const colCls = (c) => `${c.night ? ' night' : ''}${c.now ? ' now' : ''}`;
 function headRow(cols, corner) {
   return `<thead><tr><th class="rh corner" scope="col">${esc(corner)}</th>${cols.list.map((c) => {
     const tag = c.now ? '<small>maint.</small>' : c.night ? '<small>nuit</small>' : '';
-    return `<th scope="col" class="${colCls(c).trim()}">${c.label}${tag}</th>`;
+    return `<th scope="col" class="${colCls(c).trim()}"><span>${c.label}</span>${tag}</th>`;
   }).join('')}</tr></thead>`;
 }
 
@@ -102,6 +102,45 @@ export function thermalsAt(d, t) {
 
 const topTxt = (top, unit) => fmtHeight(top, unit).replace(/ (m|ft)$/, '');
 
+// Début (r0) et fin (r1) d'une suite d'heures de même niveau : elles se dessinent d'un seul tenant
+function runCls(list, i) {
+  const same = (a, b) => a != null && b != null && a === b;
+  return `${same(list[i - 1], list[i]) ? '' : ' r0'}${same(list[i + 1], list[i]) ? '' : ' r1'}`;
+}
+
+// Cadran d'axe : la bande de décollage dans sa direction (nord en haut), toutes directions, ou « ? »
+export function axisDial(p) {
+  const known = !!p && isNum(p.axis) && !p.anyDir;
+  const mark = p && p.anyDir ? '<circle class="any" cx="12" cy="12" r="5.4"/>'
+    : known ? `<path class="axe" d="M12 6.4v11.2" transform="rotate(${Math.round(p.axis)} 12 12)"/>`
+      : '<text x="12" y="16">?</text>';
+  return `<svg class="dial" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4"/><path class="n" d="M12 1.6v2.2"/>${mark}</svg>`;
+}
+
+// Glissière des heures : couleur de chaque heure (niveau 0 à 3, ou null) et quelques repères sous la piste.
+// Le centre du curseur va de THUMB px du bord gauche à THUMB px du bord droit : la piste s'y cale.
+const THUMB = 13;
+export const LEVEL_VAR = ['var(--go)', 'var(--care)', 'var(--nogo)', 'var(--unk)'];
+export function hourTrack(times, levelOf) {
+  const n = times.length;
+  if (!n) return { track: '', ticks: '' };
+  const at0 = (f) => `calc(${THUMB}px + (100% - ${2 * THUMB}px) * ${Math.round(f * 1e4) / 1e4})`;
+  const col = times.map((t) => LEVEL_VAR[levelOf(t)] || 'var(--track)');
+  const stops = [];
+  for (let i = 0, from = '0'; i < n; i++) {
+    if (i < n - 1 && col[i + 1] === col[i]) continue;
+    const to = i === n - 1 ? '100%' : at0((i + 0.5) / (n - 1));
+    stops.push(`${col[i]} ${from} ${to}`);
+    from = to;
+  }
+  const step = n > 16 ? 3 : n > 9 ? 2 : 1;
+  const ticks = times.map((t, i) => {
+    const h = Number(t.slice(11, 13));
+    return h % step ? '' : `<span style="left:${n < 2 ? '50%' : at0(i / (n - 1))}">${h}h</span>`;
+  }).join('');
+  return { track: `linear-gradient(90deg, ${stops.join(', ')})`, ticks };
+}
+
 // Case « Thermiques » : force (m/s) et plafond ; « – » quand l'air est calme
 function thermCell(r, c, unit, x) {
   if (!r) return `<td class="na${colCls(c)}">—</td>`;
@@ -110,6 +149,7 @@ function thermCell(r, c, unit, x) {
 }
 
 export const VERDICT_SYM = ['✓', '!', '✕', '?'];
+export const VERDICT_ICON = ['v-ok', 'v-care', 'v-no', 'v-unk'];
 export const VERDICT_NAME = ['Dans tes limites', 'Limite', 'Hors de tes limites', 'Impossible de conclure'];
 
 export function buildSurfaceTable(d, cols, st, extra = {}) {
@@ -119,11 +159,13 @@ export function buildSurfaceTable(d, cols, st, extra = {}) {
   html += '<tbody>';
   if (V) {
     html += `<tr class="vrow"><th class="rh" scope="row">Verdict<small>${esc(extra.profileLabel || '')}</small></th>`;
-    for (const c of cols.list) {
+    // Suites d'heures de même verdict, sans mélanger le jour et la nuit aéronautiques
+    const runs = cols.list.map((c) => { const r = V.get(c.t); return r ? `${r.level}${c.night ? 'n' : ''}` : null; });
+    cols.list.forEach((c, i) => {
       const r = V.get(c.t);
-      if (!r) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
-      html += `<td class="v${r.level}${colCls(c)}" data-x="v|${c.t}" aria-label="${VERDICT_NAME[r.level]}"><span class="vs">${VERDICT_SYM[r.level]}</span></td>`;
-    }
+      if (!r) { html += `<td class="na${colCls(c)}">—</td>`; return; }
+      html += `<td class="v${r.level}${runCls(runs, i)}${colCls(c)}" data-x="v|${c.t}" aria-label="${VERDICT_NAME[r.level]}"><span class="vs">${icon(VERDICT_ICON[r.level])}</span></td>`;
+    });
     html += '</tr>';
   }
   html += '<tr class="throw"><th class="rh" scope="row">Thermiques<small>m/s · plafond</small></th>';
@@ -200,17 +242,29 @@ export function slotWhy(day, today, nowIso) {
   return out;
 }
 
+// Résumé d'un jour : ses créneaux, ou « Pas de données »
+export const daySummary = (day) => (day.evals.length ? slotSummary(day.slots) : { cls: 'v3', text: 'Pas de données' });
+
 export function buildSlots(days, today, nowIso, selected) {
-  return days.map((day, i) => {
-    const sum = day.evals.length ? slotSummary(day.slots) : { cls: 'v3', text: 'Pas de données' };
-    const strip = day.evals.map((e) => {
-      const past = nowIso && e.t.slice(0, 13) < nowIso.slice(0, 13);
-      return `<i class="v${e.level}${past ? ' past' : ''}" title="${hourTxt(e.t)}"></i>`;
+  // Les mêmes colonnes d'heures pour tous les jours : les créneaux se comparent d'une ligne à l'autre
+  const hours = [...new Set(days.flatMap((d) => d.evals.map((e) => e.t.slice(11, 13))))].sort();
+  const cell = (h) => hours.indexOf(h) + 1;
+  const strips = `style="--n:${Math.max(1, hours.length)}"`;
+  const axis = hours.length ? `<li class="saxis" aria-hidden="true"><span></span><span class="strip" ${strips}>${hours
+    .filter((h) => Number(h) % 3 === 0).map((h) => `<b style="grid-column:${cell(h)}">${Number(h)}h</b>`).join('')}</span></li>` : '';
+  return axis + days.map((day, i) => {
+    const sum = daySummary(day);
+    // Suites de même niveau (les heures passées forment leur propre suite, pâle)
+    const isPast = (e) => !!nowIso && e.t.slice(0, 13) < nowIso.slice(0, 13);
+    const runs = day.evals.map((e) => `${e.level}${isPast(e) ? 'p' : ''}`);
+    const strip = day.evals.map((e, k) => {
+      const now = nowIso && e.t.slice(0, 13) === nowIso.slice(0, 13);
+      return `<i class="v${e.level}${runCls(runs, k)}${isPast(e) ? ' past' : ''}${now ? ' now' : ''}" style="grid-column:${cell(e.t.slice(11, 13))}" title="${hourTxt(e.t)}"></i>`;
     }).join('');
     const why = slotWhy(day, today, nowIso).map((w) => `<span class="sw"><b class="${w.cls}">${esc(w.label)}</b> : ${esc(w.text)}</span>`).join('');
     return `<li><button type="button" class="slot${i === selected ? ' on' : ''}" data-day="${i}">`
       + `<span class="sd">${esc(dayLabel(day.date, today))}</span>`
-      + `<span class="strip" aria-hidden="true">${strip}</span>`
+      + `<span class="strip" ${strips} aria-hidden="true">${strip}</span>`
       + `<span class="stxt"><span class="ss ${sum.cls}">${esc(sum.text)}</span>${why}</span></button></li>`;
   }).join('');
 }
