@@ -49,10 +49,11 @@ export async function loadAirData({ force = false, onCached = null } = {}) {
     if (!zones || !Array.isArray(zones.zones)) throw new Error('fichier illisible');
     const at = Date.now();
     await writeCache(KEYS.zones, zones, at);
-    if (airports && Array.isArray(airports.airports)) await writeCache(KEYS.airports, airports, at);
-    return { zones, airports: airports || cached.airports, at, error: null };
+    const aptOk = !!airports && Array.isArray(airports.airports);
+    if (aptOk) await writeCache(KEYS.airports, airports, at);
+    return { zones, airports: aptOk ? airports : cached.airports, at, error: null };
   } catch (e) {
     const msg = e && e.name === 'AbortError' ? 'délai dépassé' : String((e && e.message) || e);
-    return { ...cached, error: /fetch|network|load failed/i.test(msg) ? 'réseau indisponible' : msg };
+    return { ...cached, error: /fetch|network|load failed/i.test(msg) ? 'pas de réponse' : msg };
   }
 }

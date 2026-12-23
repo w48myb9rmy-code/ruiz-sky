@@ -46,8 +46,17 @@ export function friendlyError(e) {
   const m = String((e && e.message) || e);
   if (/no data is available/i.test(m)) return 'pas de données pour ce lieu';
   if (/too many|concurrent|limit exceeded/i.test(m)) return 'serveur Open-Meteo saturé, réessaie dans une minute';
-  if (/failed to fetch|networkerror|load failed|network/i.test(m)) return 'réseau indisponible';
+  // La demande n'a pas abouti : panne du serveur ou du réseau ? Cette seule demande ne le dit pas (voir looksOffline)
+  if (/failed to fetch|networkerror|load failed|network/i.test(m)) return 'pas de réponse';
   return m;
+}
+
+// La prévision n'est pas arrivée : est-ce la connexion du téléphone, ou le serveur météo seul ?
+// Les mesures viennent d'autres serveurs : si elles sont arrivées, le réseau marche et c'est le serveur météo
+// qui ne répond pas ; si rien n'a répondu nulle part, c'est la connexion (même quand le téléphone se dit en ligne).
+export function looksOffline(error, othersAnswered, onLine) {
+  if (!onLine) return true;
+  return !othersAnswered && (error === 'pas de réponse' || error === 'délai dépassé');
 }
 
 // Ne garde que ce qui sert (pour le stockage hors ligne)
@@ -390,14 +399,20 @@ export async function searchPlaces(q, opts = {}) {
 
 // Lecture de coordonnées tapées à la main : "45.62, -1.03", "45,62 -1,03", "45.62;-1.03"
 export function parseCoords(s) {
-  const str = String(s || '').trim();
+  const str = String(s || '').replace(/°/g, '').trim();
   if (!str) return null;
   let parts;
   if (str.includes(';')) parts = str.split(';');
-  else if (/\s/.test(str) && !/,\s/.test(str)) parts = str.split(/\s+/);
-  else parts = str.split(/,\s*/);
+  else if (/,\s/.test(str)) parts = str.split(/,\s+/); // « 45.62, -1.03 », « 45,62, -1,03 »
+  else if (/\s/.test(str)) parts = str.split(/\s+/); // « 45,62 -1,03 »
+  else {
+    parts = str.split(','); // « 45.62,-1.03 »
+    if (parts.length === 4) parts = [`${parts[0]},${parts[1]}`, `${parts[2]},${parts[3]}`]; // « 45,62,-1,03 »
+  }
   if (parts.length !== 2) return null;
-  const [a, b] = parts.map((p) => Number(p.trim().replace(',', '.')));
+  // Deux nombres écrits en entier : « 45.62, » (saisie en cours) n'est pas « 45.62, 0 »
+  const num = (p) => { const t = p.trim().replace(',', '.'); return /^[+-]?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
+  const [a, b] = parts.map(num);
   if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a) > 90 || Math.abs(b) > 180) return null;
   return { lat: a, lon: b };
 }

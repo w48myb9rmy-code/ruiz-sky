@@ -37,7 +37,6 @@ export function createFlight({ map, ctx, winds }) {
 
   const tz = () => (S().data && S().data.timezone) || 'Europe/Paris';
   const off = () => (S().data && S().data.utcOffset) || 0;
-  const hhmm = (ms) => { const s = zonedIso(ms, tz(), off()); return `${Number(s.slice(11, 13))} h ${s.slice(14, 16)}`; };
   const isoAt = (ms) => `${zonedIso(ms, tz(), off()).slice(0, 13)}:00`;
   const groundM = () => (S().data && isNum(S().data.elevation) ? S().data.elevation : (S().loc && isNum(S().loc.elev) ? S().loc.elev : 0));
   const nf1 = (x) => x.toFixed(1).replace('.', ',');
@@ -81,7 +80,12 @@ export function createFlight({ map, ctx, winds }) {
       }
     } catch (e) { F.wake = null; }
   }
-  document.addEventListener('visibilitychange', () => { if (F.flying && document.visibilityState === 'visible') keepAwake(); });
+  const saveCurrent = () => cachePut(KEY_CUR, { start: F.start, altOffset: F.altOffset, track: F.track });
+  document.addEventListener('visibilitychange', () => {
+    if (!F.flying) return;
+    if (document.visibilityState === 'visible') keepAwake();
+    else saveCurrent(); // l'appli passe en arrière-plan : la trace est gardée tout de suite, pas seulement toutes les 30 s
+  });
 
   // ------------------------------------------------------------------ GPS
   function watch() {
@@ -96,7 +100,7 @@ export function createFlight({ map, ctx, winds }) {
     F.timer = null;
   }
   function onErr(e) {
-    F.gpsError = e && e.code === 1 ? 'Accès à la position refusé : autorise-le dans Réglages › Safari › Position.' : 'Position indisponible pour le moment.';
+    F.gpsError = e && e.code === 1 ? 'Accès à la position refusé : autorise-le dans les réglages du téléphone (iPhone : Réglages › Confidentialité et sécurité › Service de localisation).' : 'Position indisponible pour le moment.';
     render();
   }
   function onPos(p) {
@@ -261,14 +265,16 @@ export function createFlight({ map, ctx, winds }) {
     const box = $('#flightAlerts');
     const list = F.alerts.slice(0, 3);
     box.className = `falerts l${F.level}`;
-    box.innerHTML = frHtml(list.length ? list.map((x) => `<p class="l${x.level}">${x.level >= ALERT.ALARM ? icon('i-alarm') : ''}${esc(x.text)}</p>`).join('') : `<p class="l0">${F.pos ? 'Aucune alerte.' : 'Recherche de la position…'}</p>`);
+    // Sans position : la raison s'écrit ici, en haut de la carte (position refusée ou indisponible), pas seulement en bas du panneau
+    const idle = F.pos ? '<p class="l0">Aucune alerte.</p>' : F.gpsError ? `<p class="l1">${esc(F.gpsError)}</p>` : '<p class="l0">Recherche de la position…</p>';
+    box.innerHTML = frHtml(list.length ? list.map((x) => `<p class="l${x.level}">${x.level >= ALERT.ALARM ? icon('i-alarm') : ''}${esc(x.text)}</p>`).join('') : idle);
     $('#fStart').hidden = F.flying;
     $('#fStop').hidden = !F.flying;
     $('#fMute').setAttribute('aria-pressed', String(!F.muted));
     $('#fMute').innerHTML = `${icon(F.muted ? 'i-mute' : 'i-sound')}<span>${F.muted ? 'Son coupé' : 'Son actif'}</span>`;
     $('#fFollow').setAttribute('aria-pressed', String(F.follow));
     const parts = [];
-    if (F.gpsError) parts.push(F.gpsError);
+    if (F.gpsError && F.pos) parts.push(F.gpsError);
     if (F.pos) parts.push(`GPS ± ${Math.round(F.pos.acc)} m${isNum(F.pos.altAcc) ? `, altitude ± ${Math.round(F.pos.altAcc)} m` : ''}`);
     if (F.flying) parts.push(`${F.track.length} points enregistrés${F.wake ? ' · écran maintenu allumé' : ' · écran : garde-le allumé toi-même'}`);
     if (F.flying && F.altOffset) parts.push(`altitude calée sur le terrain (${F.altOffset > 0 ? '+' : ''}${Math.round(F.altOffset)} m)`);
@@ -308,7 +314,7 @@ export function createFlight({ map, ctx, winds }) {
     F.seen = new Map(); // les alertes déjà affichées au sol sonnent une fois au départ
     F.follow = true;
     keepAwake();
-    F.saveTimer = setInterval(() => cachePut(KEY_CUR, { start: F.start, altOffset: F.altOffset, track: F.track }), 30000);
+    F.saveTimer = setInterval(saveCurrent, 30000);
     const panel = $('#flightPanel').closest('.maptime');
     if (panel) panel.scrollTop = 0;
     ctx.onFlightChange(true);
@@ -342,7 +348,7 @@ export function createFlight({ map, ctx, winds }) {
     if (!f) return;
     const name = `Vol RUIZ SKY ${shortDateTime(zonedIso(f.start, tz(), off()))}`;
     const blob = new Blob([trackGpx(f.track, name)], { type: 'application/gpx+xml' });
-    const fname = `vol-${new Date(f.start).toISOString().slice(0, 16).replace(/[:T]/g, '-')}.gpx`;
+    const fname = `vol-${zonedIso(f.start, tz(), off()).slice(0, 16).replace(/[:T]/g, '-')}.gpx`; // heure du terrain, comme le titre
     const file = typeof File === 'function' ? new File([blob], fname, { type: 'application/gpx+xml' }) : null;
     try {
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; }

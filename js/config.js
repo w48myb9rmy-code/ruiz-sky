@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.7.1';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -90,10 +90,16 @@ export const REFRESH_MIN = 30;     // actualisation automatique à l'ouverture
 // ------------------------------------------------------------ lot 3
 export const REPO = 'w48myb9rmy-code/ruiz-sky';
 
-// Mesures réelles : balises OpenWindMap (en direct) et METAR (récupérés par la tâche automatique du dépôt)
+// Mesures réelles : balises OpenWindMap (en direct) et METAR (en direct, avec en secours le fichier
+// préparé par la tâche automatique du dépôt : voir js/obs.js)
 export const OBS = {
   pioupiouUrl: 'https://api.pioupiou.fr/v1/live-with-meta/all',
   metarUrl: `https://raw.githubusercontent.com/${REPO}/data-obs/metar.json`,
+  // Aucun autre paramètre ici : le service refuse toute demande qui en ajoute (anti-contournement de son cache)
+  metarLiveUrl: 'https://mesonet.agron.iastate.edu/api/1/currents.json?network=FR__ASOS',
+  metarLiveTimeoutMs: 6000,       // au-delà, on se passe de la lecture en direct pour cette fois
+  metarLiveSlowMs: 3000,          // un échec après une telle attente met la lecture en direct en pause…
+  metarLivePauseMs: 10 * 60000,   // … 10 min : l'affichage n'attend pas pour rien à chaque actualisation
   radiusKm: 60,        // stations affichées
   recalRadiusKm: 25,   // stations utilisées pour corriger la prévision
   liveRadiusKm: 15,    // station assez proche pour juger « maintenant »
@@ -163,19 +169,19 @@ export const MAP = {
     plan: {
       label: 'Plan IGN',
       url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
-      attribution: '© <a href="https://www.ign.fr/">IGN</a>',
+      attribution: '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a>',
       maxNativeZoom: 18,
     },
     photo: {
       label: 'Photo IGN',
       url: 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
-      attribution: '© <a href="https://www.ign.fr/">IGN</a>',
+      attribution: '© <a href="https://www.ign.fr/" target="_blank" rel="noopener">IGN</a>',
       maxNativeZoom: 19,
     },
     osm: {
       label: 'OpenStreetMap',
       url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a>',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>',
       maxNativeZoom: 19,
     },
   },

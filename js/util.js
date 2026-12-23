@@ -125,6 +125,15 @@ export function shortDateTime(iso) {
   return `${WD[d.getUTCDay()]} ${d.getUTCDate()} à ${iso.slice(11, 16)}`;
 }
 
+// Âge d'une mesure ou d'une image, partout le même : « il y a 12 min », « il y a 1 h 05 », « il y a 7 h », « il y a 3 j »
+export function ageText(min) {
+  const m = Math.max(0, Math.round(min));
+  if (m < 60) return `il y a ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 6) return `il y a ${h} h ${String(m % 60).padStart(2, '0')}`;
+  return h < 48 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} j`;
+}
+
 export function fmtDec(v, digits = 1) {
   return v.toFixed(digits).replace('.', ',');
 }

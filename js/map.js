@@ -5,13 +5,11 @@
 // Tout ce que la carte montre vient d'un seul modèle (AROME) : le verdict du terrain,
 // calculé avec cinq modèles et les scénarios d'ensemble, reste la référence.
 import { map as createLeaflet, tileLayer, layerGroup, marker, divIcon, polyline, polygon, popup, canvas } from '../vendor/leaflet/leaflet.js';
-import { MAP, SAT, AERO_MARGIN_MIN, WIND_STEPS, AIR } from './config.js';
+import { MAP, SAT, AERO_MARGIN_MIN, WIND_STEPS, AIR, MODELS } from './config.js';
 import { access as airAccess, limitAmslFt, isSurface } from './airspace.js';
 import { airStackHtml, zoneStyle } from './airui.js';
 import { createNavLayer } from './navmap.js';
 import { createFlight } from './flightui.js';
-import { MODELS } from './config.js';
-import { interpolateProfile } from './wind.js';
 import {
   lattice, chooseLattice, latticePoints, expandBounds, spacingKm, spacingText, fieldWeight, buildFieldUrl, parseFieldBatch,
   windAt, surfaceAt, hasWindAt, recordTimes, nearestRecord, limitLevel, serializeRecords, restoreRecords,
@@ -22,10 +20,10 @@ import { mapWait, limitState } from './quota.js';
 import { distanceKm } from './obs.js';
 import { satLatestTime } from './obsui.js';
 import { arrow, VERDICT_SYM, VERDICT_NAME } from './ui.js';
-import { fmtSpeed, speedLabel, speedFromKmh, cardinal } from './units.js';
-import { windClass } from './wind.js';
+import { fmtSpeed, speedLabel, speedFromKmh, cardinal, windFrom, windDeg } from './units.js';
+import { windClass, interpolateProfile } from './wind.js';
 import { aeroWindow, minutesOf } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml } from './util.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml, ageText } from './util.js';
 
 const DATA_CACHE = 'ruizsky-data';
 const FIELD_KEY = './__vents-carte-3.json';
@@ -91,11 +89,6 @@ const localHHMM = (ms) => zonedIso(ms, tzOf(), offOf()).slice(11, 16);
 const ageMin = (ms) => Math.max(0, Math.round((Date.now() - ms) / 60000));
 const coordsText = (lat, lon) => `${(+lat).toFixed(4)}, ${(+lon).toFixed(4)}`;
 
-function ageText(min) {
-  if (min < 60) return `il y a ${min} min`;
-  const h = Math.floor(min / 60);
-  return h < 48 ? `il y a ${h} h` : `il y a ${Math.floor(h / 24)} j`;
-}
 
 // ------------------------------------------------------------- mise en route
 export function createMap(context) {
@@ -118,7 +111,7 @@ function initLeaflet() {
     // Pas de zoom au double toucher : zoom à deux doigts ou avec les boutons + et −
     doubleClickZoom: false,
   });
-  M.map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  M.map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   M.zoneRenderer = canvas({ padding: 0.3 });
   M.zoneLayer = layerGroup().addTo(M.map);
   M.airportLayer = layerGroup().addTo(M.map);
@@ -822,7 +815,8 @@ function renderMsg() {
   }
   else if (windOn && M.loading) { txt = shown ? 'Chargement des vents…' : 'Chargement des vents AROME…'; small = shown; }
   else if (windOn && M.error) {
-    txt = shown ? `Vents non mis à jour (${M.error}) : nouvel essai dans une minute.` : `Vents de la carte indisponibles : ${M.error}.`;
+    // « nouvel essai dans une minute » n'est pas redit quand le motif l'annonce déjà (serveur saturé, limite à la minute)
+    txt = shown ? `Vents non mis à jour (${M.error})${/essai/.test(M.error) ? '' : ' : nouvel essai dans une minute'}.` : `Vents de la carte indisponibles : ${M.error}.`;
     small = shown;
   } else if (windOn && M.recs.size && !M.t) { txt = 'Plus de prévision AROME à venir dans ces données.'; small = false; }
   if ((M.mode === 'nav' && st.loc && !(M.loading && !shown)) || M.mode === 'vol') txt = '';
@@ -894,7 +888,7 @@ function pointHtml(p, touched) {
   const rows = heights().slice().reverse().map((h) => {
     const w = windAt(p, M.t, h.m);
     if (!w) return `<tr><th>${esc(h.label)}</th><td></td><td class="na">—</td><td class="na">non calculé</td></tr>`;
-    return `<tr><th>${esc(h.label)}</th><td>${arrow(w.dir, w.speed)}</td><td class="w${windClass(w.speed)}"><b>${fmtSpeed(w.speed, u)}</b></td><td>${cardinal(w.dir)} · ${pad3(w.dir)}°</td></tr>`;
+    return `<tr><th>${esc(h.label)}</th><td>${arrow(w.dir, w.speed)}</td><td class="w${windClass(w.speed)}"><b>${fmtSpeed(w.speed, u)}</b></td><td>${w.speed < 1 ? 'calme' : `${cardinal(w.dir)} · ${windDeg(w.dir)}°`}</td></tr>`;
   }).join('');
   const s = surfaceAt(p, M.t);
   const extra = [];
@@ -922,7 +916,7 @@ function stationHtml(s) {
   const u = unit();
   const gust = isNum(s.gust) ? Math.max(s.gust, s.wind) : null;
   const kind = s.src === 'METAR' ? 'METAR d’aérodrome' : 'Balise OpenWindMap';
-  const dir = isNum(s.dir) ? `du ${cardinal(s.dir)} (${pad3(s.dir)}°)` : 'direction variable';
+  const dir = windFrom(s.dir, s.wind, { deg: true });
   let cmp = 'Pas de prévision à comparer.';
   if (s.nModels) {
     const r = Math.max(s.ratioW || 0, s.ratioG || 0);
@@ -935,8 +929,11 @@ function stationHtml(s) {
     + `<p>${cmp}</p></div>`;
 }
 
+// Axe de décollage d'un terrain, écrit comme partout : les deux sens, ou « toutes directions »
+const axisText = (p) => (p.anyDir ? 'toutes directions' : isNum(p.axis) ? `axe ${pad3(p.axis)}°\u00a0/\u00a0${pad3(p.axis + 180)}°` : 'axe non renseigné');
+
 function favHtml(f, i) {
-  return `<div class="pp"><b class="pph">${esc(f.name)}</b><small>Terrain favori${isNum(f.axis) ? ` · axe ${pad3(f.axis)}°` : ''}</small>`
+  return `<div class="pp"><b class="pph">${esc(f.name)}</b><small>Terrain favori · ${axisText(f)}</small>`
     + `<button type="button" class="btn small" data-act="fav" data-i="${i}">Voir la prévision</button></div>`;
 }
 
@@ -949,8 +946,7 @@ function terrainHtml() {
     const reasons = (v.reasons || []).filter((r) => r.level >= 1).slice(0, 3);
     if (reasons.length) lines.push(`<ul class="ppr">${reasons.map((r) => `<li class="l${r.level}">${esc(r.text)}</li>`).join('')}</ul>`);
   }
-  const axis = isNum(st.loc.axis) && !st.loc.anyDir ? `axe ${pad3(st.loc.axis)}° / ${pad3(st.loc.axis + 180)}°` : st.loc.anyDir ? 'toutes directions' : 'axe non renseigné';
-  return `<div class="pp"><b class="pph">${esc(st.loc.name)}</b><small>Ton terrain · ${axis}</small>${lines.join('')}</div>`;
+  return `<div class="pp"><b class="pph">${esc(st.loc.name)}</b><small>Ton terrain · ${axisText(st.loc)}</small>${lines.join('')}</div>`;
 }
 
 function onMapClick(e) {
@@ -992,7 +988,7 @@ function onAction(e) {
 function radarLayerFor(f, opacity) {
   return tileLayer(`${M.radar.host}${f.path}/512/{z}/{x}/{y}/${MAP.radarColor}/1_1.png`, {
     tileSize: 512, zoomOffset: -1, maxNativeZoom: 8, maxZoom: 19, opacity, zIndex: 3,
-    attribution: 'Radar <a href="https://www.rainviewer.com/">RainViewer</a>',
+    attribution: 'Radar <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>',
   });
 }
 

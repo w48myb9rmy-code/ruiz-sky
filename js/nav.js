@@ -2,7 +2,7 @@
 // Fonctions sans affichage (testées hors navigateur) : triangle des vitesses, branches de la route,
 // carburant, réserve, demi-tour possible, coucher du soleil, espaces aériens traversés, briefing.
 import { isNum } from './util.js';
-import { cardinal } from './units.js';
+import { cardinal, windFrom } from './units.js';
 import { ACCESS, access, inZone, edgeDistance, zoneBand, bboxDistance, airportsToWatch, airportsNear, airportName, APT } from './airspace.js';
 
 export const LEVEL = { OK: 0, CARE: 1, NO: 2 };
@@ -293,7 +293,7 @@ export function briefingText(points, ev, { title = 'Navigation', hhmm, speed = (
   lines.push('');
   ev.legs.forEach((l, k) => {
     const name = (p, j) => p.name || (j === 0 ? 'Départ' : `Point ${j + 1}`);
-    const wind = l.wind ? `vent ${speed(l.wind.speed)} du ${cardinal(l.wind.dir)} (${l.wind.src})` : 'vent inconnu';
+    const wind = l.wind ? `${l.wind.speed < 1 ? 'vent calme' : `vent ${speed(l.wind.speed)} ${windFrom(l.wind.dir, l.wind.speed)}`} (${l.wind.src})` : 'vent inconnu';
     lines.push(`${k + 1}. ${name(points[k], k)} → ${name(points[k + 1], k + 1)} : route ${p3(l.course)}°, cap ${l.heading == null ? '?' : `${p3(l.heading)}°`}, ${nf1(l.d)} km, ${wind}, vitesse sol ${speed(l.gs)}, ${fmtMin(l.min)}, ${nf1(l.fuel)} L`);
   });
   lines.push('');

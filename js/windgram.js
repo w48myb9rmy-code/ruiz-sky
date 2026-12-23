@@ -573,7 +573,8 @@ export function renderSounding(o) {
   const th = thermalAt(md, k);
   if (th && th.cls && !th.capped && elev + th.top < top) {
     const yy = r1(y(elev + th.top));
-    const txt = th.cu != null ? `base des cumulus ≈ ${fmtHeight(th.top, unit)} sol` : `plafond ≈ ${fmtHeight(th.top, unit)} sol`;
+    const hTxt = fmtHeight(th.top, unit).replace(/(\d)(\d{3})(?= )/, '$1\u202f$2'); // « 1 500 ft », comme sur les axes
+    const txt = th.cu != null ? `base des cumulus ≈ ${hTxt} sol` : `plafond ≈ ${hTxt} sol`;
     P.push(`<line class="sdceil" x1="${padL}" x2="${padL + plotW}" y1="${yy}" y2="${yy}"/>`);
     P.push(`<text class="sdceilt" x="${padL + plotW - 4}" y="${r1(yy - 4)}" text-anchor="end">${esc(txt)}</text>`);
   }

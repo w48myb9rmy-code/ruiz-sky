@@ -313,3 +313,61 @@ Demande : améliorer l'esthétique jusqu'à la plus petite finition. **Aucun cal
 - Prévol : un point coché se replie sur son titre (le décocher rend le détail).
 
 Retour à la v1.6.2 : remettre les branches `main` et `gh-pages` sur le commit `e12f02a`, avec un numéro de version plus grand dans `sw.js` et `js/config.js` pour que les téléphones la prennent.
+
+## 11. Peigne fin : v1.7.1 (23 décembre 2026)
+
+Demande : passer l'appli au peigne fin et corriger la moindre anomalie. Tout le code a été relu fichier par fichier ; chaque écran a été ouvert dans six situations (écrans de 360 à 820 px, trois thèmes, km/h, nœuds et m/s, mètres et pieds), puis dans les cas limites : sans terrain, noms très longs, serveur météo en panne, limite du jour atteinte, zones indisponibles, vent nul, position refusée, changement de terrain pendant un téléchargement.
+
+**Aucune règle de calcul n'a changé** : vent, verdict, thermiques, espace aérien, navigation et alertes de vol donnent les mêmes valeurs qu'en v1.7.0 sur les mêmes données. Ce qui change : d'où viennent les METAR, quelques écritures, et quatre comportements fautifs.
+
+### METAR : lus en direct
+
+- Constat : la tâche automatique du dépôt, demandée toutes les 20 min, n'est lancée par GitHub que 5 ou 6 fois par jour. Les METAR de l'appli avaient donc souvent plusieurs heures et n'étaient plus affichés (une mesure de plus de 90 min est écartée).
+- Correction : l'appli lit les METAR directement auprès de l'Iowa Environmental Mesonet (université d'État de l'Iowa), qui relaie le dernier relevé de chaque aérodrome français quelques minutes après son émission. Le fichier de la tâche automatique reste lu en secours ; par aérodrome, le relevé le plus récent des deux est gardé.
+- Garde-fous : un relevé n'est gardé que si le texte du METAR porte le même aérodrome, la même heure et le même vent que les valeurs chiffrées (sinon il est écarté, jamais affiché faux). La lecture en direct attend 6 s au plus ; après un échec qui a fait attendre (service muet ou très lent) elle est mise en pause 10 min, pour qu'une panne de ce service ne retarde pas chaque affichage. La règle d'usage des mesures (majoration de la prévision, jamais de baisse ; stations à moins de 25 km) est inchangée.
+- À vérifier sur le terrain : dans « Mesures en direct », l'âge du METAR le plus proche doit rester sous 40 min environ en journée.
+
+### Comportements corrigés
+
+| Anomalie (v1.7.0) | Correction |
+|---|---|
+| Changer de terrain pendant un téléchargement laissait le nouveau terrain sans prévision (« Pas de prévision à afficher », sans raison écrite), jusqu'à 5 min | La prévision du nouveau terrain part dès la fin du téléchargement en cours ; rien de l'ancien terrain n'est mélangé au nouveau |
+| Terrain jamais consulté : « Pas de prévision à afficher — Réessayer » pendant son téléchargement | La silhouette de la page, comme à l'ouverture |
+| « Pas de réseau. » affiché alors que seul le serveur météo ne répondait pas | Trois cas distingués : téléphone hors ligne (« Pas de réseau. »), plus rien ne répond alors que le téléphone se dit en ligne (« Pas de réseau, ou réseau trop faible. »), serveur météo seul en panne, les mesures étant arrivées (« Serveur météo injoignable (pas de réponse). ») ; le nouvel essai automatique est annoncé quand il a bien lieu |
+| Vol, position refusée : « Recherche de la position… » sans fin, la raison en bas du panneau ; chemin de réglage périmé | La raison s'écrit en haut de la carte, avec le chemin donné par Apple (Réglages › Confidentialité et sécurité › Service de localisation) |
+| Vol : trace gardée toutes les 30 s seulement | Gardée aussi dès que l'appli passe en arrière-plan |
+| Un lien touché par erreur (crédits de la carte, pied de page, SOFIA) pouvait, selon l'appareil, remplacer l'appli par le site ouvert | Tous les liens vers un autre site s'ouvrent à part |
+
+### Écritures corrigées
+
+| Avant | Après |
+|---|---|
+| Vent nul écrit « du N » (liste des mesures, bulle d'une balise, hauteurs d'un point, branche de navigation) | « calme » ; un vent du nord s'écrit 360°, comme dans un METAR |
+| Direction à un ou deux chiffres dans le détail d'une case : « (49°) » | Trois chiffres, comme sur la carte : « (049°) » |
+| Niveau de vol « FL 65 » | « FL 065 », comme sur les cartes |
+| Deux façons d'écrire un âge : « il y a 1 h 12 » et « il y a 1 h » | Une seule, partout (mesures, carte, satellite, radar) |
+| Axe écrit « 040°/220° », « 040° / 220° » ou « axe 040° » selon l'écran | « 040° / 220° » partout ; la bulle d'un terrain favori dit aussi « toutes directions » ou « axe non renseigné » |
+| Réglage en pieds : base des nuages « >3000 » dans une ligne en pieds, plafond « 1500 ft » sans espace, niveaux interpolés en mètres | « >9800 », « 1 500 ft », niveaux en pieds |
+| Sol gelé : « 0 °C vers 0 m d'altitude » | « Gel dès le sol. » |
+| « Base des nuages estimée ≈ plus de 3000 m sol » | « Base des nuages estimée à plus de 3 000 m sol » |
+| Carte, serveur saturé : « … (nouvel essai automatique dans une minute) : nouvel essai dans une minute. » | Dit une seule fois |
+| Coordonnées « 45,62, -1,03 » refusées ; « 45.62, » compris comme « 45.62, 0 » | Acceptées ; une saisie incomplète n'invente plus de longitude |
+| Fichier GPX d'un vol nommé à l'heure UTC (le titre était à l'heure du terrain) | Heure du terrain |
+| Titre « Espace aérien au-dessus du terrain » coupé après « au- » sur un petit écran | Ne se coupe plus dans le mot |
+| Zones aériennes indisponibles : le titre « Zones basses à moins de 15 km » restait au-dessus d'une liste vide | Le titre ne s'affiche qu'avec sa liste |
+| Note des mesures « balises indisponibles, METAR indisponibles », sans majuscule ni point | Écrite comme une phrase |
+
+### Comment c'est vérifié
+
+- 196 tests (14 nouveaux : lecture et recoupement des METAR, pause après une panne, connexion ou serveur en cause, vent écrit en mots, âge d'une mesure, coordonnées tapées, et `tests/peigne.test.mjs` pour que ces anomalies ne reviennent pas).
+- La v1.7.0 et la v1.7.1 ont été ouvertes côte à côte sur les mêmes données simulées, et tout ce qui est écrit à l'écran a été comparé dans quatre situations (environ 32 000 éléments) : les seuls écarts sont les écritures du tableau ci-dessus et l'âge des METAR.
+- Contrôles automatiques du code, de la page et de la feuille de style ; orthographe de tous les textes ; chaque écran passé au crible (valeurs manquantes, typographie, boutons sans nom, textes coupés ou qui débordent) ; plusieurs centaines de touchers au hasard par situation, sans erreur.
+- Cas des METAR rejoués : les deux sources répondent, fichier ancien, fichier absent, lecture en direct en panne, lente, ou les deux en panne.
+- Passage v1.7.0 → v1.7.1 par le bandeau « Recharger », puis ouverture sans réseau ; rendu contrôlé dans Chrome et dans WebKit (le moteur de Safari).
+
+### Laissé tel quel, en connaissance de cause
+
+- Les raisons du verdict et les limites du profil restent écrites en km/h quel que soit le réglage d'unité : ce sont les unités dans lesquelles les limites sont saisies, et l'unité est toujours écrite.
+- Les heures à la minute s'écrivent « 18 h 12 » dans Nav (à côté de la glissière « départ 8 h ») et « 16:50 » pour le soleil et l'heure des données : chaque écran est cohérent avec lui-même.
+
+Retour à la v1.7.0 : remettre les branches `main` et `gh-pages` sur le commit `6b53667`, avec un numéro de version plus grand dans `sw.js` et `js/config.js` pour que les téléphones la prennent.

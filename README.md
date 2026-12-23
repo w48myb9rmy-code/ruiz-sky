@@ -35,7 +35,7 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 ## Données
 
 - Prévisions : Open-Meteo.com, licence CC BY 4.0, à partir des modèles de Météo-France (AROME, ARPEGE), du DWD (ICON-EU) et de l'ECMWF. Usage non commercial.
-- Mesures : réseau OpenWindMap / Pioupiou ; METAR d'aviationweather.gov, récupérés toutes les 20 min par la tâche automatique du dépôt (branche `data-obs`).
+- Mesures : réseau OpenWindMap / Pioupiou. METAR : lus en direct par l'appli auprès de l'Iowa Environmental Mesonet (université d'État de l'Iowa), qui relaie le dernier relevé de chaque aérodrome français quelques minutes après son émission ; en secours, la copie d'aviationweather.gov préparée par la tâche automatique du dépôt (branche `data-obs`), que GitHub ne lance en pratique que quelques fois par jour. Par aérodrome, le relevé le plus récent des deux est gardé.
 - Satellite : EUMETSAT (EUMETView). Radar de pluie : RainViewer (images jusqu'au niveau de zoom 7, agrandies au-delà).
 - Fonds de carte : IGN (Géoplateforme) et contributeurs OpenStreetMap. Affichage : Leaflet 1.9.4 (licence BSD, copie dans `vendor/leaflet`).
 - Police des chiffres et des titres : B612 (Airbus, licence SIL Open Font 1.1, copie dans `vendor/b612`).
@@ -45,5 +45,5 @@ RUIZ SKY est une aide à la décision. Elle ne remplace ni le jugement du pilote
 
 Le détail de ce qu'il faut vérifier (relecture et rodage sur le terrain) est dans [VERIFICATION.md](VERIFICATION.md).
 
-- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, heures et changement d'heure, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, aérodromes, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage, check-list Prévol, mise à jour de l'appli), 182 tests dont ceux de la relecture finale de sécurité (`tests/review.test.mjs`), une journée réelle rejouée (`tests/precision.test.mjs`) et la présentation (`tests/forme.test.mjs` : la mise en forme ne change aucune valeur).
+- `node --test tests/*.test.mjs` : tests des calculs (vent, interpolation, unités, heures et changement d'heure, jour aéronautique, tableaux, verdict, mesures, grille de la carte, espaces aériens, aérodromes, navigation, mode vol, fiabilité locale, thermiques, windgram et sondage, check-list Prévol, mise à jour de l'appli), 196 tests dont ceux de la relecture finale de sécurité (`tests/review.test.mjs`), une journée réelle rejouée (`tests/precision.test.mjs`), la présentation (`tests/forme.test.mjs` : la mise en forme ne change aucune valeur) et le peigne fin de la v1.7.1 (`tests/peigne.test.mjs`).
 - `selftest.html` : autocontrôle en direct, compare chaque valeur affichée à la valeur brute de l'API.

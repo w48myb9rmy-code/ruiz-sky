@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { toUV, fromUV, interpolateProfile, windClass, spreadClass, findInversion, condensationHeight } from '../js/wind.js';
-import { speedFromKmh, fmtSpeed, cardinal, fmtHeight } from '../js/units.js';
+import { speedFromKmh, fmtSpeed, cardinal, fmtHeight, windFrom, windDeg } from '../js/units.js';
 import { aeroWindow, isAeroDay, minToHHMM, minutesOf } from '../js/sun.js';
-import { parseModel, parseAll, sourceVars, buildUrl, parseCoords } from '../js/meteo.js';
+import { parseModel, parseAll, sourceVars, buildUrl, parseCoords, looksOffline, friendlyError } from '../js/meteo.js';
 import { MODELS, HEIGHT_ROWS } from '../js/config.js';
 import { buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, statsAt, skyKind, SKY } from '../js/ui.js';
-import { esc, dayLabel } from '../js/util.js';
+import { esc, dayLabel, ageText } from '../js/util.js';
 
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) <= eps;
 const angDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
@@ -172,11 +172,11 @@ test('heures sans données : le modèle affiche « — »', () => {
 test('assemblage complet, colonnes, tableaux', () => {
   const raw = {};
   for (const m of MODELS) raw[m.key] = { ok: true, jsons: m.sources.map((s, si) => fake(s, si === 0)) };
-  raw.iconeu = { ok: false, error: 'réseau indisponible' };
+  raw.iconeu = { ok: false, error: 'pas de réponse' };
   const d = parseAll(raw);
   assert.equal(d.times.length, 5);
   assert.deepEqual(d.dates.map((x) => x.date), ['2026-11-28', '2026-11-29']);
-  assert.equal(d.errors.iconeu, 'réseau indisponible');
+  assert.equal(d.errors.iconeu, 'pas de réponse');
   assert.equal(d.sun['2026-11-28'].sunrise, '2026-11-28T08:20');
 
   const st = { speed: 'kmh', height: 'm', hours: 'aero', model: 'arome' };
@@ -223,8 +223,59 @@ test('coordonnées tapées à la main', () => {
   assert.deepEqual(parseCoords('45.62, -1.03'), { lat: 45.62, lon: -1.03 });
   assert.deepEqual(parseCoords('45,62 -1,03'), { lat: 45.62, lon: -1.03 });
   assert.deepEqual(parseCoords('45.62;-1.03'), { lat: 45.62, lon: -1.03 });
+  assert.deepEqual(parseCoords('45.62,-1.03'), { lat: 45.62, lon: -1.03 });
+  assert.deepEqual(parseCoords('45,62, -1,03'), { lat: 45.62, lon: -1.03 }, 'virgules décimales et virgule de séparation');
+  assert.deepEqual(parseCoords('45,62,-1,03'), { lat: 45.62, lon: -1.03 });
+  assert.deepEqual(parseCoords(' 45.62°, -1.03° '), { lat: 45.62, lon: -1.03 });
+  assert.deepEqual(parseCoords('45 -1'), { lat: 45, lon: -1 });
   assert.equal(parseCoords('Royan'), null);
   assert.equal(parseCoords('95, 10'), null);
+  assert.equal(parseCoords('45.62,'), null, 'saisie en cours : pas de longitude 0 inventée');
+  assert.equal(parseCoords('45.62, '), null);
+  assert.equal(parseCoords('Saint-Jean, 17'), null);
+  assert.equal(parseCoords('Paris 15'), null);
+  assert.equal(parseCoords('1e1, 2'), null);
+});
+
+test('prévision non reçue : connexion du téléphone ou serveur météo, selon que les mesures sont arrivées', () => {
+  const echec = friendlyError(new TypeError('Failed to fetch'));
+  assert.equal(echec, 'pas de réponse');
+  assert.equal(friendlyError(new TypeError('Load failed')), 'pas de réponse', 'message de Safari');
+  assert.equal(looksOffline(echec, false, false), true, 'téléphone hors ligne');
+  assert.equal(looksOffline(echec, true, false), true);
+  assert.equal(looksOffline(echec, false, true), true, 'rien ne répond nulle part : c\'est la connexion, même « en ligne »');
+  assert.equal(looksOffline('délai dépassé', false, true), true, 'réseau trop faible');
+  assert.equal(looksOffline(echec, true, true), false, 'les mesures sont arrivées : c\'est le serveur météo');
+  assert.equal(looksOffline('délai dépassé', true, true), false);
+  assert.equal(looksOffline('erreur 503', false, true), false, 'le serveur a répondu : ce n\'est pas le réseau');
+  assert.equal(looksOffline('pas de données pour ce lieu', false, true), false);
+});
+
+test('vent écrit en mots : calme, direction variable, nord à 360°', () => {
+  assert.equal(windFrom(20, 12), 'du NNE');
+  assert.equal(windFrom(20, 12, { deg: true }), 'du NNE (020°)');
+  assert.equal(windFrom(0, 0), 'calme', 'METAR 00000KT : pas de « du N » pour un vent nul');
+  assert.equal(windFrom(0, 0.4, { deg: true }), 'calme');
+  assert.equal(windFrom(null, 8), 'direction variable');
+  assert.equal(windFrom(null, 0), 'calme');
+  assert.equal(windFrom(0, 9, { deg: true }), 'du N (360°)', 'le nord s\'écrit 360, 000 veut dire calme');
+  assert.equal(windFrom(360, 9, { deg: true }), 'du N (360°)');
+  assert.equal(windFrom(359.7, 9, { deg: true }), 'du N (360°)');
+  assert.equal(windDeg(5), '005');
+  assert.equal(windDeg(-10), '350');
+  assert.equal(windDeg(725), '005');
+});
+
+test('âge d\'une mesure : une seule écriture', () => {
+  assert.equal(ageText(0), 'il y a 0 min');
+  assert.equal(ageText(12.4), 'il y a 12 min');
+  assert.equal(ageText(59.6), 'il y a 1 h 00');
+  assert.equal(ageText(72), 'il y a 1 h 12');
+  assert.equal(ageText(5 * 60 + 59), 'il y a 5 h 59');
+  assert.equal(ageText(6 * 60 + 10), 'il y a 6 h');
+  assert.equal(ageText(47 * 60), 'il y a 47 h');
+  assert.equal(ageText(50 * 60), 'il y a 2 j');
+  assert.equal(ageText(-3), 'il y a 0 min', 'horloge du téléphone en retard : pas d\'âge négatif');
 });
 
 test('sécurité de l\'affichage et libellés', () => {

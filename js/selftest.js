@@ -1,6 +1,6 @@
 // Autocontrôle en direct : compare ce que l'appli affiche aux données brutes de l'API.
-import { MODELS, HEIGHT_ROWS } from './config.js';
-import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, humiditySource, parseAll, parseEnsembles, HUM_MIN_P } from './meteo.js';
+import { MODELS, HEIGHT_ROWS, MAP, AIR } from './config.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, humiditySource, parseAll, parseEnsembles, HUM_MIN_P, getJson } from './meteo.js';
 import { evaluateHour, defaultProfile, LEVEL } from './verdict.js';
 import { aeroWindow, isAeroDay } from './sun.js';
 import { interpolateProfile, fromUV, cloudBaseAt, condensationHeight } from './wind.js';
@@ -10,11 +10,7 @@ import { isNum, esc, wallTimes } from './util.js';
 
 // Heures reçues de l'API remises à l'heure murale réelle, comme le fait l'appli (changement d'heure)
 const wall = (j) => wallTimes(j.hourly.time, j.utc_offset_seconds || 0, j.timezone || null);
-import { MAP } from './config.js';
-import { getJson } from './meteo.js';
 import { latticePoints, buildFieldUrl, parseFieldBatch, levelsAt, windAt, surfaceAt, recordTimes, lattice } from './grid.js';
-import { distanceKm } from './obs.js';
-import { AIR } from './config.js';
 import { analyse, limitAmslFt, limitText, heightText, dataAgeDays, ACCESS_NAME } from './airspace.js';
 import { WG_MODELS, fetchExtras, parseExtras, profileAt, renderWindgram, renderSounding, soundingRange } from './windgram.js';
 

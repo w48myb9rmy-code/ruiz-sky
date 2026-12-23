@@ -20,7 +20,7 @@ test('typographie : espaces insécables, apostrophe, milliers ; aucun chiffre ni
   assert.equal(fr('maille 2,5 km'), `maille${NB}2,5${NB}km`);
   assert.equal(fr('« Limite »'), `«${NB}Limite${NB}»`);
   assert.equal(fr('au-dessus, au-delà'), 'au\u2011dessus, au\u2011delà');
-  assert.equal(fr('Réglages › Safari › Position'), `Réglages${NB}› Safari${NB}› Position`);
+  assert.equal(fr('Réglages › Confidentialité et sécurité › Service de localisation'), `Réglages${NB}› Confidentialité et sécurité${NB}› Service de localisation`);
   for (const t of ['45.7440, -1.1267', '120.310 MHz', '1011 hPa', 'v1.7.0', '2026-12-23', '070°/250°', '-3,5 °C', '0,4 mm', 'CAPE 1200', '12:05', '']) assert.equal(nu(fr(t)), nu(t), t);
   assert.equal(fr('45.7440, -1.1267'), '45.7440, -1.1267');
   assert.equal(fr('CAPE 1200'), 'CAPE 1200', 'sans unité, rien ne bouge');

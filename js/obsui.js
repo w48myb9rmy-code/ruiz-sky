@@ -1,15 +1,9 @@
 // RUIZ SKY — affichage des mesures réelles et du satellite (lot 3)
 import { SAT } from './config.js';
-import { fmtSpeed, speedLabel, cardinal } from './units.js';
+import { fmtSpeed, speedLabel, windFrom } from './units.js';
 import { windClass } from './wind.js';
 import { arrow } from './ui.js';
-import { isNum, esc } from './util.js';
-
-function ageText(min) {
-  const m = Math.max(0, Math.round(min));
-  if (m < 60) return `il y a ${m} min`;
-  return `il y a ${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
-}
+import { isNum, esc, ageText } from './util.js';
 
 function ratioText(r) {
   if (!isNum(r)) return '';
@@ -22,7 +16,7 @@ export function buildObsList(compared, unit) {
   return compared.slice(0, 8).map((s) => {
     const gust = isNum(s.gust) ? Math.max(s.gust, s.wind) : null;
     const cls = windClass(isNum(gust) ? gust : s.wind);
-    const dir = isNum(s.dir) ? `du ${cardinal(s.dir)}` : 'direction variable';
+    const dir = windFrom(s.dir, s.wind);
     let cmp = '<span class="cmp na">pas de prévision à comparer</span>';
     if (s.nModels) {
       const r = Math.max(s.ratioW || 0, s.ratioG || 0);

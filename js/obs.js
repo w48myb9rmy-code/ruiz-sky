@@ -14,11 +14,11 @@ export function distanceKm(a, b) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
 }
 
-async function getJson(url, timeout = 15000) {
+async function getJson(url, timeout = 15000, cache = 'no-store') {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeout);
   try {
-    const r = await fetch(url, { signal: ctl.signal, cache: 'no-store' });
+    const r = await fetch(url, { signal: ctl.signal, cache });
     if (!r.ok) throw new Error(`erreur ${r.status}`);
     return await r.json();
   } finally {
@@ -26,14 +26,122 @@ async function getJson(url, timeout = 15000) {
   }
 }
 
-// Récupère les deux sources ; chacune peut échouer sans bloquer l'autre
+// Récupère les sources ; chacune peut échouer sans bloquer les autres. Les METAR viennent de deux
+// endroits à la fois (voir plus bas) : il suffit que l'un réponde.
 export async function fetchObsRaw() {
-  const [pp, metar] = await Promise.allSettled([getJson(OBS.pioupiouUrl), getJson(OBS.metarUrl)]);
+  const [pp, file, live] = await Promise.allSettled([getJson(OBS.pioupiouUrl), getJson(OBS.metarUrl), fetchLiveMetar()]);
+  const metar = mergeMetar(file.status === 'fulfilled' ? file.value : null, live.status === 'fulfilled' ? live.value : null);
   return {
     pioupiou: pp.status === 'fulfilled' ? slimPioupiou(pp.value) : null,
-    metar: metar.status === 'fulfilled' ? metar.value : null,
-    errors: [pp.status === 'rejected' ? 'balises indisponibles' : null, metar.status === 'rejected' ? 'METAR indisponibles' : null].filter(Boolean),
+    metar,
+    errors: [pp.status === 'rejected' ? 'balises indisponibles' : null, metar ? null : 'METAR indisponibles'].filter(Boolean),
   };
+}
+
+// Lecture en direct des METAR. Elle ne doit jamais faire attendre longtemps l'affichage de la prévision :
+// délai court, et après un échec qui a fait attendre (service muet ou très lent) elle est mise en pause
+// quelques minutes ; le fichier de secours sert en attendant. Un refus immédiat (téléphone sans réseau, par
+// exemple) ne retarde rien : il est simplement retenté à l'actualisation suivante.
+let liveOffUntil = 0;
+export function pauseLiveMetar(untilMs) { liveOffUntil = untilMs; }
+export const liveMetarPaused = (now = Date.now()) => now < liveOffUntil;
+function fetchLiveMetar() {
+  if (liveMetarPaused()) return Promise.reject(new Error('lecture en direct en pause'));
+  const t0 = Date.now();
+  // Le service garde ses réponses 2 min et demande qu'on respecte ce cache (pas de « no-store »)
+  return getJson(OBS.metarLiveUrl, OBS.metarLiveTimeoutMs, 'default').then((j) => metarFromIem(j)).catch((e) => {
+    if (Date.now() - t0 >= OBS.metarLiveSlowMs) liveOffUntil = Date.now() + OBS.metarLivePauseMs;
+    throw e;
+  });
+}
+
+// ------------------------------------------------------------------ METAR : deux sources
+// 1. En direct : Iowa Environmental Mesonet (université d'État de l'Iowa), qui relaie en quelques minutes
+//    le dernier METAR de chaque aérodrome français et qu'un navigateur peut lire directement.
+// 2. En secours : le fichier préparé par la tâche automatique du dépôt (aviationweather.gov, France et
+//    pays voisins). GitHub ne lance cette tâche que quelques fois par jour au lieu de toutes les 20 min :
+//    seule, elle laissait l'appli sans METAR récent la plus grande partie de la journée.
+// Par aérodrome, le relevé le plus récent des deux est gardé.
+const SM = 1609.344; // mille terrestre, en mètres
+const MPS_KT = 3.6 / KT;
+const r1 = (x) => Math.round(x * 10) / 10;
+const fToC = (f) => (isNum(f) ? r1((f - 32) / 1.8) : null);
+// Noms du service en direct, à la casse inégale (« DAX SEYRESSE », « Mont-de-marsan ») → « Mont-de-Marsan »
+const SMALL = new Set(['de', 'du', 'des', 'd', 'le', 'la', 'les', 'l', 'sur', 'sous', 'en', 'et', 'aux', 'lès', 'lez']);
+export const tidyName = (n) => String(n).toLowerCase().replace(/[a-zà-öø-ÿ]+/g, (w, i) => (i > 0 && SMALL.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
+
+// Groupe du vent d'un METAR : 25007KT, VRB02KT, 21015G27KT, 00000KT, 18005MPS
+export function metarWind(raw) {
+  const m = String(raw || '').match(/(?:^| )(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS)(?: |$)/);
+  if (!m) return null;
+  const k = m[4] === 'MPS' ? MPS_KT : 1;
+  return { dir: m[1] === 'VRB' ? null : +m[1] % 360, spd: +m[2] * k, gust: m[3] ? +m[3] * k : null };
+}
+
+// Réponse du service en direct → même forme que le fichier de secours (vent en nœuds, visibilité en mètres).
+// Un relevé n'est gardé que si le texte du METAR porte le même aérodrome, la même heure et le même vent
+// que les valeurs décodées : au moindre désaccord, il est écarté plutôt qu'affiché faux.
+export function metarFromIem(j, nowMs = Date.now()) {
+  const rows = j && Array.isArray(j.data) ? j.data : null;
+  if (!rows) throw new Error('réponse inattendue');
+  const stations = [];
+  for (const r of rows) {
+    if (!r) continue;
+    const id = String(r.station || '');
+    const t = Date.parse(r.utc_valid);
+    const raw = typeof r.raw === 'string' ? r.raw.trim() : '';
+    const head = raw.match(/^(?:(?:METAR|SPECI) )?(?:COR )?([A-Z]{4}) (\d{2})(\d{2})(\d{2})Z /);
+    if (!/^[A-Z]{4}$/.test(id) || !isNum(r.lat) || !isNum(r.lon) || !Number.isFinite(t) || !head || !isNum(r.sknt)) continue;
+    const d = new Date(t);
+    if (head[1] !== id || +head[2] !== d.getUTCDate() || +head[3] !== d.getUTCHours() || +head[4] !== d.getUTCMinutes()) continue;
+    const w = metarWind(raw);
+    const near = (a, b) => (a == null || b == null ? a == null && b == null : Math.abs(a - b) <= 1);
+    const drct = isNum(r.drct) ? r.drct % 360 : null;
+    if (!w || !near(w.spd, r.sknt) || !near(w.gust, isNum(r.gust) ? r.gust : null) || (w.spd > 0 && w.dir !== drct)) continue;
+    stations.push({
+      id, name: tidyName(String(r.name || id).trim()), lat: r.lat, lon: r.lon,
+      obs: [{
+        t: d.toISOString(), wdir: w.dir, wspd: r.sknt, wgst: isNum(r.gust) ? r.gust : null,
+        vis: isNum(r.vsby) ? Math.min(9999, Math.round(r.vsby * SM)) : null, temp: fToC(r.tmpf), dewp: fToC(r.dwpf), raw,
+      }],
+    });
+  }
+  return { generated: new Date(nowMs).toISOString(), source: 'mesonet.agron.iastate.edu', stations };
+}
+
+const obsTime = (s) => (s && Array.isArray(s.obs) && s.obs[0] ? Date.parse(s.obs[0].t) : NaN);
+
+// Réunit les deux sources : par aérodrome, le relevé le plus récent passe en tête (à heure égale, le premier
+// reçu reste). Le nom et la position restent ceux de la première source qui connaît l'aérodrome.
+export function mergeMetar(...sources) {
+  const ok = sources.filter((m) => m && Array.isArray(m.stations));
+  if (!ok.length) return null;
+  const by = new Map();
+  for (const m of ok) {
+    for (const s of m.stations) {
+      const t = obsTime(s);
+      if (!s || !s.id || !Number.isFinite(t)) continue;
+      const cur = by.get(s.id);
+      if (!cur) by.set(s.id, s);
+      else if (t > obsTime(cur)) by.set(s.id, { ...cur, obs: [s.obs[0], ...cur.obs] });
+    }
+  }
+  const stations = [...by.values()];
+  const gen = ok.map((m) => Date.parse(m.generated)).filter(Number.isFinite);
+  const last = stations.map(obsTime);
+  return {
+    generated: gen.length ? new Date(Math.max(...gen)).toISOString() : null,
+    latest: last.length ? new Date(Math.max(...last)).toISOString() : null, // relevé le plus récent, tous aérodromes
+    source: ok.map((m) => m.source).filter(Boolean).join(' + '),
+    stations,
+  };
+}
+
+// Heure du relevé METAR le plus récent d'un jeu de données (ms), ou null
+export function metarLatest(metar) {
+  if (!metar || !Array.isArray(metar.stations)) return null;
+  const ts = metar.stations.map(obsTime).filter(Number.isFinite);
+  return ts.length ? Math.max(...ts) : null;
 }
 
 // Ne garde que l'utile (stockage hors ligne)

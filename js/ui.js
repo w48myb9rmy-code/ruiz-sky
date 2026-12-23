@@ -388,7 +388,7 @@ export function buildSkyTable(d, cols, st, modelKey) {
     { label: 'Pluie', sub: 'mm sur l\'heure', get: (k) => md.precip[k], txt: (v) => (v < 0.05 ? '0' : fmtDec(v, 1)), cls: (v) => (v >= 0.1 ? 'rain' : '') },
     { label: 'Température', sub: '°C à 2 m', get: (k) => md.t2[k], txt: (v) => String(Math.round(v)), cls: () => '' },
     { label: 'Écart T − Td', sub: '°C (humidité)', get: (k) => (isNum(md.t2[k]) && isNum(md.td2[k]) ? md.t2[k] - md.td2[k] : null), txt: (v) => fmtDec(Math.max(0, v), 1), cls: (v) => (v <= 1 ? 'sp2' : v <= 2 ? 'sp1' : '') },
-    { label: 'Base nuages', sub: `${hu} sol (estim.)`, get: (k) => (cloudBaseAt(md, k) || {}).base ?? null, txt: (v) => (v > 3000 ? '>3000' : fmtHeight(v, st.height).replace(/ (m|ft)$/, '')), cls: (v) => (v < 300 ? 'sp1' : '') },
+    { label: 'Base nuages', sub: `${hu} sol (estim.)`, get: (k) => (cloudBaseAt(md, k) || {}).base ?? null, txt: (v) => (v > 3000 ? (st.height === 'ft' ? '>9800' : '>3000') : fmtHeight(v, st.height).replace(/ (m|ft)$/, '')), cls: (v) => (v < 300 ? 'sp1' : '') },
     { label: 'Inversion', sub: `base–sommet (${hu})`, get: (k) => (md.temps[k] && md.temps[k].length >= 2 ? { inv: findInversion(md.temps[k]) } : null), txt: (o) => (o.inv ? invText(o.inv, st.height) : ''), cls: (o) => (o.inv ? 'inv' : '') },
     { label: 'CAPE', sub: 'J/kg (instabilité)', get: (k) => md.cape[k], txt: (v) => String(Math.round(v)), cls: (v) => (v >= 1000 ? 'sp2' : v >= 300 ? 'sp1' : '') },
   ];

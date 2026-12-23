@@ -3,7 +3,7 @@
 import { layerGroup, marker, divIcon, polyline } from '../vendor/leaflet/leaflet.js';
 import { AERO_MARGIN_MIN, AIR } from './config.js';
 import { evaluateRoute, briefingText, routeGpx, normalizeMachine, fmtMin, LEVEL } from './nav.js';
-import { fmtSpeed, speedLabel, cardinal } from './units.js';
+import { fmtSpeed, speedLabel, windFrom } from './units.js';
 import { isNum, esc, $, zonedIso, dayLabel, wallToMs, icon, fr, frHtml } from './util.js';
 import { sunInstants } from './sun.js';
 
@@ -154,7 +154,7 @@ export function createNavLayer({ map, ctx, getTime, winds, openPopup }) {
     const name = (k) => (k === 0 || (n.loop && k === pts.length - 1) ? esc(pts[k].name) : `Point ${k + 1}`);
     $('#navLegs').innerHTML = frHtml(ev.legs.map((l, k) => `<li class="l${l.level}"><b>${name(k)} → ${name(k + 1)}</b>`
       + `<span>route ${p3(l.course)}° · cap ${l.heading == null ? '?' : `${p3(l.heading)}°`} · ${esc(nf1(l.d))} km · ${esc(fmtMin(l.min))} · ${esc(nf1(l.fuel))} L</span>`
-      + `<span>${l.wind ? `vent ${esc(fmtSpeed(l.wind.speed, u))} ${esc(speedLabel(u))} du ${esc(cardinal(l.wind.dir))} (${esc(l.wind.src)})` : 'vent inconnu'} · vitesse sol ${esc(fmtSpeed(l.gs, u))} ${esc(speedLabel(u))}${isNum(l.backMin) && Number.isFinite(l.backMin) ? ` · retour direct ${esc(fmtMin(l.backMin))}` : ''}</span></li>`).join(''));
+      + `<span>${l.wind ? `${l.wind.speed < 1 ? 'vent calme' : `vent ${esc(fmtSpeed(l.wind.speed, u))} ${esc(speedLabel(u))} ${esc(windFrom(l.wind.dir, l.wind.speed))}`} (${esc(l.wind.src)})` : 'vent inconnu'} · vitesse sol ${esc(fmtSpeed(l.gs, u))} ${esc(speedLabel(u))}${isNum(l.backMin) && Number.isFinite(l.backMin) ? ` · retour direct ${esc(fmtMin(l.backMin))}` : ''}</span></li>`).join(''));
   }
 
   function renderSaved() {

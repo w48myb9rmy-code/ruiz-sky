@@ -97,7 +97,7 @@ export function limitText(lim, { groundFt = 0, qnh = STD_HPA } = {}) {
   if (unit === 6) {
     if (v >= 999) return 'illimité';
     const amsl = limitAmslFt(lim, groundFt, qnh);
-    return `FL ${v} (≈ ${nf(round50(amsl))} ft)`;
+    return `FL ${String(v).padStart(3, '0')} (≈ ${nf(round50(amsl))} ft)`; // « FL 065 », comme sur les cartes
   }
   const ft = unit === 0 ? v * FT_PER_M : v;
   const m = unit === 0 ? v : v / FT_PER_M;

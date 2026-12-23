@@ -34,8 +34,9 @@ test('limites verticales : textes', () => {
   assert.equal(limitText([2000, 1, 1]), '2 000 ft (610 m)');
   assert.equal(limitText([1500, 1, 0]), '1 500 ft sol (460 m)');
   assert.equal(limitText([300, 0, 0]), '300 m sol (1 000 ft)');
-  assert.equal(limitText([65, 6, 2]), 'FL 65 (≈ 6 500 ft)');
-  assert.equal(limitText([65, 6, 2], { qnh: 1003.25 }), 'FL 65 (≈ 6 250 ft)');
+  assert.equal(limitText([65, 6, 2]), 'FL 065 (≈ 6 500 ft)', 'niveau de vol à trois chiffres, comme sur les cartes');
+  assert.equal(limitText([65, 6, 2], { qnh: 1003.25 }), 'FL 065 (≈ 6 250 ft)');
+  assert.equal(limitText([115, 6, 2]), 'FL 115 (≈ 11 500 ft)');
   assert.equal(limitText([999, 6, 2]), 'illimité');
 });
 

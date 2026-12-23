@@ -1,5 +1,7 @@
 // RUIZ SKY — récupère les METAR (France et alentours) pour l'appli.
-// Exécuté par GitHub Actions toutes les 20 minutes ; résultat publié sur la branche data-obs.
+// Demandé à GitHub Actions toutes les 20 minutes ; en pratique GitHub ne le lance que quelques fois par jour.
+// Depuis la v1.7.1, l'appli lit donc d'abord les METAR en direct (js/obs.js) ; ce fichier, publié sur la
+// branche data-obs, sert de secours (et couvre aussi les pays voisins).
 import { writeFileSync, mkdirSync, existsSync } from 'node:fs';
 
 const OUT = process.argv[2] || 'out';

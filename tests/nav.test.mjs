@@ -144,6 +144,11 @@ test('briefing, GPX, réglages de la machine', () => {
   assert.match(txt, /RUIZ SKY — Essai/);
   assert.match(txt, /1\. Arvert → Phare <B> : route 000°, cap 000°, 10,0 km, vent 20 km\/h du N \(AROME\), vitesse sol 20 km\/h, 30 min, 2,0 L/);
   assert.match(txt, /NOTAM/);
+  // vent nul : « vent calme », pas « vent 0 km/h du N »
+  const evCalme = evaluateRoute(pts, base({ winds: () => [{ speed: 0, dir: 0, src: 'AROME' }] }));
+  const calme = briefingText(pts, evCalme, { title: 'Essai', hhmm: (ms) => new Date(ms).toISOString().slice(11, 16) });
+  assert.match(calme, /10,0 km, vent calme \(AROME\), vitesse sol/);
+  assert.doesNotMatch(calme, /du N/);
   const gpx = routeGpx(pts, 'Essai & co');
   assert.match(gpx, /<rtept lat="45\.83493/);
   assert.match(gpx, /Phare &lt;B&gt;/);

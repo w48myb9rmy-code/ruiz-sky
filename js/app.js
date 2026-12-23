@@ -1,18 +1,18 @@
 // RUIZ SKY — contrôleur de l'application (lots 1 à 4)
 import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT, AIR } from './config.js';
 import * as store from './store.js';
-import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, parseAll, parseEnsembles, searchPlaces, parseCoords } from './meteo.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, parseAll, parseEnsembles, searchPlaces, parseCoords, looksOffline } from './meteo.js';
 import { interpolateProfile, cloudBaseAt } from './wind.js';
-import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
+import { fmtSpeed, speedLabel, cardinal, fmtHeight, windDeg } from './units.js';
 import { aeroWindow, isAeroDay, minToHHMM, minutesOf } from './sun.js';
-import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml } from './util.js';
+import { isNum, esc, $, dayLabel, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml, ageText } from './util.js';
 import {
   buildColumns, buildSurfaceTable, buildProfileTable, buildSkyTable, buildRuns, buildScale, buildSlots,
   sunLine, localNowIso, labelOf, modelByKey, VERDICT_NAME, VERDICT_SYM, thermalsAt, slotSummary, daySummary, axisDial, hourTrack, LEVEL_VAR,
 } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
 import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, dayWhy, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
-import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary } from './obs.js';
+import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary, metarLatest } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
 import { analyse as analyseAir, verdictReasons as airReasons, dataAgeDays } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
@@ -160,9 +160,12 @@ function renderStatus() {
   }
   if (S.offline || S.lastError) {
     const next = S.retryAt > Date.now() ? ` Nouvel essai automatique vers ${clock(S.retryAt)}.` : ' Nouvel essai automatique à la prochaine ouverture.';
-    const why = S.offline ? 'Pas de réseau.'
+    // Prévision de plus de 30 min (ou absente) et téléphone en ligne : l'appli redemande d'elle-même toutes les
+    // 5 min environ (voir clockTick) ; hors ligne, elle redemande dès que le réseau revient
+    const again = age * 60 > REFRESH_MIN && navigator.onLine ? ' Nouvel essai automatique dans 5 min environ.' : '';
+    const why = S.offline ? `${navigator.onLine ? 'Pas de réseau, ou réseau trop faible.' : 'Pas de réseau.'}${again}`
       : S.lastLimit ? `${LIMIT_BANNER[S.lastLimit] || 'Le serveur météo gratuit refuse pour l\'instant'}.${next}`
-        : `Serveur météo injoignable (${esc(S.lastError)}).`;
+        : `Serveur météo injoignable (${esc(S.lastError)}).${again}`;
     if (S.data) {
       banner(tooOld ? 'bad' : 'warn', `${why} Affichage de la prévision téléchargée le ${esc(when)}.${tooOld ? ' <b>Trop ancienne pour décider.</b>' : ''}`);
     } else {
@@ -196,7 +199,7 @@ function computeObs() {
   if (!S.rawObs || !S.loc) return;
   const near = nearbyStations(normalizeStations(S.rawObs), S.loc).slice(0, 8);
   const compared = compareStations(near, S.stationFc && S.stationFc.fc, S.stationFc && S.stationFc.ids);
-  S.obs = { compared, recal: recalage(compared), live: liveObservation(compared), errors: S.rawObs.errors || [], metarAt: S.rawObs.metar && S.rawObs.metar.generated };
+  S.obs = { compared, recal: recalage(compared), live: liveObservation(compared), errors: S.rawObs.errors || [], metarAt: metarLatest(S.rawObs.metar) };
 }
 
 // Pression au niveau de la mer la plus basse prévue sur les 24 h à venir (conversion des niveaux de vol)
@@ -272,10 +275,12 @@ function renderObs() {
   const notes = [];
   if (S.obs.errors.length) notes.push(S.obs.errors.join(', '));
   if (S.obs.metarAt) {
-    const age = (Date.now() - new Date(S.obs.metarAt).getTime()) / 60000;
-    if (age > 90) notes.push(`METAR récupérés il y a ${Math.round(age / 60)} h (tâche automatique en retard)`);
+    // Aucun METAR assez récent pour servir (90 min) : on dit de quand date le dernier reçu
+    const min = (Date.now() - S.obs.metarAt) / 60000;
+    if (min > OBS.maxAgeMin) notes.push(`METAR : dernier relevé reçu ${ageText(min)}`);
   }
-  $('#obsNote').textContent = fr(notes.join(' · '));
+  const note = notes.join(' · ');
+  $('#obsNote').textContent = fr(note ? `${note[0].toUpperCase()}${note.slice(1)}.` : ''); // une phrase : majuscule et point
   $('#obsUnit').textContent = speedLabel(u);
   // Fiabilité locale des prévisions (historique des comparaisons, 30 jours)
   const rel = reliabilitySummary(store.load(`rel.${store.locKey(S.loc)}`, []));
@@ -298,6 +303,10 @@ function renderAir() {
   box.hidden = false;
   const P = S.profile;
   $('#airProfile').textContent = fr(`Pour toi : paramoteur ${P.radio ? 'avec' : 'sans'} radio aviation, ${P.transponder ? 'avec' : 'sans'} transpondeur (modifiable dans Réglages).`);
+  // Zones pas encore chargées ou indisponibles : pas de titre « Zones basses… » au-dessus d'une liste vide
+  box.querySelector('.airh').hidden = !S.airAn;
+  $('#airNear').hidden = !S.airAn;
+  $('#airSource').hidden = !S.airAn;
   if (!S.airAn) {
     $('#airSummary').innerHTML = frHtml(`<p class="airbig">${S.air.loading ? 'Chargement des zones aériennes…' : `Zones aériennes indisponibles${S.air.error ? ` (${esc(S.air.error)})` : ''}. Consulte la carte OACI et SOFIA-Briefing.`}</p>`);
     $('#airNear').innerHTML = '';
@@ -350,7 +359,7 @@ async function renderSat() {
   img.src = satUrl(id, S.loc, time.t);
   if (time.t) {
     const ageMin = Math.round((Date.now() - new Date(time.t).getTime()) / 60000);
-    $('#satTime').textContent = fr(`Image du ${shortDateTime(zonedIso(new Date(time.t).getTime(), tz(), 0))} (il y a ${ageMin} min), Meteosat.`);
+    $('#satTime').textContent = fr(`Image du ${shortDateTime(zonedIso(new Date(time.t).getTime(), tz(), 0))} (${ageText(ageMin)}), Meteosat.`);
   } else {
     $('#satTime').textContent = 'Dernière image Meteosat disponible (heure inconnue).';
   }
@@ -446,7 +455,7 @@ function renderSlots() {
   $('#chipProfile').innerHTML = `${icon('i-pilot')}<span>${esc(profileLabel())}</span>`;
   const terr = terrain();
   const chip = $('#chipAxis');
-  const txt = !terr ? 'Axe de décollage : à renseigner' : terr.anyDir ? 'Terrain : toutes directions' : `Axe ${pad3(terr.axis)}° / ${pad3(terr.axis + 180)}°`;
+  const txt = !terr ? 'Axe de décollage : à renseigner' : terr.anyDir ? 'Terrain : toutes directions' : `Axe ${pad3(terr.axis)}°\u00a0/\u00a0${pad3(terr.axis + 180)}°`;
   chip.innerHTML = `${axisDial(terr)}<span>${esc(fr(txt))}</span>`;
   chip.classList.toggle('warn', !terr);
 }
@@ -531,6 +540,9 @@ function hideInfo() {
   document.querySelectorAll('td.sel').forEach((x) => x.classList.remove('sel'));
 }
 
+// Hauteur d'un niveau calculé par un modèle, au mètre (ou au pied) près, dans l'unité choisie
+const levelText = (hm) => (S.settings.height === 'ft' ? `${Math.round(hm / 0.3048)} ft` : `${Math.round(hm)} m`);
+
 function heightText(hm) {
   if (hm <= 10.5) return 'au sol (10 m)';
   if (S.settings.height === 'ft') return `${Math.round(hm / 0.3048)} ft sol`;
@@ -544,7 +556,7 @@ function describe(x) {
   const sp = (v) => `${fmtSpeed(v, u)} ${speedLabel(u)}`;
   const today = localNowIso(d).slice(0, 10);
   const when = (t) => `${dayLabel(t.slice(0, 10), today)} à ${Number(t.slice(11, 13))} h`;
-  const windTxt = (speed, dir) => (speed < 1 ? 'vent calme' : `vent du ${cardinal(dir)} (${Math.round(dir)}°), ${sp(speed)}`);
+  const windTxt = (speed, dir) => (speed < 1 ? 'vent calme' : `vent du ${cardinal(dir)} (${windDeg(dir)}°), ${sp(speed)}`);
 
   if (kind === 'v') {
     const r = S.verdicts && S.verdicts.get(a);
@@ -575,7 +587,7 @@ function describe(x) {
     if (!r) return `${head}<br>Pas de donnée à cette hauteur pour ce modèle.`;
     const how = r.exact
       ? `Valeur calculée par le modèle${r.level.p ? ` (niveau ${r.level.p} hPa)` : ''}.`
-      : `Interpolé entre ${Math.round(r.below.h)} m et ${Math.round(r.above.h)} m sol, les deux niveaux calculés les plus proches.`;
+      : `Interpolé entre ${levelText(r.below.h)} et ${levelText(r.above.h)} sol, les deux niveaux calculés les plus proches.`;
     return `${head}<br>${windTxt(r.speed, r.dir)}<br><small>${how}</small>`;
   }
   if (kind === 't' || kind === 'h') {
@@ -650,6 +662,8 @@ async function refresh({ manual = false } = {}) {
   S.offline = false;
   setRefreshing(true);
   renderStatus();
+  // Lieu encore sans prévision : la silhouette de la page remplace « Pas de prévision à afficher » pendant le téléchargement
+  renderWaiting(!!(S.data && S.data.times.length));
   const loc = S.loc;
   try {
     // Humidité en altitude (base des nuages) : à part, sans faire attendre la prévision
@@ -660,7 +674,8 @@ async function refresh({ manual = false } = {}) {
     if (!okCount) {
       const e = Object.values(raw).find((r) => r.error);
       S.lastError = e ? e.error : 'aucune donnée';
-      S.offline = S.lastError === 'réseau indisponible';
+      // Connexion du téléphone, ou serveur météo seul ? Les mesures (autres serveurs) servent de témoin
+      S.offline = looksOffline(S.lastError, !!(rawObs && (rawObs.pioupiou || rawObs.metar)), navigator.onLine);
       S.lastLimit = (Object.values(raw).find((r) => r.limit) || {}).limit || null;
       scheduleRetry(S.lastLimit);
     } else {
@@ -686,12 +701,18 @@ async function refresh({ manual = false } = {}) {
       });
       S.rawObs = rawObs;
       S.stationFc = null;
+      let stationFc = null;
       if (rawObs) {
         const near = nearbyStations(normalizeStations(rawObs), loc).slice(0, 8);
         const fc = await fetchStationForecasts(near).catch(() => null);
-        S.stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
+        stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
       }
-      if (!store.saveForecast(loc, { raw, meta, rawEns, rawObs: slimObsForCache(rawObs, loc), stationFc: S.stationFc }, S.fetchedAt)) toast('Mémoire pleine : prévision non gardée hors ligne');
+      const kept = store.saveForecast(loc, { raw, meta, rawEns, rawObs: slimObsForCache(rawObs, loc), stationFc }, fetchedAt);
+      // Lieu changé pendant ce dernier téléchargement : la prévision reçue est gardée pour l'ancien lieu,
+      // rien de plus (l'affichage est déjà celui du nouveau lieu)
+      if (loc !== S.loc) return;
+      S.stationFc = stationFc;
+      if (!kept) toast('Mémoire pleine : prévision non gardée hors ligne');
       // Fiabilité locale : on garde chaque comparaison mesure / prévision (30 jours)
       computeObs();
       if (S.obs && S.stationFc) {
@@ -703,11 +724,14 @@ async function refresh({ manual = false } = {}) {
       if (manual) toast('Prévisions à jour');
     }
   } catch (e) {
-    S.lastError = String((e && e.message) || e);
+    if (loc === S.loc) S.lastError = String((e && e.message) || e);
   } finally {
     S.loading = false;
     setRefreshing(false);
     renderAll();
+    // Lieu changé pendant le téléchargement : la prévision du nouveau lieu part aussitôt (sa demande avait été
+    // écartée, un téléchargement étant en cours ; sans cela il resterait sans prévision et sans explication)
+    if (S.loc && loc !== S.loc) refresh();
   }
 }
 
@@ -896,9 +920,10 @@ function soundingSummary(md, k, sd) {
   } else if (th) parts.push('Pas de thermiques notables.');
   else parts.push('Thermiques : pas d’estimation à cette heure.');
   const cb = (cloudBaseAt(md, k) || {}).base;
-  if (isNum(cb)) parts.push(`Base des nuages estimée ≈ ${cb > 3000 ? 'plus de 3000 m' : fmtHeight(cb, hu)} sol.`);
+  if (isNum(cb)) parts.push(`Base des nuages estimée ${cb > 3000 ? `à plus de ${hu === 'ft' ? '9 800 ft' : '3 000 m'}` : `≈ ${fmtHeight(cb, hu)}`} sol.`);
   const fz = freezingLevel(sd.profile.temp);
-  if (fz != null) parts.push(`0 °C vers ${fmtHeight(sd.profile.elev + fz, hu)} d'altitude.`);
+  // Sol à 0 °C ou moins : l'isotherme est au sol (« vers 0 m d'altitude » ne dirait rien)
+  if (fz != null) parts.push(fz <= 2 ? 'Gel dès le sol.' : `0 °C vers ${fmtHeight(sd.profile.elev + fz, hu)} d'altitude.`);
   return esc(parts.join(' '));
 }
 
@@ -1022,7 +1047,7 @@ function describeWg(t, alt) {
   const lines = [`<b>${esc(labelOf(mk))}</b> · ${esc(dayLabel(t.slice(0, 10), today))} à ${Number(t.slice(11, 13))} h · ${esc(where)}`];
   const r = interpolateProfile(pr.wind, row.h);
   if (!r) lines.push('Pas de donnée à cette hauteur pour ce modèle.');
-  else lines.push(r.speed < 1 ? 'Vent calme' : `Vent du ${cardinal(r.dir)} (${Math.round(r.dir)}°), ${fmtSpeed(r.speed, u)} ${speedLabel(u)}`);
+  else lines.push(r.speed < 1 ? 'Vent calme' : `Vent du ${cardinal(r.dir)} (${windDeg(r.dir)}°), ${fmtSpeed(r.speed, u)} ${speedLabel(u)}`);
   const th = thermalAt(md, k);
   if (th && th.cls) lines.push(`Thermiques ${TH_NAMES[th.cls]} ≈ ${fmtDec(th.w, 1)} m/s, ${th.capped ? `au-delà de ${fmtHeight(th.top, hu)}` : `jusqu'à ${fmtHeight(th.top, hu)} sol`}${th.cu != null ? ` (cumulus vers ${fmtHeight(th.cu, hu)})` : ''}`);
   else if (th) lines.push('Pas de thermiques notables');
@@ -1031,7 +1056,7 @@ function describeWg(t, alt) {
   let cl = null;
   for (const c of pr.cloud) if (!cl || Math.abs(c.h - row.h) < Math.abs(cl.h - row.h)) cl = c;
   if (cl && Math.abs(cl.h - row.h) < 300) lines.push(`Nuages à cette altitude : ${Math.round(cl.cc)}\u00a0%`);
-  if (r && !r.exact) lines.push(`<small>Vent interpolé entre ${Math.round(r.below.h)} m et ${Math.round(r.above.h)} m sol, les deux niveaux calculés les plus proches.</small>`);
+  if (r && !r.exact) lines.push(`<small>Vent interpolé entre ${levelText(r.below.h)} et ${levelText(r.above.h)} sol, les deux niveaux calculés les plus proches.</small>`);
   return lines.join('<br>');
 }
 
@@ -1217,7 +1242,7 @@ function renderPlaces() {
     return;
   }
   ul.innerHTML = S.favs.map((f, i) => {
-    const axis = f.anyDir ? 'toutes directions' : isNum(f.axis) ? `axe ${pad3(f.axis)}°/${pad3(f.axis + 180)}°` : 'axe non renseigné';
+    const axis = f.anyDir ? 'toutes directions' : isNum(f.axis) ? `axe ${pad3(f.axis)}°\u00a0/\u00a0${pad3(f.axis + 180)}°` : 'axe non renseigné';
     return `<li class="fav"><button type="button" class="pick" data-fav="${i}">${axisDial(f)}<span><span>${esc(f.name)}${nearLoc(f) ? '<em class="here">affiché</em>' : ''}</span><small>${esc(shortSub(f.sub || coordsText(f)))} · ${axis}</small></span></button><button type="button" class="del" data-del="${i}" aria-label="Supprimer ${esc(f.name)}"><svg class="ic"><use href="#i-trash"/></svg></button></li>`;
   }).join('');
 }
@@ -1270,7 +1295,7 @@ function useGps() {
     const { latitude: lat, longitude: lon, accuracy } = pos.coords;
     setLocation({ name: 'Ma position', sub: `${lat.toFixed(4)}, ${lon.toFixed(4)} (± ${Math.round(accuracy)} m)`, lat, lon });
   }, (err) => {
-    if (err.code === 1) toast('Localisation refusée : autorise-la dans les réglages de l’iPhone');
+    if (err.code === 1) toast('Localisation refusée : autorise-la dans les réglages du téléphone');
     else toast('Position introuvable, réessaie à découvert');
   }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
 }
