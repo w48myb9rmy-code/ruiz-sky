@@ -32,11 +32,13 @@ export function buildObsList(compared, unit) {
 
 export function obsSummary(recal, live, compared, unit) {
   if (recal) return { cls: 'warn', text: recal.text };
-  const near = compared.filter((s) => s.nModels && s.d <= 25);
-  if (!near.length) return { cls: '', text: compared.length ? 'Pas de station assez proche (25 km) pour corriger la prévision.' : 'Pas de mesure disponible pour l’instant.' };
-  let txt = `Les mesures proches confirment la prévision (aucune ne dépasse de plus de 15 % le modèle le plus fort).`;
-  if (live) txt += ` ${live.count > 1 ? 'Le plus fort mesuré près du terrain' : 'Près du terrain'} : ${live.name}, ${fmtSpeed(live.wind, unit)} ${speedLabel(unit)}${isNum(live.gust) ? `, rafales ${fmtSpeed(Math.max(live.gust, live.wind), unit)}` : ''}.`;
-  return { cls: 'ok', text: txt };
+  const liveTxt = live ? ` ${live.count > 1 ? 'Le plus fort mesuré près du terrain' : 'Près du terrain'} : ${live.name}, ${fmtSpeed(live.wind, unit)} ${speedLabel(unit)}${isNum(live.gust) ? `, rafales ${fmtSpeed(Math.max(live.gust, live.wind), unit)}` : ''}.` : '';
+  const close = compared.filter((s) => s.d <= 25);
+  if (!close.length) return { cls: '', text: compared.length ? 'Pas de station assez proche (25 km) pour corriger la prévision.' : 'Pas de mesure disponible pour l’instant.' };
+  // Stations proches, mais aucune prévision à la même heure (prévision gardée trop ancienne, ou prévision
+  // au point des stations non reçue) : on le dit, plutôt que « pas de station assez proche »
+  if (!close.some((s) => s.nModels)) return { cls: '', text: `Mesures proches reçues, sans prévision de la même heure à leur comparer.${liveTxt}` };
+  return { cls: 'ok', text: `Les mesures proches confirment la prévision (aucune ne dépasse de plus de 15 % le modèle le plus fort).${liveTxt}` };
 }
 
 // Image satellite WMS centrée sur le lieu

@@ -12,7 +12,7 @@ import {
 } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
 import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, dayWhy, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
-import { fetchObsRaw, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary, metarLatest } from './obs.js';
+import { fetchObsRaw, keepObs, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary, metarLatest } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs } from './obsui.js';
 import { analyse as analyseAir, verdictReasons as airReasons, dataAgeDays } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
@@ -279,8 +279,8 @@ function renderObs() {
     const min = (Date.now() - S.obs.metarAt) / 60000;
     if (min > OBS.maxAgeMin) notes.push(`METAR : dernier relevé reçu ${ageText(min)}`);
   }
-  const note = notes.join(' · ');
-  $('#obsNote').textContent = fr(note ? `${note[0].toUpperCase()}${note.slice(1)}.` : ''); // une phrase : majuscule et point
+  // une phrase par remarque : majuscule et point
+  $('#obsNote').textContent = fr(notes.map((n) => `${n[0].toUpperCase()}${n.slice(1)}.`).join(' '));
   $('#obsUnit').textContent = speedLabel(u);
   // Fiabilité locale des prévisions (historique des comparaisons, 30 jours)
   const rel = reliabilitySummary(store.load(`rel.${store.locKey(S.loc)}`, []));
@@ -668,15 +668,20 @@ async function refresh({ manual = false } = {}) {
   try {
     // Humidité en altitude (base des nuages) : à part, sans faire attendre la prévision
     const humP = fetchHumidity(loc).catch(() => null);
-    const [raw, meta, rawEns, rawObs] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null), fetchEnsembles(loc).catch(() => null), fetchObsRaw().catch(() => null)]);
+    const [raw, meta, rawEns, gotObs] = await Promise.all([fetchRaw(loc), fetchMeta().catch(() => null), fetchEnsembles(loc).catch(() => null), fetchObsRaw().catch(() => null)]);
     if (loc !== S.loc) return; // lieu changé entre-temps
+    // Mesures : ce qui vient d'arriver, complété par ce qu'on avait des sources restées muettes
+    const rawObs = keepObs(S.rawObs, gotObs);
     const okCount = Object.values(raw).filter((r) => r.ok).length;
     if (!okCount) {
       const e = Object.values(raw).find((r) => r.error);
       S.lastError = e ? e.error : 'aucune donnée';
       // Connexion du téléphone, ou serveur météo seul ? Les mesures (autres serveurs) servent de témoin
-      S.offline = looksOffline(S.lastError, !!(rawObs && (rawObs.pioupiou || rawObs.metar)), navigator.onLine);
+      S.offline = looksOffline(S.lastError, !!(gotObs && (gotObs.pioupiou || gotObs.metar)), navigator.onLine);
       S.lastLimit = (Object.values(raw).find((r) => r.limit) || {}).limit || null;
+      // Les mesures viennent d'autres serveurs que la prévision : arrivées malgré tout, elles s'affichent et
+      // jugent l'heure en cours, au lieu de laisser à l'écran celles du dernier téléchargement réussi
+      S.rawObs = rawObs;
       scheduleRetry(S.lastLimit);
     } else {
       S.lastLimit = null;
@@ -701,12 +706,9 @@ async function refresh({ manual = false } = {}) {
       });
       S.rawObs = rawObs;
       S.stationFc = null;
-      let stationFc = null;
-      if (rawObs) {
-        const near = nearbyStations(normalizeStations(rawObs), loc).slice(0, 8);
-        const fc = await fetchStationForecasts(near).catch(() => null);
-        stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
-      }
+      const near = nearbyStations(normalizeStations(rawObs), loc).slice(0, 8);
+      const fc = await fetchStationForecasts(near).catch(() => null);
+      const stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
       const kept = store.saveForecast(loc, { raw, meta, rawEns, rawObs: slimObsForCache(rawObs, loc), stationFc }, fetchedAt);
       // Lieu changé pendant ce dernier téléchargement : la prévision reçue est gardée pour l'ancien lieu,
       // rien de plus (l'affichage est déjà celui du nouveau lieu)

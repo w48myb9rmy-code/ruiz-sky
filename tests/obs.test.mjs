@@ -1,7 +1,8 @@
 // Tests des mesures réelles (lot 3)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { distanceKm, normalizeStations, nearbyStations, nearestHourUtc, compareStations, recalage, liveObservation, metarWind, metarFromIem, mergeMetar, metarLatest, tidyName, fetchObsRaw, pauseLiveMetar, liveMetarPaused } from '../js/obs.js';
+import { distanceKm, normalizeStations, nearbyStations, nearestHourUtc, compareStations, recalage, liveObservation, metarWind, metarFromIem, mergeMetar, metarLatest, tidyName, fetchObsRaw, pauseLiveMetar, liveMetarPaused, keepObs } from '../js/obs.js';
+import { obsSummary, buildObsList } from '../js/obsui.js';
 import { MODELS, OBS } from '../js/config.js';
 
 const NOW = Date.parse('2026-11-28T11:40:00Z');
@@ -74,6 +75,99 @@ test('station trop loin ou sans prévision : pas de majoration', () => {
   assert.equal(recalage(compareStations(near, null, null)), null);
 });
 
+test('mesures gardées d\'une actualisation à la suivante : une source muette n\'efface rien', () => {
+  const T = (hhmm) => `2026-11-28T${hhmm}:00.000Z`;
+  const now = Date.parse(T('11:40'));
+  const balise = (hhmm, avg, id = 2071) => ({ id, name: id === 2071 ? 'MAC17' : `B${id}`, lat: 45.75, lon: -1.13, state: 'on', m: { t: T(hhmm), avg, max: avg + 4, dir: 135 } });
+  const balises = (...list) => ({ attribution: 'x', data: list });
+  const metar = (source, ...st) => ({ generated: T('11:39'), source, stations: st.map(([id, hhmm, wspd]) => ({ id, name: id, lat: 46, lon: -1, obs: [{ t: T(hhmm), wdir: 200, wspd }] })) });
+  const avant = {
+    pioupiou: balises(balise('11:20', 34), balise('08:00', 50, 7), balise('12:30', 60, 8)),
+    metar: metar('mesonet.agron.iastate.edu', ['LFBH', '11:30', 7], ['LFDN', '11:00', 5], ['LFXV', '08:00', 30], ['LFXF', '13:00', 40]),
+    errors: [],
+  };
+  const ids = (o) => o.metar.stations.map((x) => x.id).sort();
+
+  // tout répond : les balises reçues remplacent les anciennes, chaque aérodrome garde son relevé le plus récent
+  let o = keepObs(avant, { pioupiou: balises(balise('11:36', 12)), metar: metar('aviationweather.gov', ['LFBH', '08:00', 3], ['LFBG', '11:30', 9]), errors: [] }, now);
+  assert.deepEqual(o.pioupiou.data.map((x) => x.m.avg), [12]);
+  const by = Object.fromEntries(o.metar.stations.map((x) => [x.id, x.obs[0]]));
+  assert.equal(by.LFBH.t, T('11:30'), 'le fichier de secours (08:00) n\'efface pas le relevé lu en direct plus tôt (11:30)');
+  assert.equal(by.LFBH.wspd, 7);
+  assert.equal(by.LFBG.t, T('11:30'), 'aérodrome nouveau ajouté');
+  assert.equal(by.LFDN.t, T('11:00'), 'aérodrome absent de la nouvelle réponse gardé');
+  assert.deepEqual(ids(o), ['LFBG', 'LFBH', 'LFDN'], 'un ancien relevé de plus de 90 min, ou daté du futur, n\'est pas reporté');
+  assert.deepEqual(o.errors, []);
+
+  // les balises ne répondent pas : la mesure forte d'il y a 20 min reste (elle juge encore l'heure en cours)
+  o = keepObs(avant, { pioupiou: null, metar: metar('mesonet.agron.iastate.edu', ['LFBH', '11:30', 7]), errors: ['balises indisponibles'] }, now);
+  assert.deepEqual(o.pioupiou.data.map((x) => x.m.avg), [34], 'seules les mesures encore affichables restent');
+  assert.equal(o.pioupiou.attribution, 'x');
+  assert.deepEqual(o.errors, ['balises non actualisées']);
+  const near = nearbyStations(normalizeStations(o), LOC, { nowMs: now });
+  assert.equal(liveObservation(compareStations(near, null, null)).wind, 34);
+
+  // plus rien ne répond : ce qui peut encore s'afficher reste, et la note le dit
+  for (const rien of [null, undefined, { pioupiou: null, metar: null, errors: ['x'] }]) {
+    o = keepObs(avant, rien, now);
+    assert.deepEqual(o.pioupiou.data.map((x) => x.m.avg), [34]);
+    assert.deepEqual(ids(o), ['LFBH', 'LFDN']);
+    assert.deepEqual(o.errors, ['balises non actualisées', 'METAR non actualisés']);
+  }
+  // une réponse vide est une panne, pas l'annonce qu'il n'y a plus de mesures : rien n'est effacé
+  o = keepObs(avant, { pioupiou: balises(), metar: { generated: T('11:39'), stations: [] }, errors: [] }, now);
+  assert.deepEqual(o.pioupiou.data.map((x) => x.m.avg), [34]);
+  assert.deepEqual(ids(o), ['LFBH', 'LFDN']);
+  assert.deepEqual(o.errors, ['balises non actualisées', 'METAR non actualisés']);
+  // 3 h plus tard, ce qu'on avait est trop vieux pour être affiché : « indisponibles », comme sans rien
+  assert.deepEqual(keepObs(avant, null, now + 3 * 3600e3), { pioupiou: null, metar: null, errors: ['balises indisponibles', 'METAR indisponibles'] });
+  assert.deepEqual(keepObs(null, null, now), { pioupiou: null, metar: null, errors: ['balises indisponibles', 'METAR indisponibles'] });
+  assert.deepEqual(keepObs(undefined, { pioupiou: null, metar: null }, now).errors, ['balises indisponibles', 'METAR indisponibles']);
+  assert.deepEqual(keepObs({ pioupiou: { data: null }, metar: { stations: 'x' } }, null, now).errors, ['balises indisponibles', 'METAR indisponibles'], 'données gardées illisibles : ignorées');
+
+  // rien avant (ou rien d'affichable) : ce qui arrive, tel quel — y compris un fichier de secours ancien, dont la note donnera l'âge
+  const neuf = { pioupiou: balises(balise('11:36', 12)), metar: metar('aviationweather.gov', ['LFBH', '06:30', 7]), errors: [] };
+  for (const vieux of [null, { pioupiou: balises(balise('08:00', 50)), metar: metar('x', ['LFBH', '08:00', 3]), errors: [] }]) {
+    o = keepObs(vieux, neuf, now);
+    assert.equal(o.pioupiou, neuf.pioupiou);
+    assert.equal(o.metar, neuf.metar);
+    assert.deepEqual(o.errors, []);
+  }
+
+  // des dizaines d'actualisations : rien ne grossit (ni les relevés gardés par aérodrome, ni le nom des sources)
+  o = avant;
+  for (let i = 0; i < 40; i++) o = keepObs(o, { pioupiou: balises(balise('11:36', 12)), metar: metar(i % 2 ? 'aviationweather.gov' : 'mesonet.agron.iastate.edu', ['LFBH', '08:00', 3]), errors: [] }, now);
+  assert.equal(o.metar.source.split(' + ').length, 2);
+  assert.ok(o.metar.stations.every((x) => x.obs.length <= 2), 'au plus le relevé gardé et celui qui vient d\'arriver');
+  assert.deepEqual(ids(o), ['LFBH', 'LFDN']);
+  assert.equal(o.metar.stations.find((x) => x.id === 'LFBH').obs[0].t, T('11:30'));
+});
+
+test('résumé des mesures : dit s\'il manque la mesure, la station proche ou la prévision à comparer', () => {
+  const near = nearbyStations(normalizeStations(raw), LOC, { nowMs: NOW });
+  const resume = (cmp) => obsSummary(recalage(cmp), liveObservation(cmp), cmp, 'kmh');
+  assert.deepEqual(resume([]), { cls: '', text: 'Pas de mesure disponible pour l’instant.' });
+  // seule station : un aérodrome à 48 km
+  const loin = near.filter((s) => s.id === 'LFBH');
+  assert.equal(resume(compareStations(loin, fcFor(10, 14), ['LFBH'])).text, 'Pas de station assez proche (25 km) pour corriger la prévision.');
+  // balise à 1 km, mais aucune prévision à la même heure (prévision gardée trop ancienne, ou non reçue)
+  for (const cmp of [compareStations(near, null, null), compareStations(near, Object.fromEntries(MODELS.map((m) => [m.key, [{ time: ['2026-11-28T07:00'], w: [9], g: [12] }]])), ['pp2071'])]) {
+    assert.equal(cmp[0].nModels, 0);
+    const r = resume(cmp);
+    assert.equal(r.cls, '');
+    assert.equal(r.text, 'Mesures proches reçues, sans prévision de la même heure à leur comparer. Près du terrain : MAC17, 11 km/h, rafales 15.');
+    assert.match(buildObsList(cmp, 'kmh'), /MAC17<\/b>.*pas de prévision à comparer/);
+  }
+  // prévision à la même heure : la phrase habituelle
+  const ok = resume(compareStations(near, fcFor(10, 14), ['pp2071']));
+  assert.equal(ok.cls, 'ok');
+  assert.equal(ok.text, 'Les mesures proches confirment la prévision (aucune ne dépasse de plus de 15 % le modèle le plus fort). Près du terrain : MAC17, 11 km/h, rafales 15.');
+  // mesure plus forte que prévu : l'alerte de majoration passe avant tout
+  const fort = resume(compareStations(near, fcFor(8, 11), ['pp2071']));
+  assert.equal(fort.cls, 'warn');
+  assert.match(fort.text, /^Vent mesuré plus fort que prévu à MAC17/);
+});
+
 test('mesure en direct : station à moins de 15 km et récente', () => {
   const near = nearbyStations(normalizeStations(raw), LOC, { nowMs: NOW });
   const live = liveObservation(compareStations(near, null, null));
@@ -141,8 +235,10 @@ test('METAR en direct : même forme que le fichier de secours, unités convertie
 });
 
 test('METAR en direct : un relevé incohérent est écarté, jamais affiché faux', () => {
-  const ids = (rows) => metarFromIem({ data: rows }).stations.map((s) => s.id);
+  const ids = (rows, now = '2026-12-23T16:06:00Z') => metarFromIem({ data: rows }, Date.parse(now)).stations.map((s) => s.id);
   assert.deepEqual(ids([row({})]), ['LFBH']);
+  assert.deepEqual(ids([row({})], '2026-12-23T15:40:00Z'), [], 'relevé daté de 20 min dans le futur : erreur de la source');
+  assert.deepEqual(ids([row({})], '2026-12-23T15:52:00Z'), ['LFBH'], 'horloge du téléphone en retard de quelques minutes : toléré');
   assert.deepEqual(ids([row({ sknt: 17 })]), [], 'vent décodé différent du texte');
   assert.deepEqual(ids([row({ drct: 150 })]), [], 'direction décodée différente du texte');
   assert.deepEqual(ids([row({ gust: 25 })]), [], 'rafale décodée absente du texte');

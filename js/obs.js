@@ -38,6 +38,36 @@ export async function fetchObsRaw() {
   };
 }
 
+// Heure du dernier relevé d'un aérodrome (ms), ou NaN
+const obsTime = (s) => (s && Array.isArray(s.obs) && s.obs[0] ? Date.parse(s.obs[0].t) : NaN);
+
+// Mesures gardées d'une actualisation à la suivante (kept : ce qu'on avait ; fresh : ce qui vient d'arriver).
+// Une source qui répond remplace ce qu'on avait d'elle ; pour les METAR, par aérodrome, le relevé le plus
+// récent reste : le fichier de secours, souvent vieux de plusieurs heures, ne doit pas effacer un relevé lu
+// en direct quelques minutes plus tôt. Une source muette n'efface rien de ce qui peut encore s'afficher
+// (mesures de moins de 90 min) : elles restent, avec leur âge, et la note le signale. Une mesure forte
+// relevée il y a dix minutes ne doit pas disparaître, ni le verdict se détendre, parce qu'un serveur n'a
+// pas répondu cette fois-ci.
+export function keepObs(kept, fresh, nowMs = Date.now()) {
+  const k = kept || {};
+  // Une réponse vide (aucune balise, aucun aérodrome) est une réponse en panne, pas un ciel sans mesures
+  const full = (x, list) => (x && Array.isArray(x[list]) && x[list].length ? x : null);
+  const f = { pioupiou: full(fresh && fresh.pioupiou, 'data'), metar: full(fresh && fresh.metar, 'stations') };
+  const shown = (ms) => Number.isFinite(ms) && ms - nowMs <= 10 * 60000 && nowMs - ms <= OBS.maxAgeMin * 60000;
+  const beacons = k.pioupiou && Array.isArray(k.pioupiou.data) ? k.pioupiou.data.filter((s) => shown(Date.parse(s && s.m && s.m.t))) : [];
+  const aeros = k.metar && Array.isArray(k.metar.stations) ? k.metar.stations.filter((s) => shown(obsTime(s))) : [];
+  const oldBeacons = beacons.length ? { ...k.pioupiou, data: beacons } : null;
+  const oldMetar = aeros.length ? { ...k.metar, stations: aeros } : null;
+  const errors = [];
+  if (!f.pioupiou) errors.push(oldBeacons ? 'balises non actualisées' : 'balises indisponibles');
+  if (!f.metar) errors.push(oldMetar ? 'METAR non actualisés' : 'METAR indisponibles');
+  return {
+    pioupiou: f.pioupiou || oldBeacons,
+    metar: f.metar && oldMetar ? mergeMetar(f.metar, oldMetar) : f.metar || oldMetar,
+    errors,
+  };
+}
+
 // Lecture en direct des METAR. Elle ne doit jamais faire attendre longtemps l'affichage de la prévision :
 // délai court, et après un échec qui a fait attendre (service muet ou très lent) elle est mise en pause
 // quelques minutes ; le fichier de secours sert en attendant. Un refus immédiat (téléphone sans réseau, par
@@ -80,7 +110,8 @@ export function metarWind(raw) {
 
 // Réponse du service en direct → même forme que le fichier de secours (vent en nœuds, visibilité en mètres).
 // Un relevé n'est gardé que si le texte du METAR porte le même aérodrome, la même heure et le même vent
-// que les valeurs décodées : au moindre désaccord, il est écarté plutôt qu'affiché faux.
+// que les valeurs décodées : au moindre désaccord, il est écarté plutôt qu'affiché faux. Un relevé daté de
+// plus de 10 min dans le futur l'est aussi (il passerait devant les vrais relevés de l'aérodrome).
 export function metarFromIem(j, nowMs = Date.now()) {
   const rows = j && Array.isArray(j.data) ? j.data : null;
   if (!rows) throw new Error('réponse inattendue');
@@ -93,6 +124,7 @@ export function metarFromIem(j, nowMs = Date.now()) {
     const head = raw.match(/^(?:(?:METAR|SPECI) )?(?:COR )?([A-Z]{4}) (\d{2})(\d{2})(\d{2})Z /);
     if (!/^[A-Z]{4}$/.test(id) || !isNum(r.lat) || !isNum(r.lon) || !Number.isFinite(t) || !head || !isNum(r.sknt)) continue;
     const d = new Date(t);
+    if (t - nowMs > 10 * 60000) continue; // daté du futur : erreur de la source
     if (head[1] !== id || +head[2] !== d.getUTCDate() || +head[3] !== d.getUTCHours() || +head[4] !== d.getUTCMinutes()) continue;
     const w = metarWind(raw);
     const near = (a, b) => (a == null || b == null ? a == null && b == null : Math.abs(a - b) <= 1);
@@ -108,8 +140,6 @@ export function metarFromIem(j, nowMs = Date.now()) {
   }
   return { generated: new Date(nowMs).toISOString(), source: 'mesonet.agron.iastate.edu', stations };
 }
-
-const obsTime = (s) => (s && Array.isArray(s.obs) && s.obs[0] ? Date.parse(s.obs[0].t) : NaN);
 
 // Réunit les deux sources : par aérodrome, le relevé le plus récent passe en tête (à heure égale, le premier
 // reçu reste). Le nom et la position restent ceux de la première source qui connaît l'aérodrome.
@@ -132,7 +162,7 @@ export function mergeMetar(...sources) {
   return {
     generated: gen.length ? new Date(Math.max(...gen)).toISOString() : null,
     latest: last.length ? new Date(Math.max(...last)).toISOString() : null, // relevé le plus récent, tous aérodromes
-    source: ok.map((m) => m.source).filter(Boolean).join(' + '),
+    source: [...new Set(ok.flatMap((m) => String(m.source || '').split(' + ')).filter(Boolean))].join(' + '),
     stations,
   };
 }

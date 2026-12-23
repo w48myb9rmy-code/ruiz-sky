@@ -371,3 +371,31 @@ Demande : passer l'appli au peigne fin et corriger la moindre anomalie. Tout le 
 - Les heures à la minute s'écrivent « 18 h 12 » dans Nav (à côté de la glissière « départ 8 h ») et « 16:50 » pour le soleil et l'heure des données : chaque écran est cohérent avec lui-même.
 
 Retour à la v1.7.0 : remettre les branches `main` et `gh-pages` sur le commit `6b53667`, avec un numéro de version plus grand dans `sw.js` et `js/config.js` pour que les téléphones la prennent.
+
+## 12. Trouvé en contrôlant la version publiée : v1.7.2, une mesure reçue n'est plus perdue (23 décembre 2026)
+
+Constat fait sur le site publié, juste après la mise en ligne de la v1.7.1, depuis une connexion à laquelle le serveur météo gratuit refusait ses réponses (limite du jour) : « Mesures en direct » disait « Pas de mesure disponible pour l'instant » alors que balises et METAR venaient d'être reçus. En remontant le fil, trois défauts de la même famille ; les deux premiers existaient depuis l'arrivée des mesures, le troisième venait de la v1.7.1.
+
+| Situation | Avant | v1.7.2 |
+|---|---|---|
+| Le serveur météo ne répond pas (panne, limite atteinte) alors que balises et METAR répondent | Les mesures reçues étaient jetées : l'écran gardait celles du dernier téléchargement réussi, puis plus aucune au bout de 90 min. Un vent fort mesuré à ce moment-là n'était ni affiché ni compté | Elles s'affichent et jugent l'heure en cours. Elles sont comparées à la prévision gardée tant que celle-ci couvre leur heure ; sinon l'appli écrit « Mesures proches reçues, sans prévision de la même heure à leur comparer » |
+| Une source de mesures ne répond pas à une actualisation, ou répond vide | Tout ce qu'elle avait dit disparaissait. Rejoué au banc : une balise à 34 km/h relevée dix minutes plus tôt s'effaçait, et l'heure en cours repassait du rouge au vert | Ses dernières mesures restent affichées avec leur âge, jusqu'à 90 min (45 min pour juger l'heure en cours, comme avant). La note dit « Balises non actualisées » ou « METAR non actualisés » |
+| METAR : lecture en direct en panne ou en pause à une actualisation, fichier de secours vieux de plusieurs heures (v1.7.1) | Les relevés lus en direct quelques minutes plus tôt étaient remplacés par ceux du fichier, trop vieux pour être affichés | Par aérodrome, le relevé le plus récent reste, d'une actualisation à la suivante |
+
+Retouches liées : « Pas de station assez proche (25 km) » n'est plus écrit quand une station est proche mais sans prévision à comparer ; un relevé METAR daté de plus de 10 min dans le futur est écarté (il serait passé devant les vrais relevés de l'aérodrome) ; les remarques sous la liste s'écrivent une phrase chacune.
+
+**Aucune règle de calcul n'a changé** : seuils du verdict, rayons de 15, 25 et 60 km, âges de 45 et 90 min, majoration plafonnée à 60 %, jamais de baisse de la prévision. Seul change le jeu de mesures retenu : désormais toujours le plus récent reçu de chaque source. Quand tout répond, tout ce que l'appli calcule et écrit est identique à la v1.7.1 ; seule l'aide « Comment lire les tableaux » gagne une phrase sur l'âge des mesures.
+
+### Lecture en direct des METAR : contrôle sur le vrai service
+
+Le 23 décembre 2026 à 19 h 14 UTC, le service a été interrogé avec l'adresse du site de l'appli comme origine. Réponse reçue, avec les en-têtes « access-control-allow-origin: * » (un navigateur a le droit de la lire depuis l'appli) et « cache-control: public, max-age=120 » (elle est gardée 2 min). Les lignes réelles du service (aérodrome, heure, vent, texte du METAR) ont la forme attendue par l'appli.
+
+### Comment c'est vérifié
+
+- 198 tests (2 nouveaux : mesures gardées d'une actualisation à la suivante, phrase de résumé des mesures ; 1 complété : relevé daté du futur).
+- Banc d'essai, mêmes scénarios rejoués sur la v1.7.1 puis sur la v1.7.2 : serveur météo en panne 20 min puis 1 h 40 après un téléchargement réussi, limite du jour atteinte, vent fort mesuré pendant la panne, plus rien ne répond ; balises muettes à la deuxième actualisation (avec et sans mesure forte), lecture en direct des METAR en panne avec fichier ancien, fichier et lecture en direct en panne, toutes les sources muettes 10 min puis 2 h après.
+- Quand tout répond : v1.7.1 et v1.7.2 ouvertes côte à côte sur les mêmes données simulées, tout ce qui est écrit à l'écran comparé dans quatre situations (32 135 éléments), aucune différence.
+- Chaque écran repassé au crible dans six situations et dans les cas limites, sans nouveau constat ; touchers au hasard dans quatre situations, sans erreur ; contrôles automatiques du code inchangés.
+- Passage v1.7.1 → v1.7.2 par le bandeau « Recharger », puis ouverture sans réseau.
+
+Retour à la v1.7.1 : remettre les branches `main` et `gh-pages` sur le commit `71e7cf0`, avec un numéro de version plus grand dans `sw.js` et `js/config.js` pour que les téléphones la prennent.
