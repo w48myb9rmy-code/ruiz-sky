@@ -736,20 +736,21 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
 #mapZoomIn { border-radius: 13px 13px 0 0; clip-path: inset(-12px -12px 0 -12px); }
 #mapZoomOut { border-radius: 0 0 13px 13px; margin-top: -8px; clip-path: inset(0 -12px -12px -12px); }
 #mapZoomOut::before { content: ""; position: absolute; width: 24px; height: 1px; margin-top: -44px; background: var(--sep); opacity: .7; }
-/* carte basse (Nav, Vol) : les boutons passent sur deux colonnes au lieu de monter sur les couches ; bulle ouverte, ils lui laissent la place */
+/* carte basse (Nav, Vol) : au lieu de monter sur les couches, « mon terrain » et le fond passent dans le coin gauche, le milieu reste à la route ; bulle ouverte, tout lui laisse la place */
 .mapbar, .mapside, .mapmsg.small { transition: opacity .15s, visibility .15s; }
 @container carte (max-height: 360px) {
-  #mapFull { grid-area: 1 / 2; } #mapZoomIn { grid-area: 2 / 2; } #mapZoomOut { grid-area: 3 / 2; } #mapHome { grid-area: 2 / 1; } #mapBase { grid-area: 3 / 1; }
+  .mapside { left: calc(8px + env(safe-area-inset-left)); grid-template-columns: auto 1fr auto auto; pointer-events: none; } .mapbtn { pointer-events: auto; }
+  #mapHome { grid-area: 2 / 1; } #mapBase { grid-area: 3 / 1; } #mapFull { grid-area: 1 / 4; } #mapZoomIn { grid-area: 2 / 4; } #mapZoomOut { grid-area: 3 / 4; }
   .mapwrap.bulle :is(.mapbar, .mapside, .mapmsg.small) { opacity: 0; visibility: hidden; }
   .mapwrap.bulle .falerts { top: 8px; }
 }
 @container carte (max-height: 250px) {
   .mapside { bottom: 22px; gap: 6px; } .mapbtn { width: 40px; height: 40px; } #mapZoomOut { margin-top: -6px; } #mapZoomOut::before { margin-top: -40px; }
-  #mapFull { grid-area: 1 / 1; } #mapHome { grid-area: 1 / 2; } #mapBase { grid-area: 2 / 2; } #mapZoomIn { grid-area: 1 / 3; } #mapZoomOut { grid-area: 2 / 3; }
+  #mapHome { grid-area: 1 / 1; } #mapBase { grid-area: 2 / 1; } #mapFull { grid-area: 1 / 3; } #mapZoomIn { grid-area: 1 / 4; } #mapZoomOut { grid-area: 2 / 4; }
 }
 /* en vol, une seule rangée en bas : le haut de la carte est aux alertes, le milieu à la position */
 @container carte (max-height: 360px) {
-  .vol .mapside { bottom: 22px; gap: 6px; } .vol .mapbtn { width: 40px; height: 40px; }
+  .vol .mapside { left: auto; grid-template-columns: none; bottom: 22px; gap: 6px; } .vol .mapbtn { width: 40px; height: 40px; }
   .vol #mapHome { grid-area: 1 / 1; } .vol #mapBase { grid-area: 1 / 2; }
   .vol #mapZoomOut { grid-area: 1 / 3; margin: 0; border-radius: 13px 0 0 13px; clip-path: inset(-12px 0 -12px -12px); }
   .vol #mapZoomIn { grid-area: 1 / 4; margin-left: -6px; border-radius: 0 13px 13px 0; clip-path: inset(-12px -12px -12px 0); }
@@ -762,9 +763,10 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
 }
 .mapmsg.small { top: auto; bottom: 28px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; font-size: 13px; width: max-content; max-width: 66%; background: var(--glass); box-shadow: var(--chip-shadow); }
 .maptime { flex: none; padding: 9px 0 11px; background: var(--panel); box-shadow: 0 -1px 0 color-mix(in srgb, var(--sep) 60%, transparent); max-height: 46%; overflow-y: auto; overscroll-behavior: contain; position: relative; z-index: 2; }
-.daterow { display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+.daterow { display: flex; align-items: center; gap: 12px; padding: 0 12px; container: jours / inline-size; }
 .maptime .tabs.small { margin: 0; flex: 0 1 auto; }
 .maptime .tabs.small button { min-height: 32px; padding: 0 11px; }
+@container jours (max-width: 310px) { .maptime .tabs.small { flex: none; } .maptime .tabs.small button { padding: 0 8px; } }
 .maphourlabel { margin-left: auto; font: 700 18px/1.1 var(--fig); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .maphourlabel small { font: 500 12.5px/1 var(--txt); color: var(--muted); }
 .maptime.sansheure .daterow { display: none; }
@@ -772,7 +774,7 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
 .maphour .mapbtn { width: 40px; height: 40px; background: var(--fill); box-shadow: none; }
 .maphour .mapbtn:active { background: var(--track); }
 /* glissière des heures : sa piste montre le verdict de chaque heure (terrain choisi) */
-.slide { flex: 1; min-width: 0; }
+.slide { flex: 1; min-width: 0; container: glissiere / inline-size; }
 .slide input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 34px; margin: 0; background: none; cursor: pointer; }
 .slide input[type=range]::-webkit-slider-runnable-track { height: 7px; border-radius: 4px; background: var(--piste, var(--track)); }
 .slide input[type=range]::-moz-range-track { height: 7px; border-radius: 4px; background: var(--piste, var(--track)); }
@@ -782,6 +784,7 @@ body[data-view=map] .updatebar, body[data-view=nav] .updatebar, body[data-view=v
 .slide input[type=range]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ticks { position: relative; height: 13px; margin-top: -4px; font: 400 10.5px/1.2 var(--fig); color: var(--muted); pointer-events: none; }
 .ticks span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+@container glissiere (max-width: 205px) { .ticks span:nth-child(even) { display: none; } }
 .mapinfo { margin: 9px 14px 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 .mapinfo:empty, .mapinfo.vide { display: none; }
 .mv { display: table; font: 700 13px/1.4 var(--fig); padding: 4px 11px 3px; border-radius: 999px; margin-bottom: 6px; }

@@ -295,7 +295,7 @@ Demande : améliorer l'esthétique jusqu'à la plus petite finition. **Aucun cal
 | Défaut (v1.6.2) | Correction |
 |---|---|
 | Émagramme recouvert par un rectangle noir (cadre sans style), « 4000 m » coupé à gauche | Cadre au trait fin, courbes visibles, place pour l'altitude |
-| Nav : les boutons de la carte passaient sur les couches et les hauteurs | Deux colonnes de boutons quand la carte est basse |
+| Nav : les boutons de la carte passaient sur les couches et les hauteurs | Carte basse : « mon terrain » et le fond de carte passent dans le coin gauche, le milieu reste libre pour la route |
 | Bulle de la carte recouverte par les boutons (Nav, Vol, petits téléphones), ou passée sous l'encoche téléphone couché | Carte basse : couches et boutons s'effacent tant que la bulle est ouverte ; les alertes de vol, elles, restent toujours visibles |
 | Vol : l'alerte cachait la flèche de position ; « impossible » coupé par « … » | Couches masquées en vol, alertes en haut, position suivie centrée dans la place qu'elles laissent, boutons sur une rangée en bas ; une valeur longue se réduit au lieu d'être coupée |
 | Tableaux : colonne coupée au bord, « 13 » pouvait se lire « 1 » | Défilement calé sur les colonnes, bord droit estompé tant qu'il reste des heures |
