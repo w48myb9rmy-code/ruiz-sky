@@ -19,7 +19,7 @@ export const fr = (t) => String(t ?? '')
   .replace(/ (·|→|›)(?= )/g, `${NBSP}$1`) // un séparateur reste en fin de ligne, jamais en début
   .replace(/≈ (?=\d)/g, `≈${NBSP}`)
   .replace(/(classe) (?=[A-G]\b)/g, `$1${NBSP}`)
-  .replace(/(limite|cap|FL|dès) (?=\d)/g, `$1${NBSP}`)
+  .replace(/(limite|cap|FL|dès|maille) (?=\d)/g, `$1${NBSP}`)
   .replace(/(ta) (?=limite\u00a0\d)/g, `$1${NBSP}`)
   .replace(/au-(?=del|dessus|dessous)/g, 'au\u2011')
   .replace(/(\p{L})'(?=\p{L})/gu, '$1’')

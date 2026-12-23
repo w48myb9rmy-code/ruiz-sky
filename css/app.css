@@ -272,7 +272,7 @@ main { max-width: 1180px; margin: 0 auto; }
 .sunline b::first-letter { text-transform: uppercase; }
 .sunline .aero { flex-basis: 100%; }
 .sunline .aero em { font-style: normal; font-weight: 600; color: var(--ink); }
-.modelnote { margin: 9px var(--pad) 10px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.modelnote { margin: 9px var(--pad) 10px; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
 
 /* ---------- blocs : à plat, sans ombre ---------- */
 .block { background: var(--panel); margin: 12px; border-radius: var(--r3); overflow: hidden; scroll-margin-top: calc(var(--hdrh, 70px) + 62px); }

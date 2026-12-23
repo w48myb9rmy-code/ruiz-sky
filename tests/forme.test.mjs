@@ -17,6 +17,7 @@ test('typographie : espaces insécables, apostrophe, milliers ; aucun chiffre ni
   assert.equal(fr("jusqu'à 1500 m sol"), `jusqu’à 1${NB}500${NB}m sol`);
   assert.equal(fr('FL 115 (≈ 11 450 ft)'), `FL${NB}115 (≈${NB}11${NB}450${NB}ft)`);
   assert.equal(fr('départ 13 h 00'), `départ 13${NB}h${NB}00`);
+  assert.equal(fr('maille 2,5 km'), `maille${NB}2,5${NB}km`);
   assert.equal(fr('« Limite »'), `«${NB}Limite${NB}»`);
   assert.equal(fr('au-dessus, au-delà'), 'au\u2011dessus, au\u2011delà');
   assert.equal(fr('Réglages › Safari › Position'), `Réglages${NB}› Safari${NB}› Position`);
