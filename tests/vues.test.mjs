@@ -375,11 +375,76 @@ test('carte : pastilles des balises et noms des aérodromes, au plus près et sa
   // Aucune place : elle reste sur le lieu de la mesure plutôt que d'aller loin ; sous l'étiquette du terrain, elle s'efface
   assert.deepEqual(decalerPastilles([{ x: 0, y: 0, w: 60 }], [[-500, -500, 500, 500]]), [[0, 0]]);
   assert.deepEqual(decalerPastilles([{ x: 0, y: 0, w: 60 }], [[-500, -500, 500, 500]], [[-20, -20, 20, 20]]), [null]);
-  // Noms d'aérodromes : à droite ; à gauche si un voisin gêne ; effacé si les deux côtés sont pris, jamais un parachutage
+  // Noms d'aérodromes : à droite ; à gauche, dessous ou dessus si un voisin ou le terrain gêne ; sinon effacé, jamais un parachutage
   assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40 }]), ['d']);
   assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40 }, { x: 140, y: 100, w: 30 }]), ['g', 'd']);
-  assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40 }, { x: 140, y: 100, w: 0 }, { x: 60, y: 100, w: 0 }]), ['', 'd', 'd']);
-  assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40, para: true }, { x: 140, y: 100, w: 0 }, { x: 60, y: 100, w: 0 }]), ['d', 'd', 'd']);
+  const flancs = [{ x: 140, y: 100, w: 0 }, { x: 60, y: 100, w: 0 }];
+  assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40 }, ...flancs]), ['b', 'd', 'd']);
+  assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40 }, ...flancs], [[80, 105, 120, 140]]), ['h', 'd', 'd']);
+  assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40 }, ...flancs], [[80, 60, 120, 140]]), ['', 'd', 'd']);
+  assert.deepEqual(cotesAerodromes([{ x: 100, y: 100, w: 40, para: true }, ...flancs], [[80, 60, 120, 140]]), ['d', 'd', 'd']);
+});
+
+test('mesures : les distances du radar s’écrivent là où aucune mesure n’est posée ; heures écrites « 8 h 43 »', async () => {
+  const { radarPlaces, rayonLibre, radarPoint, radarRayon } = await import('../js/obsui.js');
+  const { sunLine, buildColumns } = await import('../js/ui.js');
+  const W = 393;
+  const R = radarRayon(W);
+  const H = R * 2 + 24;
+  const loc = { lat: 45.628, lon: -1.0315 };
+  const st = (name, d, lat, lon, wind, gust = null) => ({ name, d, lat, lon, wind, gust, dir: 150, ageMin: 5 });
+  assert.equal(rayonLibre([], W, H, R), 90, 'vers l’est quand rien ne gêne');
+  // Cognac, plein est : les distances passent ailleurs, sans toucher une étiquette
+  const L = radarPlaces([st('Cognac/Parvaud', 57, 45.65, -0.31, 7), st('Windbird 1769', 45, 45.25, -0.85, 17, 21), st('MAC17', 14, 45.75, -1.13, 0, 0)], loc, W, H, R, 'kmh');
+  const a = rayonLibre(L, W, H, R);
+  assert.notEqual(a, 90);
+  for (const km of [10, 25, 50]) {
+    const [dx, dy] = radarPoint(km, a, R);
+    for (const q of L) {
+      const [g, d] = [q.x - q.lp / 2 - (q.gauche ? q.ln : 0), q.x + q.lp / 2 + (q.gauche ? 0 : q.ln)];
+      assert.ok(W / 2 + dx + 11 < g || W / 2 + dx - 11 > d || Math.abs(H / 2 + dy - q.y) > 20, `${km} km sur ${q.nom}`);
+    }
+  }
+  const x = nu(sunLine({ date: '2026-12-25', sun: { sunrise: '2026-12-25T08:43', sunset: '2026-12-25T17:25' }, win: { start: 493, end: 1075 } }));
+  assert.match(x, /lever 8 h 43, coucher 17 h 25/);
+  assert.match(x, /jour aéronautique de 8 h 13 à 17 h 55/);
+  assert.equal(typeof buildColumns, 'function');
+});
+
+test('carte : noms des villes et des mers, à côté de leur point, jamais sur un chiffre de vent s’il y a de la place', async () => {
+  const avant = globalThis.document;
+  globalThis.document = { ...(avant || {}), createElement: () => ({ getContext: () => ({ font: '', measureText: (x) => ({ width: x.length * 7 }) }) }) };
+  try {
+    const { placerNoms } = await import('../js/reperes.js');
+    const touche = ([a, b, c, d], [e, f, g, i]) => a < g && c > e && b < i && d > f;
+    const boite = (q) => [q.gauche, q.haut, q.gauche + q.l, q.haut + q.h];
+    const V = { W: 393, H: 600, z: 11 };
+    // Une grille de flèches comme au zoom 11 : un pas de 73 px sur 52
+    const doux = Array.from({ length: 60 }, (_, i) => { const x = 20 + 73 * (i % 6); const y = 30 + 52 * Math.floor(i / 6); return [x - 11, y - 9, x + 31, y + 9]; });
+    const ville = (nom, x, y, rang = 4) => ({ nom, genre: 'ville', rang, angle: 0, x, y });
+    for (const y of [160, 170, 180, 186, 200, 210]) {
+      for (const x of [120, 150, 180]) {
+        for (const q of placerNoms([ville('Breuillet', x, y)], { ...V, doux })) {
+          assert.ok(q.net && !doux.some((b) => touche(boite(q), b)), `Breuillet en ${x}, ${y}`);
+          const [a, b, c, d] = boite(q);
+          const loin = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d));
+          assert.ok(loin <= (q.pt ? 23 : 12), `nom à ${loin.toFixed(0)} px de son point (point ${q.pt ? 'visible' : 'caché'})`);
+        }
+      }
+    }
+    // La commune et son hameau au même point : la commune seule, même si elle n'a pas trouvé sa place
+    assert.deepEqual(placerNoms([ville('Charosson', 200, 200, 6), ville('St-Augustin', 200, 200)], V).map((q) => q.nom), ['St-Augustin']);
+    assert.deepEqual(placerNoms([ville('Petit', 200, 200, 6), ville('Un nom de commune bien trop long pour cet écran, vraiment', 200, 200)], V), []);
+    // Trop de flèches dessous : une ville moyenne attend un autre zoom ; une grande s'écrit, et le dit pour que les flèches s'effacent
+    const serre = Array.from({ length: 400 }, (_, i) => { const x = 10 + 20 * (i % 20); const y = 100 + 10 * Math.floor(i / 20); return [x, y, x + 18, y + 9]; });
+    assert.deepEqual(placerNoms([ville('St-Georges-de-Didonne', 200, 200, 3)], { ...V, doux: serre }), []);
+    const [lr] = placerNoms([ville('La Rochelle', 200, 200, 2)], { ...V, doux: serre });
+    assert.equal(lr.net, false);
+    // L'océan glisse entre deux rangées
+    const [mer] = placerNoms([{ nom: 'Océan Atlantique', genre: 'eau', rang: 1, angle: 0, x: 190, y: 186 }], { ...V, doux });
+    assert.ok(mer.net && !doux.some((b) => touche(boite(mer), b)));
+    assert.ok(Math.hypot(mer.gauche + mer.l / 2 - 190, mer.haut + mer.h / 2 - 186) <= 68);
+  } finally { globalThis.document = avant; }
 });
 
 test('modules : tout ce qui est importé existe, aussi dans l’autocontrôle que l’appli ne charge pas', () => {

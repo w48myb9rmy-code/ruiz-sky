@@ -115,7 +115,7 @@ export function sceneWg(o) {
   P.push(`<rect y="${n1(yh - 36)}" width="${W}" height="${n1(H - yh + 36)}" fill="url(#wb0)"/>`, ...[0.19, 0.42, 0.64, 0.84].map((q, i) => `<path d="${couche(yh + d * q, i + 2, W, H, 4)}" fill="url(#wb${i + 1})"/>`));
   // Nuages en altitude (humidité du modèle, quand elle est téléchargée) : à leur hauteur, à leur heure
   const val = (i, b) => (J[i].vents[b] ? J[i].vents[b].v : null);
-  const B = [x0 - 36, yh - 46, x1 + 38, bord + 16];
+  const B = [Math.min(-14, x0 - 36), yh - 46, Math.max(W + 14, x1 + 38), bord + 16]; // jusqu'aux bords de l'écran : pas de trait vertical sur les hauteurs
   const nuageux = J.some((q) => q.nues);
   // Les zones ne dépendent pas de l'heure choisie : elles sont calculées une fois par journée, modèle et taille
   const memo = o.memo || new Map();

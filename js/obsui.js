@@ -111,6 +111,17 @@ export function radarPlaces(stations, loc, W, H, R, unit) {
   return L;
 }
 
+// Les distances des cercles s'écrivent le long du rayon le plus libre : vers l'est, sauf si une mesure y est posée
+export function rayonLibre(L, W, H, R) {
+  const B = L.map((q) => [q.x - q.lp / 2 - (q.gauche ? q.ln : 0) - 3, q.y - 14, q.x + q.lp / 2 + (q.gauche ? 0 : q.ln) + 3, q.y + 14]);
+  const gene = (a) => [10, 25, 50].filter((km) => {
+    const [dx, dy] = radarPoint(km, a, R);
+    const [x, y, w] = [W / 2 + dx, H / 2 + dy, km === 50 ? 22 : 11];
+    return B.some(([e, f, g, i]) => x - w < g && x + w > e && y - 8 < i && y + 8 > f);
+  }).length;
+  return [90, 120, 60, 150, 180, 210, 240, 270, 300, 330, 0, 30].map((a) => [gene(a), a]).reduce((p, q) => (q[0] < p[0] ? q : p))[1];
+}
+
 export function radarHtml({ stations, loc, W, unit, limite }) {
   const R = radarRayon(W);
   const H = R * 2 + 24;
@@ -119,10 +130,11 @@ export function radarHtml({ stations, loc, W, unit, limite }) {
   const L = radarPlaces(stations.slice(0, 8), loc, W, H, R, unit);
   const rk = (km) => radarPoint(km, 90, R)[0];
   const f = (v) => Math.round(v * 10) / 10;
+  const libre = rayonLibre(L, W, H, R);
   return `<canvas id="radarFond" width="${W * 2}" height="${H * 2}" style="width:${W}px;height:${H}px" aria-hidden="true"></canvas>`
     + `<svg class="anneaux" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${[10, 25, 50].map((km) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(rk(km))}"/>`).join('')}`
     + `${L.map((q) => (Math.abs(q.y - q.y0) > 15 || Math.abs(q.x - q.x0) > q.lp / 2 + 3 ? `<path d="M${f(q.x0)} ${f(q.y0)}L${f(q.x)} ${f(q.y)}"/><circle class="pt" cx="${f(q.x0)}" cy="${f(q.y0)}" r="2.6"/>` : '')).join('')}</svg>`
-    + [10, 25, 50].map((km) => `<span class="an" style="left:${f(cx + rk(km))}px;top:${f(cy)}px">${km}${km === 50 ? ' km' : ''}</span>`).join('')
+    + [10, 25, 50].map((km) => { const [dx, dy] = radarPoint(km, libre, R); return `<span class="an" style="left:${f(cx + dx)}px;top:${f(cy + dy)}px">${km}${km === 50 ? ' km' : ''}</span>`; }).join('')
     + '<span class="moi" style="left:50%;top:50%"></span>'
     + L.map((q, i) => {
       const s = q.s;

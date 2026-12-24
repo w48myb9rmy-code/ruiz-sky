@@ -410,14 +410,14 @@ function majImage() {
 function setBase(key) {
   const k = FONDS.includes(key) ? key : 'dessin';
   if (M.base) { M.map.removeLayer(M.base); M.base = null; }
-  if (M.noms) { M.noms.fermer(); M.noms = null; }
+  if (M.noms) { M.noms.fermer(); M.noms = null; nomsPoses = []; }
   M.baseKey = k;
   M.map.getContainer().dataset.fond = k;
   majImage();
   if (k === 'dessin') {
     let rates = 0;
     M.base = new FondDessine({ palette: ctx.palette(), attribution: MAP.tiles.plan.attribution });
-    M.noms = creerNoms(M.map, M.base, boitesNoms);
+    M.noms = creerNoms(M.map, M.base, boitesNoms, (B) => { nomsPoses = B; masquer(zonesPosees.concat(B)); });
     M.base.on('tileload', () => { rates = 0; });
     M.base.on('tileerror', () => {
       rates += 1;
@@ -628,7 +628,7 @@ function renderWind() {
   }
   let neuves = false;
   for (const [k, q] of M.marques) if (!vus.has(k)) { M.windLayer.removeLayer(q.m); M.marques.delete(k); } else if (!q.vue) { q.vue = true; neuves = true; }
-  if (neuves) { masquer(boitesPrises().concat(zonesPosees)); renderEtiquettes(); }
+  if (neuves) { masquer(boitesPrises().concat(zonesPosees, nomsPoses)); renderEtiquettes(); }
   // Le courant suit un peu après : il se dessine d'un coup pour toute la vue
   clearTimeout(M.fluxT);
   M.fluxT = setTimeout(() => {
@@ -760,7 +760,8 @@ function placerAeros() {
     if (!q.w && s) q.w = s.offsetWidth; // mesurée une fois : un nom effacé n'a plus de largeur
     return { el, x: p.x, y: p.y, w: q.w || 0, para: q.ap.sk };
   });
-  cotesAerodromes(L).forEach((c, i) => { L[i].el.classList.toggle('g', c === 'g'); L[i].el.classList.toggle('nu', c === ''); });
+  const terrain = boites('#mapCanvas .tmk .pin', 0).concat(boites('#mapCanvas .tbul', 2));
+  cotesAerodromes(L, terrain).forEach((c, i) => { for (const k of ['g', 'h', 'b']) L[i].el.classList.toggle(k, c === k); L[i].el.classList.toggle('nu', c === ''); });
 }
 
 function airportHtml(ap) {
@@ -818,6 +819,7 @@ function mesurer(t) {
   return mesureur.measureText(t).width;
 }
 let zonesPosees = []; // boîtes des étiquettes de zones
+let nomsPoses = []; // boîtes des noms de villes écrits par-dessus une flèche
 // Place déjà prise dans la vue : commandes, terrain, mesures, aérodromes, points de la route
 function boites(sel, m) {
   const o = M.map.getContainer().getBoundingClientRect();
@@ -859,7 +861,7 @@ function renderEtiquettes() {
     }));
     const { etiquettes, boites } = placerZones(L, { vue: [0, haut, W, H - 24], pris: boitesPrises(), doux: boitesVent(), max: Math.round(Math.min(9, 2 + (W * H) / 60000)), mesurer });
     zonesPosees = boites;
-    masquer(boites);
+    masquer(boites.concat(nomsPoses));
     const o = M.map.containerPointToLayerPoint([0, 0]);
     pane.innerHTML = etiquettes.map((q) => `<span class="ze" style="width:${Math.ceil(q.w)}px;color:${q.couleur};transform:translate(${Math.round(q.x + o.x)}px,${Math.round(q.y + o.y)}px)">${q.lignes.map(esc).join('<br>')}</span>`).join('');
     pane.classList.remove('bouge');

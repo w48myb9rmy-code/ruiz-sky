@@ -3,7 +3,7 @@ import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN } from './config.js';
 import { fmtSpeed, speedLabel, fmtHeight } from './units.js';
 import { interpolateProfile, spreadClass, findInversion, cloudBaseAt } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
-import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, icon } from './util.js';
+import { isNum, esc, fmtDec, fullDate, heureFr, shortDateTime, zonedIso, icon } from './util.js';
 import { thermalAt } from './thermal.js';
 import { runIsLate, dayWhy } from './verdict.js';
 import { ton, seuils, flecheSvg, FAMILLES, famille } from './teintes.js';
@@ -47,8 +47,9 @@ export function buildColumns(d, date, settings, nowIso) {
 export function sunLine(cols) {
   const date = esc(fullDate(cols.date));
   if (!cols.sun || !cols.win) return `<b>${date}</b>`;
-  return `<b>${date}</b><span>lever ${hhmm(cols.sun.sunrise)} · coucher ${hhmm(cols.sun.sunset)}</span>`
-    + `<span class="aero">jour aéronautique <em>${minToHHMM(cols.win.start)} → ${minToHHMM(cols.win.end)}</em></span>`;
+  const h = (t) => heureFr(t).replace(/ /g, '\u00a0');
+  return `<b>${date}</b><span>lever ${h(hhmm(cols.sun.sunrise))}, coucher ${h(hhmm(cols.sun.sunset))}</span>`
+    + `<span class="aero">jour aéronautique de <em>${h(minToHHMM(cols.win.start))}</em> à <em>${h(minToHHMM(cols.win.end))}</em></span>`;
 }
 
 const colCls = (c) => `${c.night ? ' night' : ''}${c.now ? ' now' : ''}`;

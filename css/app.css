@@ -185,7 +185,7 @@ p, .hint, .fine, small { text-wrap-style: pretty; } /* pas « text-wrap », qui 
 .htitres .pilule { margin-top: 4px; }
 .hphrase { margin: 6px 0 0; max-width: min(100%, 460px); font-size: 14.5px; line-height: 19px; cursor: pointer; }
 .hphrase i { font-style: normal; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); text-underline-offset: 3px; white-space: nowrap; }
-.aile, .pilote { position: absolute; z-index: 1; pointer-events: none; }
+.aile, .pilote { position: absolute; z-index: 1; pointer-events: none; opacity: 0; } /* le verdict dit lequel paraît */
 .aile { left: 37%; width: 122px; height: 137px; transform-origin: 50% 0; transition: top .7s var(--ease), opacity .4s, scale .3s; animation: plane 6s ease-in-out infinite; }
 .pilote { left: 50%; bottom: 5px; width: 40px; height: 37px; scale: -1 1; transition: opacity .4s; }
 .plafonds, .niveaux { position: absolute; z-index: 2; }
@@ -629,7 +629,7 @@ body[data-view=map]::before, body[data-view=nav]::before, body[data-view=vol]::b
 .mcote button + button { border-top: 1px solid var(--line); }
 #navVent[aria-pressed=true] { color: var(--accent-ink); }
 .mhauteurs { position: absolute; z-index: 1000; right: calc(12px + env(safe-area-inset-right)); bottom: 66px; display: flex; flex-direction: column; width: 54px; padding: 4px; border-radius: 18px; }
-.mhauteurs small { height: 0; text-align: center; font: 400 10.5px/1 var(--fig); color: var(--muted); transform: translateY(-17px); text-shadow: var(--map-halo); color: var(--map-ink); }
+.mhauteurs small { height: 13px; padding-top: 4px; text-align: center; font: 400 10.5px/9px var(--fig); color: var(--muted); }
 .mhauteurs button { height: 42px; padding: 0; border: 0; border-radius: 14px; background: none; color: inherit; font: 700 13.5px/1 var(--fig); }
 .mhauteurs button[aria-checked=true] { background: var(--sel); color: var(--on-sel); }
 .mapwrap .ic { transition: none; }
@@ -655,7 +655,7 @@ body[data-view=map]::before, body[data-view=nav]::before, body[data-view=vol]::b
 .vmk .fl { flex: none; overflow: visible; }
 .vmk b { margin-left: -1px; font: 700 12.5px/22px var(--fig); color: var(--map-ink); text-shadow: var(--map-halo); white-space: nowrap; }
 .vmk b.lim1 { color: var(--lim1-ink); } .vmk b.lim2 { color: var(--lim2-ink); }
-.mk .sta { cursor: pointer; transition: translate .16s ease-out; } .mk .sta.cachee { visibility: hidden; }
+.mk .sta { cursor: pointer; } .mk .sta.cachee { visibility: hidden; }
 /* Pastille décalée pour laisser voir un aérodrome ou une étiquette : sa pointe garde l'endroit de la mesure */
 .sta[data-pointe=bas]::before, .sta[data-pointe=haut]::before, .sta[data-pointe=gauche]::before, .sta[data-pointe=droite]::before { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 1px; background: inherit; }
 .sta[data-pointe=bas]::before { transform: translate(var(--px), 11px) rotate(45deg); }
@@ -664,6 +664,7 @@ body[data-view=map]::before, body[data-view=nav]::before, body[data-view=vol]::b
 .sta[data-pointe=droite]::before { left: calc(100% - 1px); transform: rotate(45deg); }
 .amk { position: absolute; left: -11px; top: -11px; height: 22px; display: flex; align-items: center; gap: 2px; cursor: pointer; color: var(--amk); }
 .amk.g { left: auto; right: -11px; flex-direction: row-reverse; } .amk.nu span { display: none; }
+.amk.b span, .amk.h span { position: absolute; left: 11px; transform: translateX(-50%); } .amk.b span { top: 22px; } .amk.h span { bottom: 22px; }
 .amk.ulm { color: var(--amk-ulm); } .amk.heli { color: var(--amk-heli); }
 .amk circle { fill: var(--amk-bg); stroke: currentColor; stroke-width: 1.8; } .amk path { stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; } .amk .piste { stroke-width: 3.4; stroke-linecap: butt; }
 .amk span { display: flex; align-items: center; gap: 4px; font: 700 11.5px/16px var(--fig); white-space: nowrap; text-shadow: var(--map-halo); }
@@ -687,7 +688,7 @@ body[data-view=map]::before, body[data-view=nav]::before, body[data-view=vol]::b
 .ze { font: 700 11.5px/14px var(--fig); padding: 2px 0; text-shadow: var(--map-halo); }
 
 /* sur une photo ou une image satellite : encre claire et halo sombre, quel que soit le thème */
-.mapwrap[data-image] :is(.leaflet-marker-pane, .leaflet-noms-pane, .leaflet-etiquettes-pane, .leaflet-control-container), .mapwrap[data-image] .mhauteurs small {
+.mapwrap[data-image] :is(.leaflet-marker-pane, .leaflet-noms-pane, .leaflet-etiquettes-pane, .leaflet-control-container) {
   --map-ink: #fff; --map-halo: 0 0 2px #0b1626, 0 0 3px #0b1626, 0 0 5px #0b1626; --lim1-ink: #ffc061; --lim2-ink: #ff9a92; --nom: #fff; --nom-eau: #c4e2f8; --nom-bois: #cdebd3;
   --amk: #bcdaff; --amk-ulm: #dcbffa; --amk-heli: #d3dce6; --amk-bg: #0f1c2e; --g0: #06131f; --g1: #06131f; --g2: #06131f; --g3: #06131f; --g4: #06131f; --g5: #06131f; --g6: #06131f; --g7: #06131f; --g8: #06131f;
 }
@@ -738,7 +739,7 @@ body[data-view=map]::before, body[data-view=nav]::before, body[data-view=vol]::b
 .fonds :is(canvas, img) { width: 100%; aspect-ratio: 1; border-radius: 15px; object-fit: cover; background: var(--fill); }
 .fonds button[aria-checked=true] { color: var(--ink); } .fonds button[aria-checked=true] :is(canvas, img) { box-shadow: 0 0 0 2.5px var(--sheet), 0 0 0 5px var(--accent); }
 .carteclefs { margin-top: 12px; }
-.carteclefs li > .clef { flex: none; position: relative; display: flex; align-items: center; justify-content: center; transform: none; width: 46px; height: 30px; border-radius: 0; background: none; } .carteclefs .clef.sta { height: 26px; border-radius: 13px; background: #fff; }
+.carteclefs li > .clef { flex: none; position: relative; display: flex; align-items: center; justify-content: center; transform: none; width: 52px; height: 30px; border-radius: 0; background: none; } .carteclefs .clef.sta { height: 26px; border-radius: 13px; background: #fff; }
 .carteclefs .clef .ic { width: 26px; height: 26px; color: var(--accent); } .clef b { font: 700 16px/1 var(--fig); } .carteclefs .clef b.lim2 { color: var(--lim2-ink); }
 .clef path { fill: none; stroke-width: 1.9; } .clef .zn { stroke: var(--air-no); } .clef .zc { stroke: var(--air-care); } .clef .zb { stroke: var(--air-free); stroke-width: 1.8; } .clef .d { stroke-width: 8; stroke-dasharray: 1.4 5; } .clef .t { stroke-dasharray: 9 4; }
 .carteclefs .amk { position: static; }

@@ -209,7 +209,8 @@ export function noms(T) {
         if (angle > 90) angle -= 180;
         if (angle < -90) angle += 180;
       }
-      out.push({ nom, x: milieu[0], y: milieu[1], angle, ...q });
+      // « la Tremblade » est une ville : La Tremblade ; « la Seudre » reste une rivière
+      out.push({ nom: q.genre === 'ville' ? nom[0].toUpperCase() + nom.slice(1) : nom, x: milieu[0], y: milieu[1], angle, ...q });
     }
   };
   lireNoms('toponyme_localite_ponc', (typo, symbo) => {
