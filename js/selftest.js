@@ -12,7 +12,8 @@ import { isNum, esc, wallTimes } from './util.js';
 const wall = (j) => wallTimes(j.hourly.time, j.utc_offset_seconds || 0, j.timezone || null);
 import { latticePoints, buildFieldUrl, parseFieldBatch, levelsAt, windAt, surfaceAt, recordTimes, lattice } from './grid.js';
 import { analyse, limitAmslFt, limitText, heightText, dataAgeDays, ACCESS_NAME } from './airspace.js';
-import { WG_MODELS, fetchExtras, parseExtras, profileAt, renderWindgram, renderSounding, soundingRange } from './windgram.js';
+import { WG_MODELS, fetchExtras, parseExtras, profileAt } from './windgram.js';
+import { PORTEES, journee, sceneWg, airSvg } from './wgscene.js';
 
 const POINTS = [
   { name: 'La Rochelle (côte)', lat: 46.1603, lon: -1.1511 },
@@ -271,16 +272,36 @@ async function checkWindgram(p, d) {
     });
     ok(hours > 24, `${label} : complément sur ${hours} h seulement`);
     const cols = buildColumns(d, d.dates[0], st, '');
-    const wg = renderWindgram({ md, ext, cols, st, top: 4000, sel: cols.list[Math.min(12, cols.list.length - 1)].t, width: 360 });
-    ok(!/NaN|undefined|Infinity/.test(wg.svg), `${label} : windgram avec une valeur invalide`);
-    const ks = cols.list.map((c) => md.idx.get(c.t)).filter((x) => x != null);
-    if (ks.length) {
-      const sd = renderSounding({ md, ext, k: ks[Math.min(12, ks.length - 1)], st, top: 4000, width: 360, xr: soundingRange(md, ext, ks, 4000) });
-      ok(!/NaN|undefined|Infinity/.test(sd.svg), `${label} : émagramme avec une valeur invalide`);
+    const ts = cols.list.map((c) => c.t);
+    const sel = Math.min(12, ts.length - 1);
+    const W = 393;
+    const H = 580;
+    const sain = (h) => !/NaN|undefined|Infinity/.test(h);
+    let fleches = 0;
+    for (const portee of [1500, 4000]) {
+      const zs = PORTEES.m[portee];
+      const J = journee({ md, ext, times: ts, zs });
+      // Chaque flèche du Windgram : le vent du modèle à cette hauteur (10 m au sol, interpolé entre deux niveaux au-dessus),
+      // et rien là où le modèle n'a pas de donnée
+      J.forEach((q, i) => {
+        const k = md.idx.get(ts[i]);
+        const pr = k == null ? null : profileAt(md, ext, k).wind;
+        zs.forEach((z, b) => {
+          const r = k == null ? null : b === 0 ? (isNum(md.w10[k]) && isNum(md.d10[k]) ? { speed: md.w10[k], dir: md.d10[k] } : null) : interpolateProfile(pr, z);
+          const f = q.vents[b];
+          if (!r) { ok(!f, `${label} ${ts[i]} ${z} m : flèche sans donnée`); return; }
+          fleches++;
+          ok(f && Math.abs(f.v - r.speed) < 1e-9 && (r.speed < 0.5 || angDiff(f.d, r.dir) < 1e-6), `${label} ${ts[i]} ${z} m : flèche ${f && f.v} ≠ ${r.speed}`);
+        });
+      });
+      const sc = sceneWg({ J, zs, W, H, YS: [H - 35, ...Array.from({ length: 9 }, (_, n) => H - 66 - ((H - 266) / 8) * n)], bord: H - 6, x0: 20, x1: W - 20, axe: 31, nues: 160, titres: 150, sel, rang: 3, limite: 25, unit: 'kmh', unite: 'm', memo: new Map() });
+      ok(sain(sc.svg + sc.chiffres + sc.regle + sc.axe + sc.etiquettes), `${label} : windgram ${portee} m avec une valeur invalide`);
     }
+    const air = airSvg({ profils: ts.map((t) => { const k = md.idx.get(t); return k == null ? null : profileAt(md, ext, k); }), i: sel, W, top: 4000, unite: 'm', limite: 25, unit: 'kmh' });
+    ok(air == null || sain(air), `${label} : air étage par étage avec une valeur invalide`);
     const lp = (set) => [...set].sort((a, b) => b - a).join(', ') || 'aucun';
     const how = r.mode === 'full' ? 'complet' : r.mode === 'lite' ? 'sans les niveaux ajoutés' : 'sans les nuages';
-    lines.push(`${label} : complément ${how} sur ${hours} h · humidité ${lp(rh)} hPa · nuages ${lp(cc)} hPa · vent ajouté ${lp(added)} hPa · vent jusqu'à ${Math.round(topH)} m sol`);
+    lines.push(`${label} : complément ${how} sur ${hours} h · humidité ${lp(rh)} hPa · nuages ${lp(cc)} hPa · vent ajouté ${lp(added)} hPa · vent jusqu'à ${Math.round(topH)} m sol · ${fleches} flèches vérifiées`);
   }
   return { res, lines };
 }

@@ -149,7 +149,9 @@ test('résumé des mesures : dit s\'il manque la mesure, la station proche ou la
   assert.deepEqual(resume([]), { cls: '', text: 'Pas de mesure disponible pour l’instant.' });
   // seule station : un aérodrome à 48 km
   const loin = near.filter((s) => s.id === 'LFBH');
-  assert.equal(resume(compareStations(loin, fcFor(10, 14), ['LFBH'])).text, 'Pas de station assez proche (25 km) pour corriger la prévision.');
+  assert.equal(resume(compareStations(loin, fcFor(40, 60), ['LFBH'])).text, 'Pas de station assez proche (25 km) pour corriger la prévision.');
+  // la même, quand elle mesure plus que prévu : c'est dit, sans corriger la prévision
+  assert.equal(resume(compareStations(loin, fcFor(10, 14), ['LFBH'])).text, 'Pas de station assez proche (25 km) pour corriger la prévision. Plus loin, La Rochelle–Île de Ré (LFBH) mesure plus que prévu : rafales 33 au lieu de 14.');
   // balise à 1 km, mais aucune prévision à la même heure (prévision gardée trop ancienne, ou non reçue)
   for (const cmp of [compareStations(near, null, null), compareStations(near, Object.fromEntries(MODELS.map((m) => [m.key, [{ time: ['2026-11-28T07:00'], w: [9], g: [12] }]])), ['pp2071'])]) {
     assert.equal(cmp[0].nModels, 0);
@@ -161,7 +163,7 @@ test('résumé des mesures : dit s\'il manque la mesure, la station proche ou la
   // prévision à la même heure : la phrase habituelle
   const ok = resume(compareStations(near, fcFor(10, 14), ['pp2071']));
   assert.equal(ok.cls, 'ok');
-  assert.equal(ok.text, 'Les mesures proches confirment la prévision (aucune ne dépasse de plus de 15 % le modèle le plus fort). Près du terrain : MAC17, 11 km/h, rafales 15.');
+  assert.equal(ok.text, 'Les plus proches confirment la prévision. Près du terrain : MAC17, 11 km/h, rafales 15.');
   // mesure plus forte que prévu : l'alerte de majoration passe avant tout
   const fort = resume(compareStations(near, fcFor(8, 11), ['pp2071']));
   assert.equal(fort.cls, 'warn');

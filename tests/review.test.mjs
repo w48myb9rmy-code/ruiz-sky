@@ -317,7 +317,7 @@ test('navigation : passer juste au-dessus d\'une zone interdite, ou la frôler �
   const ev = evaluateRoute([H, at(-5), at(5)], base({ zones: [square('R BASSE', 0, 6, 2, [0, 1, 0], [700, 1, 1])], groundFt: 0 }));
   assert.equal(ev.level <= NAV.CARE, true);
   const ev2 = evaluateRoute([at(-5), at(5)], base({ zones: [low], groundFt: 0 }));
-  assert.equal(issue(ev2, /passe à moins de 290 ft au-dessus de R BASSE \(interdit pour toi en dessous\)/).level, NAV.CARE);
+  assert.equal(issue(ev2, /passe à moins de 290 ft au-dessus de R Basse \(interdit pour toi en dessous\)/).level, NAV.CARE);
 });
 
 test('navigation : aérodromes et parachutage sur la route', () => {
@@ -329,12 +329,12 @@ test('navigation : aérodromes et parachutage sur la route', () => {
   assert.equal(airportsAlong(w, at(5, -4), at(15, -4), 300).length, 0);
   assert.equal(airportsAlong(w, at(5, -1), at(15, -1), 800).length, 0, 'au-dessus des circuits');
   const ev = evaluateRoute([H, at(9, -1)], base({ airports: APTS }));
-  const x = issue(ev, /passe à 1,[0-4] km de l'aérodrome MARENNES \(LFJI\) : sans radio, reste à l'écart de son circuit de piste/);
+  const x = issue(ev, /passe à 1,[0-4] km de l'aérodrome Marennes \(LFJI\) : sans radio, reste à l'écart de son circuit de piste/);
   assert.ok(x && x.level === NAV.CARE, JSON.stringify(ev.issues));
-  assert.ok(!issue(ev, /MA BASE ULM/), 'le terrain de départ ne s\'alerte pas lui-même');
+  assert.ok(!issue(ev, /MA BASE ULM/i), 'le terrain de départ ne s\'alerte pas lui-même');
   // Parachutage : signalé à 3 km, même en croisière haute
   const ev2 = evaluateRoute([at(3, 5), at(3, 20)], base({ airports: APTS, machine: { ...DEFAULT_MACHINE, cruiseM: 1000 } }));
-  assert.match(issue(ev2, /ROYAN MEDIS/).text, /passe à 3,0 km de ROYAN MEDIS \(LFCY\), terrain avec parachutage : passe au large/);
+  assert.match(issue(ev2, /Royan Medis/).text, /passe à 3,0 km de Royan Medis \(LFCY\), terrain avec parachutage : passe au large/);
   assert.ok(!issue(evaluateRoute([H, at(5)], base({ airports: APTS })), /aérodrome|parachutage/), 'route loin de tout aérodrome');
 });
 
@@ -376,8 +376,8 @@ test('vol : aérodrome et parachutage proches', () => {
   const a = airportAlerts(w, at(8.5), 200);
   assert.equal(a.length, 1);
   assert.equal(a[0].level, ALERT.WARN);
-  assert.match(a[0].text, /Aérodrome MARENNES \(LFJI\) à 1,5 km, direction N : reste à l'écart de son circuit de piste\./);
-  assert.match(airportAlerts(w, at(0, 12), 1500)[0].text, /Parachutage à ROYAN MEDIS \(LFCY\), à 3,0 km, direction E : éloigne-toi\./);
+  assert.match(a[0].text, /Aérodrome Marennes \(LFJI\) à 1,5 km, direction N : reste à l'écart de son circuit de piste\./);
+  assert.match(airportAlerts(w, at(0, 12), 1500)[0].text, /Parachutage à Royan Medis \(LFCY\), à 3,0 km, direction E : éloigne-toi\./);
   assert.equal(airportAlerts(w, H, 200).length, 0);
   assert.equal(airportAlerts([], H, 200).length, 0);
 });

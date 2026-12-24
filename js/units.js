@@ -25,7 +25,6 @@ export function fmtSpeed(kmh, unit) {
 }
 
 export const mToFt = (m) => m / M_PER_FT;
-export const ftToM = (ft) => ft * M_PER_FT;
 
 // Hauteur arrondie : 50 m ou 100 ft
 export function fmtHeight(m, unit) {

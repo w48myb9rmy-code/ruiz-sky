@@ -18,9 +18,10 @@ test('liens vers un autre site : toujours dans un nouvel onglet (un toucher par 
     assert.match(a, /target="_blank"/, a);
     assert.match(a, /rel="noopener"/, a);
   }
-  // crédits des fonds de carte, du radar et de Leaflet, écrits par le code
+  // crédits des fonds de carte et du radar, écrits par le code (Leaflet est cité au bas de la page et dans l'aide)
   const credits = [lire('js/config.js'), CARTE].flatMap((src) => [...src.matchAll(/<a href="https?:[^>]+>/g)].map((m) => m[0]));
-  assert.ok(credits.length >= 5, 'IGN (plan et photo), OpenStreetMap, Leaflet, RainViewer');
+  assert.ok(credits.length >= 4, 'IGN (plan et photo), OpenStreetMap, RainViewer');
+  assert.match(HTML, /affichage <a href="https:\/\/leafletjs\.com\/"/);
   for (const a of credits) assert.match(a, /target="_blank" rel="noopener"/, a);
 });
 
@@ -36,8 +37,8 @@ test('changer de terrain pendant un téléchargement : la prévision du nouveau 
   assert.match(corps, /if \(loc === S\.loc\) S\.lastError = /, 'une erreur de l’ancien lieu ne s’affiche pas sur le nouveau');
 });
 
-test('vol : la position refusée s’écrit en haut de la carte, la trace est gardée quand l’appli passe en arrière-plan', () => {
-  assert.match(VOL, /F\.pos \? '<p class="l0">Aucune alerte\.<\/p>' : F\.gpsError \? `<p class="l1">\$\{esc\(F\.gpsError\)\}<\/p>`/);
+test('vol : la position refusée s’écrit sur la carte, avec sa raison ; la trace est gardée quand l’appli passe en arrière-plan', () => {
+  assert.match(VOL, /F\.pos \? `<p class="l0">[^`]*Aucune alerte<\/span><\/p>` : F\.gpsError \? `<p class="l1">[^`]*<b>Pas de position<\/b> <span>\$\{esc\(F\.gpsError\)\}<\/span>/);
   assert.doesNotMatch(VOL, /Réglages › Safari › Position/, 'ce chemin n’existe plus depuis iOS 18');
   assert.match(VOL, /Réglages › Confidentialité et sécurité › Service de localisation/);
   assert.match(VOL, /visibilitychange[\s\S]{0,200}else saveCurrent\(\);/);
@@ -49,7 +50,7 @@ test('manifeste : mêmes couleurs que l’en-tête, même description que la pag
   const hdr = lire('css/app.css').match(/--hdr1: (#[0-9a-f]{6})/)[1];
   assert.equal(man.theme_color, hdr);
   assert.equal(man.background_color, hdr);
-  assert.match(HTML, new RegExp(`<meta name="theme-color" content="${hdr}" media="\\(prefers-color-scheme: light\\)">`));
+  assert.match(HTML, new RegExp(`<meta name="theme-color" content="${hdr}">`));
   assert.equal(HTML.match(/<meta name="description" content="([^"]+)">/)[1], man.description);
 });
 
@@ -63,6 +64,7 @@ test('écritures d’aviation : niveau de vol à trois chiffres, vent du nord à
 
 test('page : image satellite avec une source dès le départ, titres et phrases sans coupure dans « au-dessus »', () => {
   assert.match(HTML, /<img id="satImg" src="data:image\/gif;base64,[^"]+" alt=/);
-  assert.match(HTML, /<h2>Espace aérien <span class="nb">au-dessus<\/span> du terrain<\/h2>/);
+  assert.match(HTML, /<h2>L’espace aérien <span class="nb">au‑dessus<\/span> du terrain<\/h2>/);
+  assert.doesNotMatch(HTML.slice(HTML.indexOf('<body>')).replace(/<[^>]*>/g, ''), /\bau-d(essus|elà|essous)/i, '« au‑dessus » ne se coupe pas en fin de ligne');
   assert.doesNotMatch(HTML, /&nbsp;/, 'une seule écriture de l’espace insécable dans la page');
 });

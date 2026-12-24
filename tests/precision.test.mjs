@@ -11,7 +11,8 @@ import { evaluateHour, defaultProfile, dayWhy, REASON_LABELS, LOW_CLOUD_MIN, LEV
 import { parseAll, buildUrl, buildEnsembleUrl, buildHumidityUrl, attachHumidity, humiditySource, HUM_MIN_P } from '../js/meteo.js';
 import { buildExtrasUrl } from '../js/windgram.js';
 import { stationForecastUrl } from '../js/obs.js';
-import { buildSlots, slotWhy } from '../js/ui.js';
+import { slotWhy, slotSummary } from '../js/ui.js';
+import { jourCourt } from '../js/phrases.js';
 import { renderPrevol, prevolState } from '../js/prevol.js';
 import { MODELS, ENSEMBLES } from '../js/config.js';
 
@@ -230,18 +231,19 @@ test('créneaux : la raison est écrite sous chaque jour sans créneau vert, pas
   assert.deepEqual(slotWhy(red, '2026-12-03', '2026-12-03T11:05').length, 2, 'un autre jour : toutes ses heures');
   assert.deepEqual(slotWhy(green, '2026-12-04', '2026-12-04T08:10'), []);
   assert.deepEqual(slotWhy(none, '2026-12-04', '2026-12-04T08:10'), []);
-  const html = buildSlots([red, green, none], '2026-12-04', '2026-12-04T08:10', 0);
-  assert.match(html, /<span class="stxt"><span class="ss v1">Au mieux limite : vers 11 h<\/span><span class="sw"><b class="v2">Rouge<\/b> : brouillard, nuages bas<\/span><span class="sw"><b class="v1">Orange<\/b> : air très humide<\/span><\/span>/);
-  assert.match(html, /<span class="stxt"><span class="ss v0">Dans tes limites : vers 10 h<\/span><\/span>/);
-  assert.match(html, /<span class="ss v3">Pas de données<\/span><\/span>/);
-  assert.equal((html.match(/class="sw"/g) || []).length, 2);
+  // En toutes lettres sous le ruban, et en très court sous chaque jour
+  assert.equal(slotSummary(red.slots).text, 'Au mieux limite : vers 11 h');
+  assert.equal(slotSummary(green.slots).text, 'Dans tes limites : vers 10 h');
+  assert.deepEqual([red, green, none].map((d) => jourCourt(d).texte), ['limite', 'vers 10 h', 'pas de données']);
+  assert.deepEqual([red, green, none].map((d) => jourCourt(d).cls), ['v1', 'v0', 'v3']);
 });
 
 test('Prévol : la raison du verdict de l\'heure est écrite quand elle est donnée', () => {
   const st = prevolState(null, '2026-12-04');
-  const html = renderPrevol(st, { place: 'Arvert', verdict: { level: 2, sym: '✕', name: 'Hors limites', when: 'Maintenant (10 h–11 h)', why: 'brouillard, nuages bas' } });
-  assert.match(html, /<li><span>Pourquoi<\/span><b>brouillard, nuages bas<\/b><\/li>/);
-  assert.ok(!/Pourquoi/.test(renderPrevol(st, { place: 'Arvert', verdict: { level: 0, sym: '✓', name: 'Dans tes limites', when: 'Maintenant (10 h)' } })));
+  const html = renderPrevol(st, { place: 'Arvert', verdict: { level: 2, name: 'Hors limites', when: 'Maintenant (10 h–11 h)', why: 'brouillard, nuages bas' } });
+  assert.match(html, /<dt>Maintenant \(10 h–11 h\)<\/dt><dd>Hors limites<small>brouillard, nuages bas<\/small><\/dd>/);
+  const bon = renderPrevol(st, { place: 'Arvert', verdict: { level: 0, name: 'Dans tes limites', when: 'Maintenant (10 h)' } });
+  assert.match(bon, /<dt>Maintenant \(10 h\)<\/dt><dd>Dans tes limites<\/dd>/);
 });
 
 // ---------------------------------------------------------------- téléchargement de l'humidité

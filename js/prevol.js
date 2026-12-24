@@ -1,14 +1,16 @@
 // RUIZ SKY — onglet Prévol : tout ce qu'il faut faire avant de voler en paramoteur, dans l'ordre.
+// Un point à la fois, sur sa carte ; l'aile se gonfle d'un caisson à chaque point vérifié. Dessous, la liste complète.
 // Chaque point a un identifiant stable (les cases cochées sont gardées pour la journée sous ces clés).
 // go : onglet de l'appli à ouvrir ; href : lien officiel (vérifié). Le texte reste général : la notice
 // du matériel, la formation et le moniteur priment.
 import { esc, icon } from './util.js';
+import { DESSUS, BORD, SUSPENTES } from './caissons.js';
 
 const L = {
-  meteo: { href: 'https://aviation.meteo.fr/', label: 'Météo aéronautique officielle' },
-  sofia: { href: 'https://sofia-briefing.aviation-civile.gouv.fr/', label: 'NOTAM : SOFIA-Briefing' },
-  sia: { href: 'https://www.sia.aviation-civile.gouv.fr/', label: 'SIA (cartes AZBA, carte OACI)' },
-  memo: { href: 'https://ffplum.fr/images/pdf/MEMO_BD.pdf', label: 'Mémo sécurité du pilote ULM (FFPLUM)' },
+  meteo: { href: 'https://aviation.meteo.fr/', label: 'Météo aéronautique officielle', court: 'Météo officielle' },
+  sofia: { href: 'https://sofia-briefing.aviation-civile.gouv.fr/', label: 'NOTAM : SOFIA-Briefing', court: 'SOFIA-Briefing' },
+  sia: { href: 'https://www.sia.aviation-civile.gouv.fr/', label: 'SIA (cartes AZBA, carte OACI)', court: 'Cartes du SIA' },
+  memo: { href: 'https://ffplum.fr/images/pdf/MEMO_BD.pdf', label: 'Mémo sécurité du pilote ULM (FFPLUM)', court: 'Mémo FFPLUM' },
 };
 
 export const PREVOL = [
@@ -19,10 +21,10 @@ export const PREVOL = [
       { id: 'situation', t: 'Situation météo générale et tendance', d: 'Front, dépression ou anticyclone ? Une perturbation qui arrive, une dégradation dans la journée ou un changement de masse d\'air, c\'est souvent là que les conditions tournent. Lis la tendance sur plusieurs jours.', go: 'forecast', links: ['meteo'] },
       { id: 'verdict', t: 'Créneaux et verdict de ton terrain', d: 'Le verdict compare chaque heure à tes limites, au pire des cinq modèles. Ne retiens que les heures vertes ; une heure orange se décide sur place, avec ton moniteur. Des modèles en désaccord veulent dire une prévision incertaine : prudence.', go: 'forecast' },
       { id: 'vent-sol', t: 'Vent au sol : moyen, rafales, écart', d: 'Vent moyen et rafales dans tes limites (Réglages › Mon profil). L\'écart entre les rafales et le vent moyen dit si l\'air est agité : plus il est grand, plus le décollage à pied est difficile. Regarde aussi les heures suivantes : un vent qui forcit juste après ton décollage compte autant que celui du moment.', go: 'forecast' },
-      { id: 'vent-alti', t: 'Vent en altitude et cisaillement', d: 'Vent à 300, 500 et 1 000 m (Vent / Alti, Windgram). Un vent qui forcit vite ou tourne fort avec la hauteur secoue l\'aile. Un vent fort en altitude réduit ta vitesse sol face au vent : le retour peut devenir impossible. Pars de préférence face au vent, pour rentrer vent arrière.', go: 'windgram' },
-      { id: 'thermiques', t: 'Thermiques et turbulence', d: 'Par beau temps, le soleil chauffe le sol et l\'air devient agité de la fin de matinée au milieu d\'après-midi (ligne « Thermiques »). En paramoteur, surtout en débutant, préfère le début de matinée et la fin de journée, quand l\'air est calme.', go: 'forecast' },
+      { id: 'vent-alti', t: 'Vent en altitude et cisaillement', d: 'Vent à 300, 500 et 1 000 m (Prévision, Windgram). Un vent qui forcit vite ou tourne fort avec la hauteur secoue l\'aile. Un vent fort en altitude réduit ta vitesse sol face au vent : le retour peut devenir impossible. Pars de préférence face au vent, pour rentrer vent arrière.', go: 'windgram' },
+      { id: 'thermiques', t: 'Thermiques et turbulence', d: 'Par beau temps, le soleil chauffe le sol et l\'air devient agité de la fin de matinée au milieu d\'après-midi (la bosse jaune du Windgram). En paramoteur, surtout en débutant, préfère le début de matinée et la fin de journée, quand l\'air est calme.', go: 'forecast' },
       { id: 'brise', t: 'Brise de mer, près de la côte', d: 'Par beau temps, la terre chauffe plus vite que la mer : en fin de matinée et l\'après-midi, un vent venu de la mer peut se lever et forcir en quelques dizaines de minutes, même après un matin calme. Suis le vent au sol heure par heure, en force et en direction.', go: 'forecast' },
-      { id: 'orages', t: 'Nuages, pluie, orages', d: 'Pas de vol sous la pluie ni à l\'approche d\'une averse : une aile mouillée vole mal. Cumulus qui grossissent vite, nuages en tours, pictogramme « averse orageuse possible » ou CAPE élevée (Ciel et air) : risque d\'orage, avec des rafales violentes jusqu\'à plusieurs kilomètres du nuage. On reste au sol.', go: 'forecast' },
+      { id: 'orages', t: 'Nuages, pluie, orages', d: 'Pas de vol sous la pluie ni à l\'approche d\'une averse : une aile mouillée vole mal. Cumulus qui grossissent vite, nuages en tours, pictogramme « averse orageuse possible » ou CAPE élevée (Prévision, « Le ciel ») : risque d\'orage, avec des rafales violentes jusqu\'à plusieurs kilomètres du nuage. On reste au sol.', go: 'forecast' },
       { id: 'visi', t: 'Visibilité et plafond', d: 'Brume, brouillard (fréquent le matin près des marais et des estuaires), nuages bas : il faut voir loin, rester en vue du sol et loin des nuages. Regarde la visibilité et la base des nuages, et les METAR des aérodromes voisins.', go: 'forecast' },
       { id: 'officiel', t: 'Croise avec la météo aéronautique officielle', d: 'TEMSI (temps significatif), WINTEM (vents en altitude), METAR et TAF des aérodromes proches. Si les sources ne disent pas la même chose, retiens la plus défavorable.', links: ['meteo'] },
     ],
@@ -64,7 +66,7 @@ export const PREVOL = [
     id: 'site', title: 'Sur le terrain : observer avant de déballer',
     intro: 'Le vent réel décide, pas la prévision.',
     items: [
-      { id: 'vent-reel', t: 'Observe le vent 10 à 15 minutes', d: 'Manche à air, arbres, herbe, eau : force, direction, régularité. Compare avec la prévision et les balises voisines (Mesures en direct). Rafales ou vent qui tourne : on attend, ou on remballe.', go: 'forecast' },
+      { id: 'vent-reel', t: 'Observe le vent 10 à 15 minutes', d: 'Manche à air, arbres, herbe, eau : force, direction, régularité. Compare avec la prévision et les balises voisines (Prévision, « Les mesures autour de toi »). Rafales ou vent qui tourne : on attend, ou on remballe.', go: 'forecast' },
       { id: 'ciel', t: 'Regarde le ciel', d: 'Nuages qui grossissent, voile qui s\'épaissit, nuages bas, brume : le ciel change souvent plus vite que la prévision.' },
       { id: 'obstacles', t: 'Turbulence derrière les obstacles', d: 'Haies, bois, bâtiments et reliefs créent des remous sous le vent, loin derrière eux (plusieurs fois leur hauteur). Décolle et pose loin de leur sillage.' },
       { id: 'piste', t: 'Inspecte la zone de décollage', d: 'Longueur suffisante, sol sans trou, cailloux, herbe haute, boue ni flaque, pente douce, axe face au vent ; rien en bout de piste, surtout pas de ligne électrique, ni arbre ni clôture.' },
@@ -166,50 +168,106 @@ export function prevolProgress(state) {
 const TAB_LABEL = { forecast: 'Prévision', windgram: 'Windgram', map: 'Carte', nav: 'Nav', vol: 'Vol' };
 const TAB_ICON = { forecast: 'i-sock', windgram: 'i-wgram', map: 'i-map', nav: 'i-route', prevol: 'i-prevol', vol: 'i-wing' };
 
-// Page Prévol. today : { place, verdict: { level, sym, name, when, why }, slots: { cls, text }, ja: 'HH:MM → HH:MM', jaLeft }
-// (chaque clé est facultative). opts.views : onglets affichés dans la barre du bas (par défaut tous) ;
-// pas de bouton vers un onglet masqué. opts.open : partie à ouvrir (par défaut la première à finir).
+// Point à montrer sur la carte : le premier non coché de la partie choisie, sinon de la première partie à finir après elle
+export function prevolPoint(state, sec = null) {
+  const reste = (s) => s.items.find((it) => !state.done[`${s.id}.${it.id}`]);
+  const n = Math.max(0, PREVOL.findIndex((s) => s.id === sec));
+  for (let k = 0; k < PREVOL.length; k++) {
+    const s = PREVOL[(n + k) % PREVOL.length];
+    const it = reste(s);
+    if (it) return { s, it, key: `${s.id}.${it.id}`, rang: s.items.indexOf(it) + 1 };
+  }
+  return null; // tout est vérifié
+}
+
+// Les premières phrases d'une explication, entières (au moins une idée complète) ; le reste se déplie
+export function debut(texte, n = 160) {
+  let out = '';
+  for (const p of texte.match(/[^.!?…]*(?:[.!?…]+(?!\s|$)[^.!?…]*)*(?:[.!?…]+|$)/g).map((x) => x.trim()).filter(Boolean)) {
+    if (out.length > 60 && out.length + p.length > n) break;
+    out += (out ? ' ' : '') + p;
+  }
+  return [out, texte.slice(out.length).trim()];
+}
+
+const actions = (it, shown, court = false) => {
+  const L1 = [];
+  if (it.go && shown(it.go)) L1.push(`<button type="button" class="pvlien" data-go="${it.go}">${icon(TAB_ICON[it.go])}Ouvrir ${TAB_LABEL[it.go]}</button>`);
+  for (const l of it.links || []) L1.push(`<a class="pvlien" href="${L[l].href}" target="_blank" rel="noopener"${court ? ` aria-label="${esc(L[l].label)}"` : ''}>${esc(court ? L[l].court : L[l].label)}${icon('i-link')}</a>`);
+  return L1.length ? `<p class="pvliens">${L1.join('')}</p>` : '';
+};
+
+// L'aile : caissons gonflés (orange), ceux de la partie en cours (plus clairs), le prochain (il respire), les autres
+export function aileHtml(n, partie, neuf) {
+  const d = (T, a, b) => T.slice(a, b).join('') || 'M0 0';
+  const fin = Math.min(63, n + partie);
+  return `<svg class="pvaile" viewBox="0 0 350 232" role="img" aria-label="Ton aile se gonfle : ${n} caissons sur 63">`
+    + `<path class="sus" d="${SUSPENTES}"/><g class="vide"><path class="t" d="${d(DESSUS, fin, 63)}"/><path class="b" d="${d(BORD, fin, 63)}"/></g>`
+    + `<g class="ici"><path class="t" d="${d(DESSUS, n, fin)}"/><path class="b" d="${d(BORD, n, fin)}"/></g>`
+    + `<g class="plein"><path class="t" d="${d(DESSUS, 0, n)}"/><path class="b" d="${d(BORD, 0, n)}"/></g>`
+    + (neuf && n ? `<path class="neuf" d="${DESSUS[n - 1]}${BORD[n - 1]}"/>` : '')
+    + (n < 63 ? `<path class="souffle" d="${DESSUS[n]}${BORD[n]}"/>` : '')
+    + '<path class="main" d="M164.5 210v22M184.5 210v22"/><image class="pvpilote" href="img/pilote.svg" x="124" y="221" width="68.2" height="76"/></svg>';
+}
+
+// Page Prévol. today : { place, verdict: { level, name, when, why, court }, slots: { cls, text }, ja: 'HH:MM → HH:MM', jaLeft }
+// (chaque clé est facultative). opts.views : onglets affichés dans la barre du bas (par défaut tous) ; pas de bouton vers un
+// onglet masqué. opts.sec : partie choisie ; opts.open : partie dépliée dans la liste (aucune par défaut) ;
+// opts.suite : explication dépliée ; opts.neuf : un caisson vient de se gonfler.
 export function renderPrevol(state, today = {}, opts = {}) {
   const pr = prevolProgress(state);
   const views = opts.views || Object.keys(TAB_LABEL);
   const shown = (v) => v === 'forecast' || views.includes(v);
-  const firstOpen = opts.open || (PREVOL.find((s, i) => pr.sections[i].done < pr.sections[i].total) || PREVOL[0]).id;
-  const pct = Math.round((pr.done / pr.total) * 100);
+  const left = pr.total - pr.done;
+  const pt = prevolPoint(state, opts.sec);
   const out = [];
-  out.push(`<section class="block pvhead"><div class="bh"><h2>Prévol</h2><button type="button" class="infobtn" aria-expanded="false" aria-controls="hPv" aria-label="Explication : Prévol">${icon('i-info')}</button><p id="hPv" class="hint more" hidden>Tout ce qu'il faut faire avant de voler, dans l'ordre. Coche au fur et à mesure : un point coché se replie, les cases restent cochées pour la journée et repartent à zéro le lendemain. Touche un titre pour ouvrir ou fermer sa partie.</p></div>`
-    + `<div class="pvbar"><div class="pvprog" role="progressbar" aria-label="Points vérifiés" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}"><span style="width:${pct}%"></span></div>`
-    + `<b id="pvCount" class="pvcount${pr.done === pr.total ? ' done' : ''}">${pr.done} / ${pr.total}</b>`
-    + `<button type="button" class="btn small" data-pv="reset"${pr.done ? '' : ' disabled'}>Tout décocher</button></div></section>`);
-
-  // Aujourd'hui : ce que l'appli sait déjà
-  const rows = [];
-  if (today.place) rows.push(`<li><span>Terrain</span><b>${esc(today.place)}</b></li>`);
-  if (today.verdict) rows.push(`<li class="pvp"><span>${esc(today.verdict.when)}</span><b class="pvv v${today.verdict.level}">${esc(today.verdict.sym)} ${esc(today.verdict.name)}</b></li>`);
-  if (today.verdict && today.verdict.why) rows.push(`<li><span>Pourquoi</span><b>${esc(today.verdict.why)}</b></li>`);
-  if (today.slots) rows.push(`<li class="pvp"><span>Créneaux</span><b class="pvv ${esc(today.slots.cls)}">${esc(today.slots.text)}</b></li>`);
-  if (today.ja) rows.push(`<li><span>Jour aéronautique</span><b>${esc(today.ja)}${today.jaLeft ? ` <small>(${esc(today.jaLeft)})</small>` : ''}</b></li>`);
-  out.push(`<section class="block pvtoday"><h3>Aujourd'hui</h3>${rows.length ? `<ul class="pvfacts">${rows.join('')}</ul>` : '<p class="hint">Choisis un terrain pour voir ici son verdict et son jour aéronautique.</p>'}`
-    + `<p class="pvgo">${['forecast', 'map', 'nav'].filter(shown).map((v) => `<button type="button" class="btn small" data-go="${v}">${icon(TAB_ICON[v])}${TAB_LABEL[v]}</button>`).join('')}</p></section>`);
+  const k = pt ? PREVOL.indexOf(pt.s) : -1;
+  const v = today.verdict;
+  out.push('<div class="hero pvhero"><div class="ciel" id="pvCiel" aria-hidden="true"></div>'
+    + `<div class="pvtitres"><h1 id="pvCount">${pr.done}</h1><div><b>point${pr.done > 1 ? 's' : ''} sur ${pr.total}</b><span>${left ? `encore ${left} avant de décoller` : 'aile gonflée'}</span>`
+    + `${v ? `<button type="button" class="pilule v${v.level}" data-go="forecast">${icon(['v-ok', 'v-care', 'v-no', 'v-unk'][v.level])}${esc(v.court || v.name)}</button>` : ''}</div></div>`
+    + aileHtml(pr.done, pt ? pr.sections[k].total - pr.sections[k].done : 0, opts.neuf));
+  if (pt) {
+    const [a, b] = debut(pt.it.d);
+    out.push(`<section class="pvcarte" aria-labelledby="pvT"><p class="pvou"><span>${esc(pt.s.title)}</span><span>${pt.rang} sur ${pt.s.items.length}</span></p>`
+      + `<h2 id="pvT">${esc(pt.it.t)}</h2><p class="pvd">${esc(opts.suite ? pt.it.d : a)}${b && !opts.suite ? ' <button type="button" class="linkbtn" data-pv="suite">Lire la suite</button>' : ''}</p>`
+      + actions(pt.it, shown, true)
+      + `<div class="pvagir"><button type="button" class="btn" data-pv="retour" aria-label="Décocher le dernier point vérifié"${pr.done ? '' : ' disabled'}>${icon('i-undo')}</button>`
+      + `<button type="button" class="btn primary" data-pv="fait" data-key="${esc(pt.key)}" aria-describedby="pvT">${icon('v-ok')}C’est vérifié</button></div></section>`);
+  } else {
+    out.push('<section class="pvcarte" aria-labelledby="pvT"><p class="pvou"><span>Check final</span></p><h2 id="pvT">Un seul doute : on ne décolle pas</h2>'
+      + '<p class="pvd">Tout est vérifié. Le dernier mot te revient, sur le terrain, manche à air devant toi.</p>'
+      + `<div class="pvagir"><button type="button" class="btn" data-pv="retour" aria-label="Décocher le dernier point vérifié">${icon('i-undo')}</button>${shown('vol') ? `<button type="button" class="btn primary" data-go="vol">${icon('i-wing')}Passer en vol</button>` : ''}</div></section>`);
+  }
+  out.push('</div><div class="suite pvsuite">');
 
   PREVOL.forEach((s, i) => {
     const sp = pr.sections[i];
     const full = sp.done === sp.total;
+    const ici = i === k;
     const items = s.items.map((it) => {
       const key = `${s.id}.${it.id}`;
       const on = !!state.done[key];
-      const acts = [];
-      if (it.go && shown(it.go)) acts.push(`<button type="button" class="btn small" data-go="${it.go}">${icon(TAB_ICON[it.go])}Ouvrir ${TAB_LABEL[it.go]}</button>`);
-      for (const l of it.links || []) acts.push(`<a class="btn small" href="${L[l].href}" target="_blank" rel="noopener">${esc(L[l].label)}${icon('i-link')}</a>`);
       return `<li class="pvitem${on ? ' on' : ''}"><label><input type="checkbox" data-pv="${esc(key)}"${on ? ' checked' : ''}><span class="pvt">${esc(it.t)}</span></label>`
-        + `<p class="pvd">${esc(it.d)}</p>${acts.length ? `<p class="pvacts">${acts.join('')}</p>` : ''}</li>`;
+        + `<p class="pvd">${esc(it.d)}</p>${actions(it, shown)}</li>`;
     }).join('');
-    out.push(`<details class="block pvsec${full ? ' full' : ''}" data-sec="${s.id}"${s.id === firstOpen ? ' open' : ''}>`
-      + `<summary><span class="pvn" style="--p:${Math.round((sp.done / sp.total) * 100)}">${full ? icon('v-ok') : i + 1}</span><span class="pvst">${esc(s.title)}</span><span class="count${full ? ' done' : ''}">${sp.done}/${sp.total}</span></summary>`
-      + `<p class="hint pvintro">${esc(s.intro)}</p><ul class="pvlist">${items}</ul></details>`);
+    const cases = s.items.map((it) => `<i class="${state.done[`${s.id}.${it.id}`] ? 'f' : pt && pt.it === it ? 'p' : ''}"></i>`).join('');
+    out.push(`<details class="pvsec${full ? ' full' : ''}${ici ? ' ici' : ''}" data-sec="${s.id}"${s.id === opts.open ? ' open' : ''}>`
+      + `<summary><span class="pvn">${full ? icon('v-ok') : i + 1}</span><span class="pvst"><span>${esc(s.title)}</span><span class="pvcases" aria-hidden="true">${cases}</span></span><span class="pvc">${sp.done} / ${sp.total}</span></summary>`
+      + `<p class="pvintro">${esc(s.intro)}</p><ul class="pvlist">${items}</ul></details>`);
   });
 
-  const left = pr.total - pr.done;
-  out.push(`<section class="block pvend${left ? '' : ' ok'}"><p><b>${left ? `Encore ${left} point${left > 1 ? 's' : ''} à vérifier.` : 'Tout est vérifié. Bon vol !'}</b> ${left ? 'Tant qu\'un point n\'est pas vérifié, on ne décolle pas.' : 'Et si un doute apparaît d\'ici le décollage, on remballe.'}</p>`
-    + `<p class="fine">Cette liste ne remplace ni ta formation, ni la notice de ton matériel, ni ton moniteur. Pour aller plus loin : <a href="${L.memo.href}" target="_blank" rel="noopener">${esc(L.memo.label)}</a>.</p></section>`);
+  // Ce que l'appli sait déjà pour aujourd'hui
+  const rows = [];
+  const row = (t, d) => rows.push(`<div><dt>${esc(t)}</dt><dd>${d}</dd></div>`);
+  if (today.place) row('Terrain', esc(today.place));
+  if (v) row(v.when, `${esc(v.name)}${v.why ? `<small>${esc(v.why)}</small>` : ''}`);
+  if (today.slots) row('Créneaux', esc(today.slots.text));
+  if (today.ja) row('Jour aéronautique', `${esc(today.ja)}${today.jaLeft ? `<small>${esc(today.jaLeft)}</small>` : ''}`);
+  out.push(`<section class="sec pvtoday"><h2>Aujourd’hui</h2>${rows.length ? `<dl class="faits">${rows.join('')}</dl>` : '<p class="dit">Choisis un terrain pour voir ici son verdict et son jour aéronautique.</p>'}`
+    + `<p class="pvliens">${['forecast', 'map', 'nav'].filter(shown).map((q) => `<button type="button" class="pvlien" data-go="${q}">${icon(TAB_ICON[q])}${TAB_LABEL[q]}</button>`).join('')}</p></section>`);
+  out.push(`<section class="sec pvend"><p class="dit"><b>${left ? `Encore ${left} point${left > 1 ? 's' : ''} à vérifier.` : 'Tout est vérifié. Bon vol !'}</b> ${left ? 'Tant qu\'un point n\'est pas vérifié, on ne décolle pas.' : 'Et si un doute apparaît d\'ici le décollage, on remballe.'}</p>`
+    + `<button type="button" class="btn wide" data-pv="reset"${pr.done ? '' : ' disabled'}>Tout décocher</button>`
+    + `<p class="fine">Les cases restent cochées pour la journée et repartent à zéro le lendemain. Cette liste ne remplace ni ta formation, ni la notice de ton matériel, ni ton moniteur. Pour aller plus loin : <a href="${L.memo.href}" target="_blank" rel="noopener">${esc(L.memo.label)}</a>.</p></section></div>`);
   return out.join('');
 }

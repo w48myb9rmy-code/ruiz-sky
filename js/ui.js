@@ -1,11 +1,12 @@
 // Construction des tableaux (fonctions pures : texte HTML à partir des données)
-import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN, WIND_STEPS } from './config.js';
-import { fmtSpeed, speedLabel, fmtHeight, speedFromKmh } from './units.js';
-import { interpolateProfile, windClass, spreadClass, findInversion, cloudBaseAt } from './wind.js';
+import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN } from './config.js';
+import { fmtSpeed, speedLabel, fmtHeight } from './units.js';
+import { interpolateProfile, spreadClass, findInversion, cloudBaseAt } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
-import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, dayLabel, icon } from './util.js';
+import { isNum, esc, fmtDec, fullDate, shortDateTime, zonedIso, icon } from './util.js';
 import { thermalAt } from './thermal.js';
 import { runIsLate, dayWhy } from './verdict.js';
+import { ton, seuils, flecheSvg, FAMILLES, famille } from './teintes.js';
 
 export const modelByKey = (k) => MODELS.find((m) => m.key === k);
 export const labelOf = (k) => (modelByKey(k) ? modelByKey(k).label : k);
@@ -55,22 +56,15 @@ const colCls = (c) => `${c.night ? ' night' : ''}${c.now ? ' now' : ''}`;
 function headRow(cols, corner) {
   return `<thead><tr><th class="rh corner" scope="col">${esc(corner)}</th>${cols.list.map((c) => {
     const tag = c.now ? '<small>maint.</small>' : c.night ? '<small>nuit</small>' : '';
-    return `<th scope="col" class="${colCls(c).trim()}"><span>${c.label}</span>${tag}</th>`;
+    return `<th scope="col" class="${colCls(c).trim()}" data-t="${c.t}"><span>${c.label}</span>${tag}</th>`;
   }).join('')}</tr></thead>`;
-}
-
-// sym : dessin de la flèche ('ar' pleine dans les tableaux, 'arm' fine sur la carte)
-export function arrow(dir, speed, sym = 'ar') {
-  if (!isNum(dir) || !isNum(speed) || speed < 1) return '<svg class="arr calm" aria-hidden="true"><use href="#calm"/></svg>';
-  const r = Math.round((dir + 180) % 360);
-  return `<svg class="arr" style="transform:rotate(${r}deg)" aria-hidden="true"><use href="#${sym}"/></svg>`;
 }
 
 const at = (md, t) => (md ? md.idx.get(t) : undefined);
 
 // Statistiques "tous modèles" à une heure donnée (vent moyen et rafales à 10 m)
 export function statsAt(d, t) {
-  let maxW = null, maxG = null, minG = null, n = 0, nG = 0;
+  let maxW = null, minW = null, maxG = null, minG = null, n = 0, nG = 0;
   for (const m of MODELS) {
     const md = d.models[m.key];
     const k = at(md, t);
@@ -78,10 +72,10 @@ export function statsAt(d, t) {
     const w = md.w10[k];
     // Prudence : une rafale annoncée sous le vent moyen (rare) compte comme le vent moyen
     const g = isNum(md.gust[k]) ? Math.max(md.gust[k], isNum(w) ? w : md.gust[k]) : null;
-    if (isNum(w)) { n++; maxW = maxW == null ? w : Math.max(maxW, w); }
+    if (isNum(w)) { n++; maxW = maxW == null ? w : Math.max(maxW, w); minW = minW == null ? w : Math.min(minW, w); }
     if (isNum(g)) { nG++; maxG = maxG == null ? g : Math.max(maxG, g); minG = minG == null ? g : Math.min(minG, g); }
   }
-  return { maxW, maxG, minG, n, nG };
+  return { maxW, minW, maxG, minG, n, nG };
 }
 
 // Thermiques estimés les plus forts à une heure, tous modèles : { m, w, top, cu, cls, per } ou null
@@ -117,30 +111,6 @@ export function axisDial(p) {
   return `<svg class="dial" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.4"/><path class="n" d="M12 1.6v2.2"/>${mark}</svg>`;
 }
 
-// Glissière des heures : couleur de chaque heure (niveau 0 à 3, ou null) et quelques repères sous la piste.
-// Le centre du curseur va de THUMB px du bord gauche à THUMB px du bord droit : la piste s'y cale.
-const THUMB = 13;
-export const LEVEL_VAR = ['var(--go)', 'var(--care)', 'var(--nogo)', 'var(--unk)'];
-export function hourTrack(times, levelOf) {
-  const n = times.length;
-  if (!n) return { track: '', ticks: '' };
-  const at0 = (f) => `calc(${THUMB}px + (100% - ${2 * THUMB}px) * ${Math.round(f * 1e4) / 1e4})`;
-  const col = times.map((t) => LEVEL_VAR[levelOf(t)] || 'var(--track)');
-  const stops = [];
-  for (let i = 0, from = '0'; i < n; i++) {
-    if (i < n - 1 && col[i + 1] === col[i]) continue;
-    const to = i === n - 1 ? '100%' : at0((i + 0.5) / (n - 1));
-    stops.push(`${col[i]} ${from} ${to}`);
-    from = to;
-  }
-  const step = n > 16 ? 3 : n > 9 ? 2 : 1;
-  const ticks = times.map((t, i) => {
-    const h = Number(t.slice(11, 13));
-    return h % step ? '' : `<span style="left:${n < 2 ? '50%' : at0(i / (n - 1))}">${h}h</span>`;
-  }).join('');
-  return { track: `linear-gradient(90deg, ${stops.join(', ')})`, ticks };
-}
-
 // Case « Thermiques » : force (m/s) et plafond ; « – » quand l'air est calme
 function thermCell(r, c, unit, x) {
   if (!r) return `<td class="na${colCls(c)}">—</td>`;
@@ -148,13 +118,13 @@ function thermCell(r, c, unit, x) {
   return `<td class="th${r.cls}${colCls(c)}" data-x="${x}"><b>${fmtDec(r.w, 1)}</b><i>${esc(topTxt(r.top, unit))}</i></td>`;
 }
 
-export const VERDICT_SYM = ['✓', '!', '✕', '?'];
 export const VERDICT_ICON = ['v-ok', 'v-care', 'v-no', 'v-unk'];
 export const VERDICT_NAME = ['Dans tes limites', 'Limite', 'Hors de tes limites', 'Impossible de conclure'];
 
 export function buildSurfaceTable(d, cols, st, extra = {}) {
   const u = st.speed;
   const V = extra.verdicts;
+  const L = extra.limite; // les couleurs suivent la limite de vent en l'air du pilote
   let html = headRow(cols, speedLabel(u));
   html += '<tbody>';
   if (V) {
@@ -180,8 +150,8 @@ export function buildSurfaceTable(d, cols, st, extra = {}) {
       const dir = k != null ? md.d10[k] : null;
       const g = k != null ? md.gust[k] : null;
       if (!isNum(w) || !isNum(dir)) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
-      html += `<td class="w${windClass(isNum(g) ? g : w)}${colCls(c)}" data-x="s|${m.key}|${c.t}">`
-        + `${arrow(dir, w)}<b>${fmtSpeed(w, u)}</b><i>${isNum(g) ? fmtSpeed(g, u) : '—'}</i></td>`;
+      html += `<td class="w${ton(isNum(g) ? g : w, L)}${colCls(c)}" data-x="s|${m.key}|${c.t}">`
+        + `${flecheSvg(w, dir, L, { t: 18, e: 0.86 })}<b>${fmtSpeed(w, u)}</b><i>${isNum(g) ? fmtSpeed(g, u) : '—'}</i></td>`;
     }
     html += '</tr>';
   }
@@ -189,7 +159,7 @@ export function buildSurfaceTable(d, cols, st, extra = {}) {
   for (const c of cols.list) {
     const s = statsAt(d, c.t);
     if (!s.n) { html += `<td class="na${colCls(c)}">—</td>`; continue; }
-    html += `<td class="w${windClass(isNum(s.maxG) ? s.maxG : s.maxW)}${colCls(c)}" data-x="x|${c.t}">`
+    html += `<td class="w${ton(isNum(s.maxG) ? s.maxG : s.maxW, L)}${colCls(c)}" data-x="x|${c.t}">`
       + `<b>${fmtSpeed(s.maxW, u)}</b><i>${isNum(s.maxG) ? fmtSpeed(s.maxG, u) : '—'}</i>`
       + `${s.n < 2 ? '<small class="few">1 seul</small>' : ''}</td>`;
   }
@@ -242,34 +212,7 @@ export function slotWhy(day, today, nowIso) {
   return out;
 }
 
-// Résumé d'un jour : ses créneaux, ou « Pas de données »
-export const daySummary = (day) => (day.evals.length ? slotSummary(day.slots) : { cls: 'v3', text: 'Pas de données' });
-
-export function buildSlots(days, today, nowIso, selected) {
-  // Les mêmes colonnes d'heures pour tous les jours : les créneaux se comparent d'une ligne à l'autre
-  const hours = [...new Set(days.flatMap((d) => d.evals.map((e) => e.t.slice(11, 13))))].sort();
-  const cell = (h) => hours.indexOf(h) + 1;
-  const strips = `style="--n:${Math.max(1, hours.length)}"`;
-  const axis = hours.length ? `<li class="saxis" aria-hidden="true"><span></span><span class="strip" ${strips}>${hours
-    .filter((h) => Number(h) % 3 === 0).map((h) => `<b style="grid-column:${cell(h)}">${Number(h)}h</b>`).join('')}</span></li>` : '';
-  return axis + days.map((day, i) => {
-    const sum = daySummary(day);
-    // Suites de même niveau (les heures passées forment leur propre suite, pâle)
-    const isPast = (e) => !!nowIso && e.t.slice(0, 13) < nowIso.slice(0, 13);
-    const runs = day.evals.map((e) => `${e.level}${isPast(e) ? 'p' : ''}`);
-    const strip = day.evals.map((e, k) => {
-      const now = nowIso && e.t.slice(0, 13) === nowIso.slice(0, 13);
-      return `<i class="v${e.level}${runCls(runs, k)}${isPast(e) ? ' past' : ''}${now ? ' now' : ''}" style="grid-column:${cell(e.t.slice(11, 13))}" title="${hourTxt(e.t)}"></i>`;
-    }).join('');
-    const why = slotWhy(day, today, nowIso).map((w) => `<span class="sw"><b class="${w.cls}">${esc(w.label)}</b> : ${esc(w.text)}</span>`).join('');
-    return `<li><button type="button" class="slot${i === selected ? ' on' : ''}" data-day="${i}">`
-      + `<span class="sd">${esc(dayLabel(day.date, today))}</span>`
-      + `<span class="strip" ${strips} aria-hidden="true">${strip}</span>`
-      + `<span class="stxt"><span class="ss ${sum.cls}">${esc(sum.text)}</span>${why}</span></button></li>`;
-  }).join('');
-}
-
-export function buildProfileTable(d, cols, st, modelKey) {
+export function buildProfileTable(d, cols, st, modelKey, limite) {
   const md = d.models[modelKey];
   const u = st.speed;
   const rows = HEIGHT_ROWS[st.height] || HEIGHT_ROWS.m;
@@ -296,8 +239,8 @@ export function buildProfileTable(d, cols, st, modelKey) {
       const r = k != null ? interpolateProfile(md.levels[k], row.m) : null;
       const tt = ttop.get(c.t) === row.m ? ' ttop' : '';
       if (!r) { html += `<td class="na${tt}${colCls(c)}">—</td>`; continue; }
-      html += `<td class="w${windClass(r.speed)}${r.exact ? '' : ' itp'}${tt}${colCls(c)}" data-x="p|${modelKey}|${c.t}|${row.m}">`
-        + `${arrow(r.dir, r.speed)}<b>${fmtSpeed(r.speed, u)}</b></td>`;
+      html += `<td class="w${ton(r.speed, limite)}${r.exact ? '' : ' itp'}${tt}${colCls(c)}" data-x="p|${modelKey}|${c.t}|${row.m}">`
+        + `${flecheSvg(r.speed, r.dir, limite, { t: 18, e: 0.86 })}<b>${fmtSpeed(r.speed, u)}</b></td>`;
     }
     html += '</tr>';
   }
@@ -309,7 +252,7 @@ export function buildProfileTable(d, cols, st, modelKey) {
     const k = at(md, c.t);
     const g = k != null ? md.gust[k] : null;
     html += isNum(g)
-      ? `<td class="w${windClass(g)}${colCls(c)}" data-x="g|${modelKey}|${c.t}"><b>${fmtSpeed(g, u)}</b></td>`
+      ? `<td class="w${ton(g, limite)}${colCls(c)}" data-x="g|${modelKey}|${c.t}"><b>${fmtSpeed(g, u)}</b></td>`
       : `<td class="na${colCls(c)}">—</td>`;
   }
   html += '</tr>';
@@ -435,13 +378,18 @@ export function buildRuns(d, meta, fetchedAt, nowMs) {
   return items.join('');
 }
 
-// Légende de l'échelle de vent dans l'unité choisie
-export function buildScale(unit) {
-  const edges = [0, ...WIND_STEPS];
-  return edges.map((lo, i) => {
-    const hi = edges[i + 1];
-    const a = Math.round(speedFromKmh(lo, unit));
-    const txt = hi == null ? `≥ ${a}` : `${a}–${Math.round(speedFromKmh(hi, unit))}`;
-    return `<span class="chip w${i}">${txt}</span>`;
-  }).join('');
+// Légende des neuf teintes du vent, dans l'unité choisie, calées sur la limite de vent en l'air du pilote.
+// Une famille par ligne de sens : calme, dans ta limite, près de ta limite, au-delà, fort, très fort
+export function buildScale(unit, limite) {
+  const S = seuils(limite);
+  const v = (x) => fmtSpeed(x, unit);
+  const F = [];
+  for (let c = 0; c <= S.length; c++) {
+    const f = famille(c);
+    if (!F[f]) F[f] = { de: c ? S[c - 1] : 0, a: null, tons: [] };
+    F[f].a = S[c] ?? null;
+    F[f].tons.push(c);
+  }
+  return F.map((x, f) => `<span class="ech"><span class="echf">${x.tons.map((c) => flecheSvg((c ? S[c - 1] : S[0] / 2) + 0.01, 270, limite, { t: 22 })).join('')}</span>`
+    + `<span>${esc(FAMILLES[f])}<small>${x.a == null ? `${v(x.de)} et plus` : f === 0 ? `moins de ${v(x.a)}` : `${v(x.de)} à ${v(x.a)}`}</small></span></span>`).join('');
 }

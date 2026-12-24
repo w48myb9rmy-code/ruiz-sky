@@ -35,3 +35,14 @@ export function sunInstants(sun, timeZone, offsetSec = 0) {
   const setMs = isNum(sun.sunsetMs) ? sun.sunsetMs : wallToMs(sun.sunset, timeZone, offsetSec);
   return Number.isFinite(riseMs) && Number.isFinite(setMs) ? { riseMs, setMs } : null;
 }
+
+// Lever et coucher approchés (heures décimales du téléphone), à un quart d'heure près. Ne sert qu'à teinter le ciel des
+// écrans d'attente, avant toute prévision ; le jour aéronautique vient toujours des heures données avec la prévision.
+export function soleilApprox(lat, lon, date = new Date()) {
+  const n = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 864e5);
+  const dec = (-23.44 * Math.PI / 180) * Math.cos((2 * Math.PI * (n + 10)) / 365);
+  const x = -Math.tan((lat * Math.PI) / 180) * Math.tan(dec);
+  const demi = (Math.acos(Math.min(1, Math.max(-1, x))) * 12) / Math.PI;
+  const midi = 12 - lon / 15 - date.getTimezoneOffset() / 60;
+  return { lever: midi - demi - 0.07, coucher: midi + demi + 0.07 };
+}

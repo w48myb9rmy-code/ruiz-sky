@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fr, frHtml, icon } from '../js/util.js';
-import { hourTrack, axisDial, buildSlots, daySummary } from '../js/ui.js';
+import { axisDial } from '../js/ui.js';
+import { reperes, barres, rubanHtml } from '../js/ruban.js';
+import { joursHtml } from '../js/prevision.js';
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const CSS = lire('css/app.css').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -42,17 +44,19 @@ test('compatibilité : pas de « lookbehind » (bloque l’appli sur un iPhone r
   for (const [f, src] of JS) assert.ok(!/\(\?<[=!]/.test(src), f);
 });
 
-test('glissière des heures : une couleur par niveau, coupures entre deux heures, repères espacés', () => {
-  const times = Array.from({ length: 5 }, (_, i) => `2026-06-13T${String(8 + i).padStart(2, '0')}:00`);
-  const niv = { '08': 0, '09': 1, 10: 2, 11: 2, 12: null };
-  const { track, ticks } = hourTrack(times, (t) => niv[t.slice(11, 13)]);
-  assert.deepEqual(track.match(/var\(--[a-z]+\)/g), ['var(--go)', 'var(--care)', 'var(--nogo)', 'var(--track)']);
-  assert.equal((ticks.match(/<span/g) || []).length, 5);
-  assert.ok(ticks.includes('>8h<') && ticks.includes('>12h<'));
-  const jour = Array.from({ length: 17 }, (_, i) => `2026-06-13T${String(6 + i).padStart(2, '0')}:00`);
-  assert.equal((hourTrack(jour, () => 2).ticks.match(/<span/g) || []).length, 6, 'une heure sur trois');
-  assert.deepEqual(hourTrack([], () => 0), { track: '', ticks: '' });
-  assert.ok(!/NaN|undefined/.test(hourTrack(times.slice(0, 1), () => 0).track + hourTrack(times.slice(0, 1), () => 0).ticks));
+test('ruban des heures : une barre par heure à la hauteur de son verdict, repères espacés, glissière utilisable au clavier', () => {
+  const heures = (a, n) => Array.from({ length: n }, (_, i) => `2026-06-13T${String(a + i).padStart(2, '0')}:00`);
+  const niv = [0, 1, 2, 2, null];
+  const etats = heures(8, 5).map((t, i) => ({ t, level: niv[i], passe: i === 0 }));
+  assert.deepEqual(barres(etats).match(/class="[^"]*"/g), ['class="n0 passe"', 'class="n1"', 'class="n2"', 'class="n2"', 'class="nx"']);
+  const vus = (n) => reperes(heures(6, n)).filter((r) => !r.mi).map((r) => r.h);
+  assert.deepEqual(vus(6), [6, 7, 8, 9, 10, 11]);
+  assert.deepEqual(vus(10), [6, 8, 10, 12, 14], 'une heure sur deux');
+  assert.deepEqual(vus(17), [6, 9, 12, 15, 18, 21], 'une heure sur trois');
+  assert.equal(reperes(heures(6, 17)).length, 17, 'toutes les heures sont là pour un grand écran');
+  const h = rubanHtml({ etats, sel: 1 });
+  assert.match(h, /<input type="range" min="0" max="4" step="1" value="1" aria-label="Heure affichée" aria-valuetext="9 h, limite">/);
+  assert.ok(!/NaN|undefined/.test(h + rubanHtml({ etats: [], sel: -1 }) + rubanHtml({ etats: etats.slice(0, 1), sel: 0 })));
 });
 
 test('cadran d’axe : la piste dans sa direction, toutes directions, ou « ? » tant que l’axe manque', () => {
@@ -62,20 +66,14 @@ test('cadran d’axe : la piste dans sa direction, toutes directions, ou « ? »
   assert.ok(axisDial({ axis: null }).includes('>?<') && axisDial(null).includes('>?<'));
 });
 
-test('créneaux : les heures de tous les jours sont alignées, les suites de même niveau se touchent', () => {
-  const ev = (date, a, b, f) => Array.from({ length: b - a + 1 }, (_, i) => { const h = a + i; return { t: `${date}T${String(h).padStart(2, '0')}:00`, level: f(h), reasons: [] }; });
-  const j1 = { date: '2026-06-13', evals: ev('2026-06-13', 6, 12, (h) => (h === 8 ? 0 : 2)), slots: { bestLevel: 2, ranges: [] } };
-  const j2 = { date: '2026-06-14', evals: ev('2026-06-14', 7, 12, () => 1), slots: { bestLevel: 1, ranges: [{ start: '2026-06-14T07:00', end: '2026-06-14T12:00' }] } };
-  const html = buildSlots([j1, j2], '2026-06-13', '2026-06-13T08:40', 0);
-  const [, l1, l2] = html.split('<li').slice(1);
-  const col = (l) => [...l.matchAll(/<i class="([^"]*)" style="grid-column:(\d+)" title="(\d+) h"/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
-  assert.deepEqual(col(l1).map((x) => x[1]), [1, 2, 3, 4, 5, 6, 7]);
-  assert.deepEqual(col(l2).map((x) => x[1]), [2, 3, 4, 5, 6, 7], '7 h est dans la même colonne les deux jours');
-  const huit = col(l1).find((x) => x[2] === 8)[0].split(' ');
-  assert.ok(huit.includes('v0') && huit.includes('now') && huit.includes('r0') && huit.includes('r1'), 'une heure seule est arrondie des deux côtés');
-  assert.ok(col(l1).find((x) => x[2] === 6)[0].includes('past') && !col(l1).find((x) => x[2] === 9)[0].includes('past'));
-  assert.equal(col(l2).filter((x) => x[0].includes('r0')).length, 1, 'une seule suite orange');
-  assert.equal(daySummary({ evals: [], slots: null }).text, 'Pas de données');
+test('jours : chaque jour porte ses heures en petit, son créneau en toutes lettres, et celui qu’on lit est signalé', () => {
+  const etats = [2, 1, 0, 0, 2].map((level, i) => ({ level, passe: i < 1 }));
+  const h = joursHtml([{ nom: 'Auj.', etats, texte: '8–9 h', cls: 'v0' }, { nom: 'Dim. 14', etats: etats.map(() => ({ level: 2 })), texte: 'aucun', cls: '' }], 1);
+  const L = h.split('<button').slice(1);
+  assert.equal(L.length, 2);
+  assert.ok(L[0].includes('data-day="0"') && L[0].includes('aria-pressed="false"') && L[1].includes('aria-pressed="true"'));
+  assert.equal((L[0].match(/<i class="n\d( passe)?"/g) || []).length, 5);
+  assert.ok(L[0].includes('8–9 h') && L[1].includes('aucun'));
 });
 
 test('icônes : chaque dessin demandé par la page ou le code existe', () => {
@@ -86,18 +84,26 @@ test('icônes : chaque dessin demandé par la page ou le code existe', () => {
   assert.equal(icon('i-pin'), '<svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>');
 });
 
-test('explications « i » : chaque bouton ouvre un texte qui existe, replié au départ', () => {
+test('fenêtres : ce qu’un bouton annonce existe, et les feuilles sont repliées au départ', () => {
   const refs = [...HTML.matchAll(/aria-controls="([^"]+)"/g)].map((m) => m[1]);
   for (const [, src] of JS) refs.push(...[...src.matchAll(/aria-controls="(\w+)"/g)].map((m) => m[1]));
-  assert.ok(refs.length >= 6);
-  const tout = HTML + JS.map((x) => x[1]).join('');
-  for (const id of refs) assert.ok(new RegExp(`id="${id}"[^>]*hidden`).test(tout), id);
+  assert.ok(refs.length >= 2);
+  for (const id of refs) assert.ok(new RegExp(`id="${id}"[^>]*hidden`).test(HTML), id);
+  const feuilles = [...HTML.matchAll(/<section id="(sheet\w+)"([^>]*)>/g)];
+  assert.ok(feuilles.length >= 5);
+  for (const [, id, attrs] of feuilles) {
+    assert.ok(/ hidden$/.test(attrs) && /role="dialog" aria-modal="true"/.test(attrs), id);
+    const t = attrs.match(/aria-labelledby="(\w+)"/)[1];
+    assert.ok(HTML.includes(`<h2 id="${t}"`), `titre de ${id}`);
+  }
+  // chaque volet a un titre à toucher
+  assert.equal((HTML.match(/<details/g) || []).length, (HTML.match(/<summary/g) || []).length);
 });
 
 test('feuille de style : couleurs toutes définies, sombre identique en automatique et au choix, polices livrées', () => {
   assert.equal((CSS.match(/\{/g) || []).length, (CSS.match(/\}/g) || []).length);
   const def = new Set([...CSS.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
-  for (const [, src] of JS) for (const m of src.matchAll(/'(--[\w-]+)'/g)) def.add(m[1]);
+  for (const [, src] of JS) for (const m of src.matchAll(/['"`;](--[\w-]+)(?:['"`]|:)/g)) def.add(m[1]);
   const manque = [...new Set([...CSS.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]))].filter((v) => !def.has(v) && !/^--(p|n)$/.test(v));
   assert.deepEqual(manque, []);
   // Une variable qui se cite elle-même s'annule : interdit

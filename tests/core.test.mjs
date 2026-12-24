@@ -189,7 +189,7 @@ test('assemblage complet, colonnes, tableaux', () => {
   assert.equal(s.n, 4); // ICON-EU en panne
   const surf = buildSurfaceTable(d, cols, st);
   // AROME à 10 h : vent 10 m = 10 + 0,5 + 10 = 20,5 → « 21 » (arrondi), rafales 40
-  assert.match(surf, /data-x="s\|arome\|2026-11-28T10:00"><svg[^>]*><use href="#ar"\/><\/svg><b>21<\/b><i>40<\/i>/);
+  assert.match(surf, /data-x="s\|arome\|2026-11-28T10:00"><svg class="fl"[^>]*><path d="M[^"]+Z"[^>]*\/><\/svg><b>21<\/b><i>40<\/i>/);
   assert.match(surf, /ICON-EU<small>7 km<\/small><\/th>(<td class="na[^"]*">—<\/td>){4}/);
 
   const prof = buildProfileTable(d, cols, st, 'arome');
@@ -267,7 +267,8 @@ test('vent écrit en mots : calme, direction variable, nord à 360°', () => {
 });
 
 test('âge d\'une mesure : une seule écriture', () => {
-  assert.equal(ageText(0), 'il y a 0 min');
+  assert.equal(ageText(0), 'à l’instant');
+  assert.equal(ageText(1), 'il y a 1 min');
   assert.equal(ageText(12.4), 'il y a 12 min');
   assert.equal(ageText(59.6), 'il y a 1 h 00');
   assert.equal(ageText(72), 'il y a 1 h 12');
@@ -275,7 +276,7 @@ test('âge d\'une mesure : une seule écriture', () => {
   assert.equal(ageText(6 * 60 + 10), 'il y a 6 h');
   assert.equal(ageText(47 * 60), 'il y a 47 h');
   assert.equal(ageText(50 * 60), 'il y a 2 j');
-  assert.equal(ageText(-3), 'il y a 0 min', 'horloge du téléphone en retard : pas d\'âge négatif');
+  assert.equal(ageText(-3), 'à l’instant', 'horloge du téléphone en retard : pas d\'âge négatif');
 });
 
 test('sécurité de l\'affichage et libellés', () => {

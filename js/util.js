@@ -6,8 +6,35 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
+// Grand écran (ordinateur, tablette couchée) : onglets en haut, journée entière dans le ciel, panneau à droite de la carte
+// (la même condition que dans css/app.css)
+export const GRAND = '(min-width: 1000px) and (min-height: 560px)';
+export const grandEcran = () => window.matchMedia(GRAND).matches;
+// Téléphone couché : la journée entière aussi, plus serrée
+export const COUCHE = '(orientation: landscape) and (max-height: 500px) and (min-width: 560px)';
+export const ecranCouche = () => window.matchMedia(COUCHE).matches;
+
 // Icône du dessin commun (voir le début d'index.html)
 export const icon = (id, cls = 'ic') => `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
+
+// Met à jour un morceau de page sans le remplacer quand sa structure n'a pas changé : une flèche tourne, une jauge
+// glisse, un bouton garde le focus ; sinon, il est remplacé.
+export function muer(el, html) {
+  const neuf = document.createElement('template');
+  neuf.innerHTML = html;
+  const N = neuf.content;
+  const pareil = (a, b) => a.nodeType === b.nodeType && a.nodeName.toLowerCase() === b.nodeName.toLowerCase() && a.childNodes.length === b.childNodes.length
+    && [...a.childNodes].every((x, i) => pareil(x, b.childNodes[i]));
+  if (el.childNodes.length !== N.childNodes.length || ![...el.childNodes].every((x, i) => pareil(x, N.childNodes[i]))) { el.innerHTML = html; return; }
+  const maj = (a, b) => {
+    if (a.nodeType === 3) { if (a.data !== b.data) a.data = b.data; return; }
+    if (a.nodeType !== 1) return;
+    for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) a.setAttribute(t.name, t.value);
+    for (const t of [...a.attributes]) if (!b.hasAttribute(t.name)) a.removeAttribute(t.name);
+    a.childNodes.forEach((x, i) => maj(x, b.childNodes[i]));
+  };
+  el.childNodes.forEach((x, i) => maj(x, N.childNodes[i]));
+}
 
 // Typographie française, à l'affichage seulement : espace insécable avant « : ; ! ? », dans les guillemets et
 // entre un nombre et son unité (« 1 500 m » ne se coupe plus en fin de ligne), apostrophe courbe.
@@ -120,14 +147,18 @@ export function fullDate(date) {
   return `${WD_FULL[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
 
+// Une heure s'écrit partout de la même façon : « 8 h 40 »
+export const heureFr = (hhmm) => `${Number(hhmm.slice(0, 2))} h ${hhmm.slice(3, 5)}`;
+
 export function shortDateTime(iso) {
   const d = noon(iso.slice(0, 10));
-  return `${WD[d.getUTCDay()]} ${d.getUTCDate()} à ${iso.slice(11, 16)}`;
+  return `${WD[d.getUTCDay()]} ${d.getUTCDate()} à ${heureFr(iso.slice(11, 16))}`;
 }
 
-// Âge d'une mesure ou d'une image, partout le même : « il y a 12 min », « il y a 1 h 05 », « il y a 7 h », « il y a 3 j »
+// Âge d'une mesure ou d'une image, partout le même : « à l'instant », « il y a 12 min », « il y a 1 h 05 », « il y a 7 h », « il y a 3 j »
 export function ageText(min) {
   const m = Math.max(0, Math.round(min));
+  if (m < 1) return 'à l’instant';
   if (m < 60) return `il y a ${m} min`;
   const h = Math.floor(m / 60);
   if (h < 6) return `il y a ${h} h ${String(m % 60).padStart(2, '0')}`;

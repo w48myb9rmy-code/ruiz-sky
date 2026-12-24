@@ -147,6 +147,10 @@ export function access(z, profile = {}) {
   return CARE('Zone sans classe : vérifie ses conditions avant d’y entrer.', 'vérifie ses conditions');
 }
 
+// Couleur d'une zone sur la carte et sur la coupe d'une route : 0 bleu, 1 ambre, 2 rouge. Une zone de classe E (TMA, CTA)
+// est ouverte au vol à vue sans radio : elle se dessine en bleu, sa règle reste écrite dans son détail.
+export const zoneColor = (z, level) => (level === ACCESS.CARE && className(z) === 'E' && z.t !== 1 && z.t !== 2 ? ACCESS.FREE : level);
+
 // ------------------------------------------------------------------ géométrie
 const KM_PER_DEG = 111.32;
 
@@ -239,24 +243,46 @@ export function verdictReasons(an) {
   const out = [];
   if (an.blocked.length) {
     const x = an.blocked[0];
-    out.push({ level: 2, text: `Espace aérien : ton terrain est dans ${x.z.n} (${limitText(x.z.lo)} → ${limitText(x.z.hi)}). ${x.acc.why}` });
+    out.push({ level: 2, text: `Espace aérien : ton terrain est dans ${nomZone(x.z.n)} (${limitText(x.z.lo)} → ${limitText(x.z.hi)}). ${x.acc.why}` });
     return out;
   }
   if (an.ceiling) {
     const agl = an.ceiling.floor - an.groundFt;
-    if (agl < 500) out.push({ level: 2, text: `Espace aérien : plafond à ${nf(round50(agl))} ft au-dessus du terrain (${an.ceiling.z.n}), trop bas pour voler en sécurité.` });
-    else if (agl < 1000) out.push({ level: 1, text: `Espace aérien : plafond bas, ${nf(round50(agl))} ft (${nf(Math.round(agl / FT_PER_M / 10) * 10)} m) au-dessus du terrain (${an.ceiling.z.n}).` });
+    if (agl < 500) out.push({ level: 2, text: `Espace aérien : plafond à ${nf(round50(agl))} ft au-dessus du terrain (${nomZone(an.ceiling.z.n)}), trop bas pour voler en sécurité.` });
+    else if (agl < 1000) out.push({ level: 1, text: `Espace aérien : plafond bas, ${nf(round50(agl))} ft (${nf(Math.round(agl / FT_PER_M / 10) * 10)} m) au-dessus du terrain (${nomZone(an.ceiling.z.n)}).` });
   }
   return out;
 }
 
-// Texte court : « jusqu'à 2 000 ft (610 m) »
+// Nom publié d'une zone, en minuscules lisibles : « TMA LA ROCHELLE 3 » → « TMA La Rochelle 3 ». Les sigles, les
+// numéros (LF-R49 A1) et ce qui est entre parenthèses (horaires, NOTAM) restent tels que publiés.
+const SIGLES = new Set('TMA CTR CTA RMZ TMZ SIV ATZ ZRT ZIT ZSM CBA TRA TSA FIR UIR LF ULM VFR IFR AD UAV EMS HX DEP ARR NOTAM RTBA MTMA MCTR AWY FW VV NM FL APP APCH GND ATIS TWR FIS AFIS SAMU CHU CHR CRS PPR PCL PRV II'.split(' '));
+const PETITS = new Set('DE DU DES SUR SOUS EN ET AU AUX'.split(' '));
+export function nomZone(n) {
+  let avant = '';
+  return String(n || '').trim().replace(/\([^)]*\)|[^\s()]+/g, (mot) => {
+    const debut = !avant || SIGLES.has(avant); // premier mot du nom, seul ou après « TMA », « CTR »…
+    avant = mot;
+    if (mot[0] === '(' || /[\d_]/.test(mot)) return mot;
+    return mot.replace(/\p{L}+/gu, (l, j) => {
+      const petit = PETITS.has(l) || (/^[DL]$/.test(l) && /['’´`]/.test(mot[j + 1] || '')); // « Saint Pierre d'Oleron »
+      if (petit) return debut && j === 0 ? l[0] + l.slice(1).toLowerCase() : l.toLowerCase();
+      return l.length < 2 || !/^\p{Lu}+$/u.test(l) || SIGLES.has(l) ? l : l[0] + l.slice(1).toLowerCase();
+    });
+  }).replace(/(\p{Ll} )([DL]) (?=[AEIOUYHÀÂÉÈÊÎÔ]\p{Ll})/gu, (_, a, l) => `${a}${l.toLowerCase()}'`); // « Sables D Olonne » → « Sables d'Olonne »
+}
+
+// Texte court : « 2 000 ft (610 m) »
 export function heightText(ft) {
   return `${nf(round50(ft))} ft (${nf(Math.round(ft / FT_PER_M / 10) * 10)} m)`;
 }
 
-export function directionText(dir) {
-  return `au ${cardinal(dir)}`;
+// Hauteur d'un plancher ou d'un plafond de zone (m), dans l'unité du pilote, à 10 m ou 50 ft près : un plancher
+// s'arrondit vers le bas, un plafond vers le haut. L'appli n'annonce jamais plus de place qu'il n'y en a.
+export function hauteurZone(m, unite, plafond = false) {
+  const [v, pas, u] = unite === 'ft' ? [m * FT_PER_M, 50, 'ft'] : [m, 10, 'm'];
+  const n = (plafond ? Math.ceil(v / pas - 1e-6) : Math.floor(v / pas + 1e-6)) * pas;
+  return `${String(n).replace(/(\d)(\d{3})$/, '$1\u00a0$2')}\u00a0${u}`;
 }
 
 // Fichier de données : âge et validité
@@ -289,7 +315,7 @@ export function airportsToWatch(airports, home = null) {
 }
 
 export const airportRadiusKm = (ap) => (ap.sk ? APT.paraKm : APT.radiusKm);
-export const airportName = (ap) => `${ap.n}${ap.icao ? ` (${ap.icao})` : ''}`;
+export const airportName = (ap) => `${nomZone(ap.n)}${ap.icao ? ` (${ap.icao})` : ''}`;
 
 // Aérodromes dont on est trop près, à la hauteur sol donnée (m) : [{ ap, km, dir }], le plus proche d'abord.
 // Au-dessus de APT.aboveM, seuls les terrains avec parachutage comptent (les largages viennent d'en haut).

@@ -2,14 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  wgClass, dewPoint, moistLapse, pressureAt, stability, extrasVars, buildExtrasUrl, parseExtras, profileAt,
-  rowsFor, axisTicks, renderWindgram, renderSounding, soundingRange, skewX, wgScale, freezingLevel, WG_MODELS, WG_EXTRA,
-  wgColor, WG_CHART_H, WG_MIN_GAP,
+  dewPoint, moistLapse, pressureAt, stability, extrasVars, buildExtrasUrl, parseExtras, profileAt, freezingLevel, WG_MODELS, WG_EXTRA,
 } from '../js/windgram.js';
+import { PORTEES, porteeDe, nomHauteur, journee, pasColonnes, sceneWg, heureSous, hauteurSous, airSvg } from '../js/wgscene.js';
+import { ton, famille, seuils, TONS, dard, encreSur } from '../js/teintes.js';
 import { DRY_LAPSE, thermalAt } from '../js/thermal.js';
 import { parseAll, sourceVars } from '../js/meteo.js';
 import { MODELS } from '../js/config.js';
-import { buildColumns } from '../js/ui.js';
+import { buildColumns, buildScale } from '../js/ui.js';
 import { interpolateProfile } from '../js/wind.js';
 
 const near = (a, b, eps) => Math.abs(a - b) <= eps;
@@ -52,17 +52,34 @@ function setup(modelKey = 'arome', elev = 4) {
 }
 const ST = { speed: 'kmh', height: 'm' };
 
-test('couleurs du vent : vert sous 20 km/h, puis jaune, orange, rouge, violet au-delà de 60', () => {
-  assert.equal(wgClass(0), 0);
-  assert.equal(wgClass(9.9), 0);
-  assert.equal(wgClass(10), 1);
-  assert.equal(wgClass(19.9), 1);
-  assert.equal(wgClass(20), 2);
-  assert.equal(wgClass(39.9), 3);
-  assert.equal(wgClass(40), 4);
-  assert.equal(wgClass(59.9), 5);
-  assert.equal(wgClass(60), 6);
-  assert.equal(wgClass(null), null);
+test('couleurs du vent : calées sur la limite du pilote, dans toute l’appli', () => {
+  // Limite 25 km/h en l'air : turquoise, vert, jaune tout près, orange dès la limite, rouge, violet
+  assert.deepEqual([0, 7.9, 8, 11, 16, 19.9, 20, 25, 25.1, 30, 35, 45, 80].map((v) => ton(v, 25)), [0, 0, 1, 2, 3, 3, 4, 4, 5, 6, 7, 8, 8]);
+  assert.deepEqual([5, 15, 22, 26, 36, 50].map((v) => famille(ton(v, 25))), [0, 1, 2, 3, 4, 5]);
+  // Une limite plus haute décale tout : 25 km/h n'est plus « au-delà »
+  assert.equal(famille(ton(25, 35)), 1);
+  // Comme le verdict : à égalité on est encore « près de ta limite », au-dessus « au-delà »
+  assert.deepEqual([28, 35, 35.1].map((v) => famille(ton(v, 35))), [2, 2, 3]);
+  assert.equal(seuils(50)[4], 50);
+  assert.equal(ton(null, 25), null);
+  assert.equal(ton(26, undefined), 5, 'sans limite connue : celle d’un débutant');
+  // Du vert (dans la limite) au rouge (fort), la dominante change vraiment
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [r3, g3] = rgb(TONS[3][0]);
+  const [r7, g7] = rgb(TONS[7][0]);
+  assert.ok(g3 > r3 * 1.5 && r7 > g7 * 1.5);
+  // L'encre posée sur une teinte reste lisible
+  for (const [fond] of TONS) assert.ok(['#FFFFFF', '#0C1D33'].includes(encreSur(rgb(fond))));
+});
+
+test('flèche : elle va là où va l’air, et grandit avec la force', () => {
+  // La pointe est le 4e point du tracé
+  const pointe = (d) => d.slice(1, -1).split('L').map((p) => p.split(' ').map(Number))[3];
+  const [xe, ye] = pointe(dard(0, 0, 20, 270)); // vent d'ouest : vers l'est
+  assert.ok(xe > 5 && Math.abs(ye) < 0.2);
+  const [xs, ys] = pointe(dard(0, 0, 20, 0)); // vent de nord : vers le sud (vers le bas)
+  assert.ok(ys > 5 && Math.abs(xs) < 0.2);
+  assert.ok(pointe(dard(0, 0, 30, 270))[0] > pointe(dard(0, 0, 10, 270))[0]);
 });
 
 test('point de rosée, pression standard et adiabatique humide : valeurs de référence', () => {
@@ -128,174 +145,196 @@ test('fusion : niveaux ajoutés jusqu’à 4 200 m, rosée et nuages en altitude
   assert.ok(full.temp.some((x) => x.p === 600) && full.temp.filter((x) => x.p === 850).length === 1);
 });
 
-test('lignes de flèches comme sur Meteo-Parapente : au sol, puis à leur vraie altitude, plus serrées en bas', () => {
-  const c = rowsFor(4, 2000);
-  assert.deepEqual(c.rows[0], { ground: true, h: 10, alt: 14, at: 4 + 6 / c.ppm });
-  // Jusqu'à 2 000 m : 20 lignes comme sur Meteo-Parapente, dont 7 entre le sol et 500 m
-  assert.equal(c.rows.length, 20);
-  assert.equal(c.rows.filter((r) => !r.ground && r.h < 500).length, 7);
-  assert.deepEqual(c.rows.slice(1, 4).map((r) => Math.round(r.h)), [80, 132, 189]);
-  for (let i = 1; i < c.rows.length; i++) {
-    assert.ok((c.rows[i].at - c.rows[i - 1].at) * c.ppm >= WG_MIN_GAP - 1e-6, `écart à l'écran, ligne ${i}`);
-    if (i > 2) assert.ok(c.rows[i].h - c.rows[i - 1].h > c.rows[i - 1].h - c.rows[i - 2].h, 'écart croissant en montant');
+test('dix hauteurs, du sol à 1 500 ou 4 000 m, dans l’unité choisie', () => {
+  for (const u of ['m', 'ft']) {
+    for (const p of [1500, 4000]) {
+      const L = PORTEES[u][p];
+      assert.equal(L.length, 10);
+      assert.equal(L[0], 0);
+      for (let i = 1; i < 10; i++) assert.ok(L[i] > L[i - 1], `${u} ${p}`);
+    }
   }
-  assert.ok(c.rows[c.rows.length - 1].alt < 2000);
-  // Jusqu'à 4 000 m : lignes basses éclaircies pour rester lisibles, plus de lignes en tout
-  const a = rowsFor(4, 4000);
-  for (let i = 1; i < a.rows.length; i++) assert.ok((a.rows[i].at - a.rows[i - 1].at) * a.ppm >= WG_MIN_GAP - 1e-6);
-  assert.ok(a.rows[1].h > c.rows[1].h && a.rows.length > c.rows.length);
-  // Terrain en altitude : les lignes partent de son sol
-  const b = rowsFor(1200, 4000);
-  assert.ok(b.rows[1].alt > 1200 + 80 && b.rows.every((r) => r.alt >= 1210));
-  assert.deepEqual(axisTicks(4000, 'm').map((t) => t.label), ['1000', '2000', '3000', '4000']);
-  assert.deepEqual(axisTicks(2000, 'm').map((t) => t.label), ['500', '1000', '1500', '2000']);
-  assert.deepEqual(axisTicks(4000, 'ft').map((t) => t.label), ['2000', '4000', '6000', '8000', '10000', '12000']);
+  assert.deepEqual(PORTEES.m[1500].slice(0, 4), [0, 100, 200, 300]);
+  assert.equal(PORTEES.m[1500][9], 1500);
+  assert.equal(PORTEES.m[4000][9], 4000);
+  assert.deepEqual([undefined, 0, 1500, 2000, 4000].map(porteeDe), [1500, 1500, 1500, 4000, 4000]);
+  const lu = (z, u, avec) => nomHauteur(z, u, avec).replace(/\u00a0/g, ' ');
+  assert.equal(lu(0, 'm'), 'sol');
+  assert.equal(lu(1500, 'm', true), '1 500 m');
+  assert.equal(lu(PORTEES.ft[1500][3], 'ft', true), '1 000 ft');
+  assert.equal(lu(4000 * 1, 'm'), '4 000');
 });
 
-test('couleurs du vent relevées sur Meteo-Parapente : vert, jaune, orange, rouge, violet', () => {
-  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [r14, g14] = rgb(wgColor(14));
-  assert.ok(g14 > r14 * 1.5, 'vert vers 14 km/h');
-  const [r25, g25, b25] = rgb(wgColor(25));
-  assert.ok(r25 > 220 && g25 > 220 && b25 < 90, 'jaune vers 25 km/h');
-  const [r36, g36] = rgb(wgColor(36));
-  assert.ok(r36 > 230 && g36 > 120 && g36 < 170, 'orange vers 36 km/h');
-  const [r45, g45] = rgb(wgColor(45));
-  assert.ok(r45 > 200 && g45 < 90, 'rouge vers 45 km/h');
-  const [r80, , b80] = rgb(wgColor(80));
-  assert.ok(b80 > r80, 'violet au-delà de 70 km/h');
-  assert.equal(wgColor(null), null);
+// Une journée dessinée comme dans l'appli
+const JOUR = ({ md, ext, times = DAY, portee = 1500, niveaux = null, passe = null }) => {
+  const zs = PORTEES.m[portee];
+  return { zs, J: journee({ md, ext, times, zs, niveau: (t) => (niveaux ? niveaux[times.indexOf(t)] : 2), passe: (t) => (passe ? passe(t) : false) }) };
+};
+const dessin = (q, o = {}) => {
+  const W = o.W || 390;
+  const H = o.H || 582;
+  const L = W >= 700;
+  const yh = 200;
+  const YS = [H - 35, ...Array.from({ length: 9 }, (_, r) => H - 66 - ((H - 66 - yh) / 8) * r)];
+  return sceneWg({ ...q, sel: 3, rang: 3, limite: 25, unit: 'kmh', unite: 'm', theme: 'jour', lever: 8.3, coucher: 17.4, memo: new Map(), W, H, YS, bord: H - 6, x0: L ? 74 : 20, x1: W - (L ? 26 : 20), axe: L ? 62 : 31, nues: 160, titres: 150, ...o });
+};
+const propre = (sc) => { for (const k of ['svg', 'chiffres', 'regle', 'axe', 'etiquettes']) assert.ok(!/NaN|undefined|Infinity/.test(sc[k]), k); };
+const nombres = (h) => [...h.matchAll(/<span style="[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]);
+
+test('windgram : les données de chaque heure viennent du modèle, sans rien inventer', () => {
+  const { md, ext } = setup();
+  const { zs, J } = JOUR({ md, ext });
+  assert.equal(J.length, DAY.length);
+  J.forEach((q, i) => {
+    const k = md.idx.get(DAY[i]);
+    assert.equal(q.vents[0].v, md.w10[k], 'au sol : le vent à 10 m');
+    const pr = profileAt(md, ext, k);
+    for (let b = 1; b < zs.length; b++) assert.ok(near(q.vents[b].v, interpolateProfile(pr.wind, zs[b]).speed, 1e-9), `${DAY[i]} ${zs[b]} m`);
+    assert.equal(q.pluie, value('precipitation', DAY[i]));
+    assert.equal(!!q.th, !!(thermalAt(md, k) && thermalAt(md, k).cls));
+  });
+  assert.ok(J.some((q) => q.th) && !J[0].th, 'thermiques en journée, pas au petit matin');
+  assert.ok(J[5].nues.some((c) => c > 40), 'nuages en altitude quand l’humidité est téléchargée');
+  assert.equal(JOUR({ md, ext: null }).J[5].nues, null);
+  // Une heure que le modèle ne couvre pas reste vide
+  const hors = journee({ md, ext, times: ['2026-12-05T10:00'], zs });
+  assert.deepEqual(hors[0].vents, zs.map(() => null));
 });
 
-test('windgram : une colonne par heure, flèches, thermiques, nuages, pluie, heure choisie en gras', () => {
-  const { md, ext, cols } = setup();
-  const sel = cols.list[5].t;
-  const r = renderWindgram({ md, ext, cols, st: ST, top: 4000, sel, width: 390, label: 'AROME' });
-  const svg = r.svg;
-  assert.ok(r.hasData);
-  assert.ok(!/NaN|undefined|Infinity/.test(svg), 'aucune valeur invalide');
-  assert.equal((svg.match(/class="wghit"/g) || []).length, cols.list.length);
-  const arrows = (svg.match(/class="wga g\d( lt)?"/g) || []).length;
-  assert.equal(arrows, cols.list.length * rowsFor(md.elevation, 4000).rows.length, `flèches : ${arrows}`);
-  // Première flèche : vent de 8,5 km/h, donc fine et turquoise (sans couleur de force)
-  const first = r.body.match(/<path class="wga[^>]*>/)[0];
-  assert.ok(first.includes(' lt"') && !first.includes('fill='), first);
-  // Flèches pleines colorées au-dessus de 11 km/h
-  assert.ok(/<path class="wga g\d" fill="#[0-9a-f]{6}"/.test(svg));
-  // La vitesse est écrite à côté de chaque flèche ; la première est le vent à 10 m de 7 h (8,5 km/h)
-  assert.equal((svg.match(/class="wgsp"/g) || []).length, arrows);
-  assert.equal(r.body.match(/class="wgsp"[^>]*>([^<]*)</)[1], '9');
-  assert.ok(r.axis.includes('>sol<') && !/class="(wga |wgsp|wghit)/.test(r.axis), 'l’axe ne contient que les graduations');
-  assert.ok((svg.match(/class="wgth th\d"/g) || []).length >= 4, 'thermiques en milieu de journée');
-  assert.ok(svg.includes('<linearGradient id="wgTh2"') && svg.includes('fill="url(#wgTh'), 'jaune des thermiques en dégradé');
-  // Comme sur Meteo-Parapente : un trait fin entre deux heures, heures « 7h », pas de quadrillage
-  assert.equal((svg.match(/class="wgvl"/g) || []).length, cols.list.length - 1);
-  assert.ok(svg.includes('>7h<') && !svg.includes('wggrid') && !svg.includes('wgframe'));
-  assert.ok((svg.match(/class="wgcl"/g) || []).length > cols.list.length * 2, 'nuages : bandeau et altitude');
-  assert.ok(svg.includes('>0,6<'), 'pluie de 15 h');
-  assert.equal((svg.match(/class="wghr on"/g) || []).length, 1);
-  assert.ok(svg.includes(`data-t="${sel}"`));
-  assert.ok(svg.includes('>sol<') && svg.includes('>4\u202f000 m<'));
-  // Avec le complément, plus rien n'est hachuré sous 4 000 m
-  assert.ok(!svg.includes('class="wgna"'));
-  // Sans complément : hachures au-dessus du dernier niveau (700 hPa ≈ 3 000 m)
-  const bare = renderWindgram({ md, ext: null, cols, st: ST, top: 4000, sel, width: 390 }).svg;
-  assert.ok(bare.includes('class="wgna"'));
-  assert.ok((bare.match(/class="wga g\d( lt)?"/g) || []).length < arrows);
-  // Échelle 2 000 m et pieds
-  const ft = renderWindgram({ md, ext, cols, st: { speed: 'kt', height: 'ft' }, top: 2000, sel, width: 360 }).svg;
-  assert.ok(ft.includes('>6\u202f000 ft<') && !/NaN/.test(ft));
+test('windgram : la force est écrite à côté de chaque flèche ; l’heure choisie a ses pastilles', () => {
+  const { md, ext } = setup();
+  const q = JOUR({ md, ext });
+  const sc = dessin(q);
+  propre(sc);
+  assert.equal(sc.vide, false);
+  // Téléphone droit : une heure sur deux, à partir de celle qu'on lit
+  assert.equal(sc.pas, 2);
+  assert.equal((sc.regle.match(/class="rgl/g) || []).length, 10);
+  assert.equal((sc.regle.match(/class="rgl lu"/g) || []).length, 1, 'une seule hauteur lue');
+  const fl = (sc.svg.match(/stroke-linejoin="round"(?: opacity="\.38")?>((?:<path[^>]*>)+)/g) || []).join('');
+  const colonnes = q.J.map((_, i) => i).filter((i) => (i - 3) % 2 === 0 && i !== 3 && sc.XS[i] - 11 >= 33);
+  assert.equal(nombres(sc.chiffres).length, colonnes.length * 10);
+  assert.equal((fl.match(/M/g) || []).length, colonnes.length * 10, 'autant de flèches que de chiffres');
+  assert.equal(nombres(sc.chiffres)[0], String(Math.round(q.J[colonnes[0]].vents[0].v)));
+  // Grand écran : toutes les heures, celle qu'on lit est encadrée
+  const g = dessin(q, { W: 1000 });
+  propre(g);
+  assert.ok(g.large && g.pas === 1 && !g.regle);
+  assert.equal(nombres(g.chiffres).length, DAY.length * 10);
+  // L'axe nomme les dix hauteurs, celle qu'on lit est marquée
+  assert.equal((g.axe.match(/class="hz/g) || []).length, 10);
+  assert.ok(/class="hz lu"[^>]*>300</.test(g.axe));
+  // Vitesses dans l'unité choisie : 8,5 km/h ≈ 5 nœuds
+  assert.equal(nombres(dessin(q, { W: 1000, unit: 'kt' }).chiffres)[0], String(Math.round(q.J[0].vents[0].v / 1.852)));
 });
 
-test('jour aéronautique : nuit grisée, un trait à chaque bord, heures du jour sur une pastille', () => {
-  const { md, ext, cols } = setup();
-  // Jour aéronautique 07:50 → 17:53 : 7 h et 18 h sont de nuit
-  const win = { start: 7 * 60 + 50, end: 17 * 60 + 53 };
-  const list = cols.list.map((c) => { const m = Number(c.t.slice(11, 13)) * 60; return { ...c, night: m < win.start || m > win.end }; });
-  const r = renderWindgram({ md, ext, cols: { ...cols, win, list }, st: ST, top: 4000, sel: null, width: 390 });
-  const svg = r.svg;
-  const nights = list.filter((c) => c.night).length;
-  assert.equal(nights, 2);
-  assert.equal((svg.match(/class="wgnight"/g) || []).length, nights);
-  assert.equal((svg.match(/class="wgja"/g) || []).length, 2, 'un trait à chaque bord');
-  assert.equal((svg.match(/class="wgday"/g) || []).length, 1, 'une pastille');
-  assert.equal((svg.match(/class="wghr day"/g) || []).length, list.length - nights);
-  assert.equal((svg.match(/class="wghr nt"/g) || []).length, nights);
-  // Les traits tombent entre deux heures : avant 8 h et après 17 h
-  const xs = [...svg.matchAll(/class="wgja" x1="([\d.]+)"/g)].map((m) => +m[1]);
-  assert.ok(near(xs[0], r.cw, 0.2) && near(xs[1], 11 * r.cw, 0.2), `traits : ${xs}`);
-  // La pastille couvre exactement les heures du jour aéronautique
-  const pill = svg.match(/class="wgday" x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/);
-  assert.ok(pill && near(+pill[1], r.cw + 1.5, 0.2) && near(+pill[1] + +pill[2], 11 * r.cw - 1.5, 0.3), `pastille : ${pill && pill.slice(1)}`);
-  // Sans lever ni coucher connus : rien de tout ça
-  const bare = renderWindgram({ md, ext, cols, st: ST, top: 4000, sel: null, width: 390 }).svg;
-  assert.ok(!bare.includes('wgja') && !bare.includes('wgday') && !bare.includes('wghr day') && !bare.includes('wgnight'));
-  // Jour aéronautique sur toutes les heures affichées : la pastille, sans trait
-  const allDay = { ...cols, win: { start: 0, end: 1439 }, list: cols.list.map((c) => ({ ...c, night: false })) };
-  const a = renderWindgram({ md, ext, cols: allDay, st: ST, top: 4000, sel: null, width: 390 }).svg;
-  assert.ok(a.includes('class="wgday"') && !a.includes('class="wgja"'));
+test('windgram : zone au-dessus de la limite, créneaux, planchers, pluie et thermiques à leur place', () => {
+  const { md, ext } = setup();
+  const niveaux = [2, 2, 0, 0, 1, 2, 2, 2, 0, 2, 2, 2];
+  const q = JOUR({ md, ext, portee: 4000, niveaux });
+  const sc = dessin(q, { plafonds: [{ m: 600, texte: 'TMA Essai dès 600 m sol', court: 'TMA dès 600 m', non: true }] });
+  propre(sc);
+  // Au-dessus de 25 km/h (vers 1 800 m dans cette journée simulée) : la zone est dessinée et porte la limite
+  assert.match(sc.svg, /fill="#FFE3C2"/);
+  assert.match(sc.etiquettes, /ta limite, 25/);
+  // Avec une limite que le vent n'atteint pas, plus de zone
+  const calme = dessin(q, { limite: 90 });
+  assert.ok(!calme.svg.includes('#FFE3C2') && !/ta limite/.test(calme.etiquettes));
+  // Deux créneaux verts : 9 h–10 h et 15 h
+  assert.equal((sc.svg.match(/fill="#12995A"/g) || []).length, 2);
+  assert.match(sc.etiquettes, /class="et plafw non"[^>]*>TMA dès 600 m</);
+  assert.match(sc.etiquettes, /thermiques \d,\d m\/s/);
+  // La pluie de 15 h s'écrit dans l'herbe
+  assert.match(dessin(q, { W: 1000 }).chiffres, /class="mm"[^>]*>0,6</);
+  // Sans complément, le dernier niveau connu est à 2 996 m : 3 000 et 4 000 m restent hachurés, jamais de valeur inventée
+  const bare = dessin(JOUR({ md, ext: null, portee: 4000 }), { W: 1000 });
+  assert.ok(bare.svg.includes('fill="url(#wha)"') && !sc.svg.includes('fill="url(#wha)"'));
+  assert.equal(nombres(bare.chiffres).length, DAY.length * 8);
+  assert.equal(nombres(dessin(q, { W: 1000 }).chiffres).filter((x) => /^\d+$/.test(x)).length, DAY.length * 10);
+});
+
+test('windgram : les étiquettes ne couvrent ni les chiffres, ni l’heure choisie, ni une autre étiquette', () => {
+  const { md, ext } = setup();
+  const plafonds = [{ m: 600, texte: 'TMA Essai dès 600 m sol', court: 'TMA dès 600 m' }, { m: 1100, texte: 'R Essai dès 1 100 m sol', court: 'R49 dès 1 100 m', non: true }];
+  for (const portee of [1500, 4000]) {
+    const q = JOUR({ md, ext, portee, niveaux: DAY.map(() => 0) });
+    for (const [W, H] of [[360, 480], [393, 582], [430, 660], [1000, 620]]) {
+      for (let sel = 0; sel < DAY.length; sel++) {
+        const sc = dessin(q, { W, H, sel, limite: 18, plafonds });
+        propre(sc);
+        const E = [...sc.etiquettes.matchAll(/class="et (\w+)([^"]*)" style="(left|right):([\d.-]+)px;top:([\d.-]+)px">([^<]*)</g)].map((m) => {
+          const fin = / fin/.test(m[2]);
+          const l = m[6].length * (fin ? 5.3 : 6.1) + 12;
+          const x = m[3] === 'right' ? W - +m[4] - l : m[1] === 'plafw' ? +m[4] : +m[4] - l / 2;
+          return { x0: x, x1: x + l, y0: +m[5], y1: +m[5] + (fin ? 13 : 17), t: m[6] };
+        });
+        for (const a of E) {
+          assert.ok(a.x0 > -1 && a.x1 < W + 1, `${a.t} sort du dessin (${W} px)`);
+          for (const y of sc.YS) assert.ok(a.y1 < y - 3.5 || a.y0 > y + 3.5, `${a.t} couvre une ligne de chiffres (${W} × ${H}, ${portee} m)`);
+          for (const b of E) if (a !== b) assert.ok(a.x1 <= b.x0 + 1 || b.x1 <= a.x0 + 1 || a.y1 <= b.y0 + 1 || b.y1 <= a.y0 + 1, `${a.t} / ${b.t} (${W} × ${H}, ${portee} m, ${sel})`);
+        }
+      }
+    }
+  }
 });
 
 test('windgram : jour sans données du modèle → signalé, sans planter', () => {
-  const { md, cols } = setup();
-  const other = { ...cols, list: cols.list.map((c) => ({ ...c, t: c.t.replace('2026-11-28', '2026-12-05') })) };
-  const r = renderWindgram({ md, ext: null, cols: other, st: ST, top: 4000, sel: null, width: 390 });
-  assert.equal(r.hasData, false);
-  assert.ok(!/NaN/.test(r.svg));
+  const { md } = setup();
+  const sc = dessin(JOUR({ md, ext: null, times: DAY.map((t) => t.replace('2026-11-28', '2026-12-05')) }));
+  propre(sc);
+  assert.equal(sc.vide, true);
+  assert.equal(sc.regle, '', 'pas de pastilles vides sous le message');
+  assert.deepEqual(nombres(sc.chiffres), []);
 });
 
-test('sondage : température colorée par stabilité, rosée en bleu, plafond, vent à droite', () => {
+test('windgram : heure et hauteur sous le doigt ; colonnes jamais trop serrées', () => {
+  const { md, ext } = setup();
+  const sc = dessin(JOUR({ md, ext }));
+  sc.XS.forEach((x, i) => assert.equal(heureSous(x + 2, sc), i));
+  sc.YS.forEach((y, b) => assert.equal(hauteurSous(y - 2, sc), b));
+  assert.equal(heureSous(-50, sc), 0);
+  assert.equal(heureSous(5000, sc), DAY.length - 1);
+  for (const e of [12, 15, 19, 21, 25, 33, 40, 70]) assert.ok(e * pasColonnes(e) >= 33 || pasColonnes(e) === 4, `écart ${e}`);
+  assert.equal(pasColonnes(70), 1);
+});
+
+test('air étage par étage : température, rosée, thermiques, inversion, vent à droite', () => {
   const { md, ext, cols } = setup();
-  const k = 5;
-  const ks = cols.list.map((c) => md.idx.get(c.t));
-  const xr = soundingRange(md, ext, ks, 4000);
-  assert.ok(xr[1] - xr[0] >= 30);
-  const r = renderSounding({ md, ext, k, st: ST, top: 4000, width: 390, xr });
-  assert.ok(r.ok);
-  assert.ok(!/NaN|undefined|Infinity/.test(r.svg));
-  assert.ok(/class="sdt (abs|cond|stable)"/.test(r.svg));
-  assert.ok(r.svg.includes('class="sdd"'), 'courbe du point de rosée');
-  assert.ok(r.svg.includes('class="sdceil"') && /plafond ≈ \d+ m sol/.test(r.svg));
-  assert.ok((r.svg.match(/class="sdws"/g) || []).length >= 15, 'vent par altitude');
-  assert.ok(r.svg.includes('>0 °C<') && r.svg.includes('>10 °C<'));
-  const th = thermalAt(md, k);
+  const profils = cols.list.map((c) => { const k = md.idx.get(c.t); return k == null ? null : profileAt(md, ext, k); });
+  const i = 5;
+  const th = thermalAt(md, md.idx.get(cols.list[i].t));
   assert.ok(th.cls >= 1, 'thermiques à midi');
-  // Sans complément : seulement le point de rosée au sol
-  const bare = renderSounding({ md, ext: null, k, st: ST, top: 4000, width: 390, xr });
-  assert.ok(bare.svg.includes('class="sddot"') && !bare.svg.includes('class="sdd"'));
-  // La nuit (7 h) : pas de plafond affiché
-  const night = renderSounding({ md, ext, k: 0, st: ST, top: 4000, width: 390, xr });
-  assert.ok(!night.svg.includes('class="sdceil"'));
-  assert.equal(renderSounding({ md, ext, k: null, st: ST }).ok, false);
+  const vents = [100, 500, 1000, 1500].map((z) => { const r = interpolateProfile(profils[i].wind, z); return { z, v: r.speed, d: r.dir }; });
+  const h = airSvg({ profils, i, W: 390, top: 4000, unite: 'm', therm: th, vents, limite: 25, unit: 'kmh' });
+  assert.ok(!/NaN|undefined|Infinity/.test(h));
+  assert.match(h, /température<\/span>/);
+  assert.match(h, /point de rosée<\/span>/);
+  assert.match(h, /thermiques<\/span>/);
+  assert.equal((h.match(/class="av"/g) || []).length, 4);
+  assert.ok(h.includes('>0°<') && h.includes('>10°<'), 'l’axe couvre la journée');
+  // Sans complément : la rosée n'est connue qu'au sol, aucune courbe inventée
+  const nu = cols.list.map((c) => profileAt(md, null, md.idx.get(c.t)));
+  assert.doesNotMatch(airSvg({ profils: nu, i, W: 390, top: 4000, unite: 'm', limite: 25, unit: 'kmh' }), /point de rosée<\/span>/);
+  assert.match(airSvg({ profils, i, W: 390, top: 1500, unite: 'm', inversion: { base: 300, top: 600 }, limite: 25, unit: 'kmh' }), /inversion<\/span>/);
+  assert.equal(airSvg({ profils: [null], i: 0, W: 390, top: 1500, unite: 'm', limite: 25, unit: 'kmh' }), null);
 });
 
-test('sondage : l’axe des températures couvre la journée et ne s’écrase pas', () => {
-  const { md, ext, cols } = setup();
-  const ks = cols.list.map((c) => md.idx.get(c.t));
-  const [lo, hi] = soundingRange(md, ext, ks, 4000);
-  for (const k of ks) {
-    for (const x of profileAt(md, ext, k).temp) {
-      const alt = md.elevation + x.h;
-      if (alt <= 4000) assert.ok(skewX(x.t, alt) >= lo && skewX(x.t, alt) <= hi);
-    }
-  }
-  assert.equal(soundingRange(md, ext, [null], 4000), null);
-});
-
-test('légende du vent : 7 couleurs dans l’unité choisie', () => {
-  const km = wgScale('kmh');
-  assert.equal((km.match(/class="chip wgk"/g) || []).length, 7);
-  assert.ok(km.includes('0–10') && km.includes('≥ 60'));
-  assert.ok(wgScale('kt').includes('≥ 32'));
+test('légende du vent : les familles de couleurs, dans l’unité choisie, d’après la limite', () => {
+  const nu = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  const km = nu(buildScale('kmh', 25));
+  assert.ok(/moins de 11/.test(km) && /20 à 25/.test(km) && /45 et plus/.test(km), km);
+  assert.ok(/28 à 35/.test(nu(buildScale('kmh', 35))), 'limite 35 : tout se décale');
+  assert.ok(/24 et plus/.test(nu(buildScale('kt', 25))));
 });
 
 test('ECMWF et ICON-EU : le windgram se construit aussi', () => {
   for (const key of ['ecmwf', 'iconeu', 'arpege']) {
     const { md, ext, cols } = setup(key);
-    const r = renderWindgram({ md, ext, cols, st: ST, top: 4000, sel: cols.list[4].t, width: 390 });
-    assert.ok(r.hasData && !/NaN/.test(r.svg), key);
-    const s = renderSounding({ md, ext, k: 4, st: ST, top: 4000, width: 390 });
-    assert.ok(s.ok && !/NaN/.test(s.svg), key);
+    const sc = dessin(JOUR({ md, ext, portee: 4000 }));
+    propre(sc);
+    assert.ok(!sc.vide && nombres(sc.chiffres).length >= 20, key);
+    const profils = cols.list.map((c) => profileAt(md, ext, md.idx.get(c.t)));
+    assert.ok(!/NaN/.test(airSvg({ profils, i: 4, W: 390, top: 4000, unite: 'm', limite: 25, unit: 'kmh' })), key);
   }
 });
 
@@ -306,23 +345,3 @@ test('altitude du 0 °C : interpolée entre deux niveaux, au sol s’il gèle, a
   assert.equal(freezingLevel([]), null);
 });
 
-test('windgram plus grand : colonnes d’au moins 34 px, le graphique défile quand les heures ne tiennent pas', () => {
-  const { md, ext, cols } = setup();
-  const r = renderWindgram({ md, ext, cols, st: ST, top: 4000, sel: null, width: 390 });
-  // Place pour les colonnes (axe des altitudes à gauche) : un nombre entier d'heures d'au moins 34 px
-  const avail = 390 - r.axisWidth - 2;
-  const fit = Math.floor(avail / 34);
-  assert.ok(near(r.cw, avail / fit, 1e-9) && r.cw >= 34, `colonne ${r.cw}`);
-  assert.ok(r.bodyWidth > 390 - r.axisWidth, 'plus large que l’écran : défilement');
-  // Défilement maximal = un nombre entier de colonnes (à l'arrondi du pixel près)
-  const maxScroll = r.bodyWidth - (390 - r.axisWidth);
-  assert.ok(Math.abs(maxScroll / r.cw - (cols.list.length - fit)) < 0.05, `défilement ${maxScroll}`);
-  assert.equal(r.chartH, WG_CHART_H);
-  const few = { ...cols, list: cols.list.slice(3, 9) };
-  const f = renderWindgram({ md, ext, cols: few, st: ST, top: 4000, sel: null, width: 390 });
-  assert.ok(f.cw > 34);
-  assert.equal(f.bodyWidth, 390 - f.axisWidth, 'peu d’heures : toute la largeur, sans défilement');
-  // Vitesses dans l'unité choisie
-  const kt = renderWindgram({ md, ext, cols, st: { speed: 'kt', height: 'm' }, top: 4000, sel: null, width: 390 });
-  assert.equal(kt.body.match(/class="wgsp"[^>]*>([^<]*)</)[1], '5'); // 8,5 km/h ≈ 4,6 nœuds
-});

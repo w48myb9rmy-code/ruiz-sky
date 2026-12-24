@@ -1,6 +1,6 @@
 // RUIZ SKY — affichage des espaces aériens (lot 5) : bloc du terrain, bulles de la carte
 import { AIR } from './config.js';
-import { ACCESS, ACCESS_NAME, access, limitText, limitAmslFt, isSurface, inZone, heightText, typeShort, typeLong, className, dataAgeDays } from './airspace.js';
+import { ACCESS_NAME, access, limitText, limitAmslFt, isSurface, inZone, heightText, nomZone, typeShort, typeLong, className, dataAgeDays } from './airspace.js';
 import { isNum, esc, shortDateTime, zonedIso } from './util.js';
 
 const ACC_CLS = ['af', 'ac', 'an'];
@@ -21,7 +21,7 @@ export function buildAirSummary(an, profile) {
   const opt = { groundFt: an.groundFt, qnh: an.qnh };
   if (an.blocked.length) {
     const x = an.blocked[0];
-    return `<p class="airbig an">✕ Ton terrain est dans <b>${esc(x.z.n)}</b> (${esc(zoneTitle(x.z))}, ${esc(vert(x.z, opt))}).</p>`
+    return `<p class="airbig an">✕ Ton terrain est dans <b>${esc(nomZone(x.z.n))}</b> (${esc(zoneTitle(x.z))}, ${esc(vert(x.z, opt))}).</p>`
       + `<p class="airwhy">${esc(x.acc.why)}</p>`;
   }
   const rows = [];
@@ -38,7 +38,7 @@ export function buildAirSummary(an, profile) {
     if (x.floor >= (top ?? Infinity) && x !== an.ceiling) continue; // au-dessus du plafond : sans objet
     const cls = ACC_CLS[x.acc.level];
     const from = isSurface(x.z.lo) ? 'Dès le sol' : `À partir de ${heightText(x.floor)}`;
-    rows.push(`<li class="${cls}"><b>${esc(from)}</b> : ${esc(x.z.n)} · ${esc(zoneTitle(x.z))} · jusqu’à ${esc(limitText(x.z.hi, opt))}.`
+    rows.push(`<li class="${cls}"><b>${esc(from)}</b> : ${esc(nomZone(x.z.n))} · ${esc(zoneTitle(x.z))} · jusqu’à ${esc(limitText(x.z.hi, opt))}.`
       + `<small>${esc(x.acc.why)}</small></li>`);
     if (x === an.ceiling) break;
   }
@@ -64,7 +64,7 @@ export function buildAirNear(an) {
   const opt = { groundFt: an.groundFt, qnh: an.qnh };
   return an.near.slice(0, 8).map((x) => {
     const km = x.km < 1 ? '< 1 km' : `${Math.round(x.km)} km`;
-    return `<li class="${ACC_CLS[x.acc.level]}"><span class="airdot" aria-hidden="true"></span><span><b>${esc(x.z.n)}</b>`
+    return `<li class="${ACC_CLS[x.acc.level]}"><span class="airdot" aria-hidden="true"></span><span><b>${esc(nomZone(x.z.n))}</b>`
       + `<small>${esc(km)} direction ${esc(x.card)} · ${esc(vert(x.z, opt))} · ${esc(zoneTitle(x.z))}</small>`
       + `<small class="acc">${esc(ACCESS_NAME[x.acc.level])} : ${esc(x.acc.why)}</small></span></li>`;
   }).join('');
@@ -90,16 +90,9 @@ export function airStackHtml(zones, lat, lon, profile, { groundFt = 0, qnh } = {
   if (!list.length) return '<p class="ppair af">Aucune zone répertoriée ici sous le FL 115 (classe G).</p>';
   list.sort((a, b) => a.floor - b.floor);
   const opt = { groundFt, qnh };
-  return `<ul class="ppair">${list.map((x) => `<li class="${ACC_CLS[x.acc.level]}"><b>${esc(x.z.n)}</b>`
+  return `<ul class="ppair">${list.map((x) => `<li class="${ACC_CLS[x.acc.level]}"><b>${esc(nomZone(x.z.n))}</b>`
     + `<small>${esc(zoneTitle(x.z))} · ${esc(vert(x.z, opt))}</small>`
     + `<small class="acc">${esc(ACCESS_NAME[x.acc.level])} : ${esc(x.acc.short || x.acc.why)}</small></li>`).join('')}</ul>`;
-}
-
-// Style des polygones de la carte selon l'accès
-export function zoneStyle(level) {
-  if (level === ACCESS.NO) return { color: '#d0021b', weight: 2, opacity: 0.9, fillColor: '#d0021b', fillOpacity: 0.1 };
-  if (level === ACCESS.CARE) return { color: '#e67700', weight: 1.6, opacity: 0.9, dashArray: '7 5', fillColor: '#f59f00', fillOpacity: 0.05 };
-  return { color: '#2f6fd6', weight: 1, opacity: 0.7, dashArray: '3 5', fillOpacity: 0.02 };
 }
 
 export { typeLong };

@@ -1,13 +1,16 @@
-// RUIZ SKY — mode vol (lot 7) : GPS, carte qui suit, instruments, alertes sonores et visuelles, trace GPX.
+// RUIZ SKY — mode vol (lot 7 ; redessiné en v1.8.0) : GPS, carte qui suit, instruments, alertes sonores et visuelles, trace GPX.
+// L'écran se lit d'un coup d'œil, en plein soleil : la hauteur, la vitesse, le retour, et l'alerte quand il y en a une.
 // Limite des applis web sur iPhone : le GPS s'arrête quand l'écran se verrouille ou que l'appli passe
 // en arrière-plan. L'écran est donc maintenu allumé pendant le vol (quand le téléphone le permet).
 import { layerGroup, marker, divIcon, polyline, circle } from '../vendor/leaflet/leaflet.js';
 import { AERO_MARGIN_MIN, AIR } from './config.js';
 import { ALERT, FLIGHT, motion, smooth, smoothAngle, zonesAround, airspaceAlerts, airportAlerts, returnHome, flightAlerts, fuelLeft, shouldRecord, trackSummary, trackGpx, mToFt } from './flight.js';
-import { airportsToWatch } from './airspace.js';
+import { ACCESS, access, airportsToWatch, airportRadiusKm, airportName, inZone, nomZone, zoneBand, zoneColor } from './airspace.js';
 import { sunInstants } from './sun.js';
-import { normalizeMachine, distanceKm, fmtMin } from './nav.js';
+import { normalizeMachine, distanceKm, fmtMin, worstWind } from './nav.js';
 import { fmtSpeed, speedLabel, cardinal } from './units.js';
+import { haies } from './formes.js';
+import { sigleZone } from './prevision.js';
 import { isNum, esc, $, zonedIso, shortDateTime, icon, fr, frHtml } from './util.js';
 
 const CACHE = 'ruizsky-data';
@@ -25,14 +28,14 @@ async function cacheDel(key) {
   try { const c = await caches.open(CACHE); await c.delete(key); } catch (e) { /* rien */ }
 }
 
-export function createFlight({ map, ctx, winds }) {
+export function createFlight({ map, ctx, winds, route = () => null }) {
   const S = () => ctx.state();
   const layer = layerGroup().addTo(map);
   const F = {
     active: false, flying: false, watchId: null, wake: null, audio: null, muted: false, follow: true,
     pos: null, gs: null, trk: null, start: null, altOffset: 0, startAlts: [], track: [],
     zones: [], zonesAt: null, zonesKnown: false, apts: [], aptsKnown: false, alerts: [], level: 0, lastBeep: 0, timer: null, saveTimer: null, gpsError: null,
-    me: null, accCircle: null, line: null, flights: [],
+    me: null, accCircle: null, flights: [], traits: {}, etapes: null, cle: '', wpI: 1, wpMin: Infinity, wp: null, angle: 0,
   };
 
   const tz = () => (S().data && S().data.timezone) || 'Europe/Paris';
@@ -162,9 +165,14 @@ export function createFlight({ map, ctx, winds }) {
     if (assumed) items.push({ level: ALERT.WARN, text: `Altitude GPS indisponible : alertes de zone calculées pour ${M.cruiseM} m au-dessus du terrain.` });
     if (F.pos && F.zonesKnown && !F.aptsKnown) items.push({ level: ALERT.WARN, text: 'Aérodromes non chargés : aucune alerte de circuit de piste ni de parachutage.' });
     if (F.pos) items.push(...airportAlerts(F.apts, F.pos, altUse - groundM()));
-    F.ceiling = air.ceiling;
+    F.dessus = F.pos && F.zonesKnown && isNum(a) ? auDessus(mToFt(a)) : null;
     const home = st.loc ? { lat: st.loc.lat, lon: st.loc.lon } : null;
-    F.back = F.pos && home ? returnHome(F.pos, home, { tas: M.tas, burn: M.burn, winds: winds(F.pos.lat, F.pos.lon, isoAt(now), M.cruiseM) }) : null;
+    const W = F.pos ? winds(F.pos.lat, F.pos.lon, isoAt(now), M.cruiseM) : [];
+    F.back = F.pos && home ? returnHome(F.pos, home, { tas: M.tas, burn: M.burn, winds: W }) : null;
+    // Vent prévu dans la direction suivie : de face (> 0) ou dans le dos
+    const ww = isNum(F.trk) && W.length ? worstWind(F.trk, M.tas, W) : null;
+    F.vent = ww ? ww.tri : null;
+    etape(M);
     const date = isoAt(now).slice(0, 10);
     const sun = sunInstants(st.data && st.data.sun && st.data.sun[date], tz(), off());
     const nightMs = sun ? sun.setMs + AERO_MARGIN_MIN * 60e3 : null;
@@ -192,99 +200,234 @@ export function createFlight({ map, ctx, winds }) {
     F.level = level;
   }
 
+  // Ce qu'il y a au-dessus de la tête : le premier plancher de zone, interdite ou non, et la zone où l'on est déjà
+  function auDessus(altFt) {
+    const st = S();
+    const an = st.airAn;
+    let zone = null;
+    let dans = null;
+    for (const z of F.zones) {
+      const n = access(z, st.profile).level;
+      if (n === ACCESS.FREE || !inZone(z, F.pos.lat, F.pos.lon)) continue;
+      const b = zoneBand(z, mToFt(groundM()), an && isNum(an.qnh) ? an.qnh : AIR.qnhFallback);
+      if (b.surface || altFt >= b.floor) { if (altFt <= b.ceil && !dans) dans = z; continue; }
+      if (!zone || b.floor < zone.ft) zone = { ft: b.floor, z, teinte: zoneColor(z, n) };
+    }
+    return { zone, dans };
+  }
+
+  // Route suivie : prochain point, passé quand on l'a survolé ou qu'on s'en éloigne après l'avoir frôlé
+  function etape(M) {
+    const R = route();
+    if (!R || !F.pos) { F.wp = null; return; }
+    const cle = R.map((p) => `${p.lat},${p.lon}`).join();
+    if (cle !== F.cle) { F.cle = cle; F.wpI = 1; F.wpMin = Infinity; }
+    let d = distanceKm(F.pos, R[F.wpI]);
+    F.wpMin = Math.min(F.wpMin, d);
+    if (F.flying && F.wpI < R.length - 1 && (d < 0.25 || (F.wpMin < 0.8 && d > F.wpMin + 0.25))) { F.wpI += 1; F.wpMin = Infinity; d = distanceKm(F.pos, R[F.wpI]); }
+    const gs = isNum(F.gs) && F.gs > 8 ? F.gs : M.tas;
+    const fin = F.wpI === R.length - 1;
+    F.wp = { d, min: (d / gs) * 60, nom: fin && distanceKm(R[0], R[F.wpI]) < 0.05 ? 'Terrain' : `Point ${F.wpI + 1}`, reste: R.slice(F.wpI), i: F.wpI };
+  }
+
   // ------------------------------------------------------------------ carte
+  const AILE = '<path class="v0" d="M0 -20V-62M-6 -55L0 -63L6 -55"/><path class="v1" d="M0 -20V-62M-6 -55L0 -63L6 -55"/><path class="a0" d="M-34 11C-32 -3 -17 -13 0 -13S32 -3 34 11C24 5 12 3 0 3S-24 5 -34 11Z"/><path class="a1" d="M-34 11C-32 -3 -17 -13 0 -13S32 -3 34 11C24 5 12 3 0 3S-24 5 -34 11Z"/><path class="a2" d="M-33 8C-30 -3 -17 -12.5 0 -12.5S30 -3 33 8C27 -1 15 -7.5 0 -7.5S-27 -1 -33 8Z"/><path class="a3" d="M-22 -4.5V3.4M-11 -7V2.6M0 -7.5V2.6M11 -7V2.6M22 -4.5V3.4"/>';
+  function trait(nom, pts, opt) {
+    const q = F.traits[nom];
+    if (!pts || pts.length < 2) { if (q) { q.remove(); delete F.traits[nom]; } return; }
+    if (q) q.setLatLngs(pts); else F.traits[nom] = polyline(pts, { interactive: false, ...opt }).addTo(layer);
+  }
   function draw() {
     if (!F.pos) return;
     const ll = [F.pos.lat, F.pos.lon];
-    const rot = isNum(F.trk) ? F.trk : 0;
-    const html = `<div class="memk${isNum(F.trk) ? '' : ' still'}"><svg viewBox="0 0 24 24" style="transform:rotate(${Math.round(rot)}deg)"><path d="M12 2 20 21 12 16.5 4 21Z"/></svg></div>`;
-    if (!F.me) F.me = marker(ll, { icon: divIcon({ className: 'mk', html, iconSize: null }), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(layer);
-    else { F.me.setLatLng(ll); F.me.setIcon(divIcon({ className: 'mk', html, iconSize: null })); }
-    if (!F.accCircle) F.accCircle = circle(ll, { radius: F.pos.acc || 10, color: '#1c64f2', weight: 1, fillOpacity: 0.08, interactive: false }).addTo(layer);
-    else { F.accCircle.setLatLng(ll); F.accCircle.setRadius(F.pos.acc || 10); }
+    // L'aile tourne avec la route suivie, par le plus court chemin ; à l'arrêt, elle n'annonce aucune direction
+    if (isNum(F.trk)) F.angle += ((((F.trk - F.angle) % 360) + 540) % 360) - 180;
+    if (!F.me) {
+      F.accCircle = circle(ll, { radius: F.pos.acc || 10, className: 'precision', weight: 1, fillOpacity: 0.1, interactive: false }).addTo(layer);
+      F.me = marker(ll, { icon: divIcon({ className: 'mk', html: `<div class="memk"><svg width="150" height="150" viewBox="-75 -75 150 150" aria-hidden="true"><g>${AILE}</g></svg></div>`, iconSize: null }), interactive: false, keyboard: false, zIndexOffset: 2000 }).addTo(layer);
+    } else { F.me.setLatLng(ll); F.accCircle.setLatLng(ll); F.accCircle.setRadius(F.pos.acc || 10); }
+    const el = F.me.getElement();
+    if (el) {
+      el.firstChild.classList.toggle('still', !isNum(F.trk));
+      el.querySelector('g').style.transform = `rotate(${Math.round(F.angle)}deg)`;
+    }
+    const st = S();
+    const vol = F.active;
     const pts = F.track.map((p) => [p.lat, p.lon]);
-    if (!F.line) F.line = polyline(pts, { color: '#ff7a1a', weight: 4, opacity: 0.85, interactive: false }).addTo(layer);
-    else F.line.setLatLngs(pts);
+    trait('fil', vol && st.loc && distanceKm(F.pos, st.loc) > 0.15 ? [[st.loc.lat, st.loc.lon], ll] : null, { className: 'fil', weight: 2.6, dashArray: '3 6' });
+    const reste = vol && F.wp ? [ll, ...F.wp.reste.map((p) => [p.lat, p.lon])] : null;
+    trait('reste0', reste, { className: 'route bord', weight: 9 });
+    trait('reste', reste, { className: 'route', weight: 4.5, dashArray: '11 6' });
+    trait('trace0', pts, { className: 'route bord', weight: 10 });
+    trait('trace', pts, { className: 'route', weight: 6 });
+    etapes(vol && F.wp ? F.wp : null);
     if (F.active && F.follow) center(false);
   }
-  // Position suivie au milieu de la partie libre de la carte : sous les alertes, au-dessus des boutons du bas.
-  // Sans alerte longue, c'est le milieu de la carte
+  // Points restants de la route, et aérodromes en alerte
+  function etapes(wp) {
+    const L = wp ? wp.reste.map((p, i) => ({ p, n: wp.i + i + 1 })).filter(({ p }) => !(S().loc && distanceKm(p, S().loc) < 0.05)) : [];
+    const A = F.active ? F.alerts.filter((x) => x.ap).map((x) => x.ap) : [];
+    const cle = `${L.map((q) => `${q.n}:${q.p.lat},${q.p.lon}`).join()}|${A.map((x) => x.n).join()}`;
+    if (cle === F.etapesCle) return;
+    F.etapesCle = cle;
+    if (F.etapes) F.etapes.clearLayers(); else F.etapes = layerGroup().addTo(layer);
+    for (const ap of A) circle([ap.p[1], ap.p[0]], { radius: airportRadiusKm(ap) * 1000, className: 'cercle', weight: 2.4, dashArray: '7 4', fillOpacity: 0.22, interactive: false }).addTo(F.etapes);
+    for (const { p, n } of L) marker([p.lat, p.lon], { icon: divIcon({ className: 'mk', html: `<div class="wpt">${n}</div>`, iconSize: null }), interactive: false, keyboard: false, zIndexOffset: 1200 }).addTo(F.etapes);
+  }
+  // Position suivie au milieu de la partie libre de la carte : sous les boutons du haut, au-dessus de la bande des alertes,
+  // un peu plus bas que le centre pour voir plus loin devant
   function center(animate) {
     const z = Math.max(map.getZoom(), 12);
-    const h = map.getSize().y;
-    const top = $('#flightAlerts').getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top;
-    const y = Math.min(h - 24, Math.max(h / 2, (top + h - 62) / 2, top + 22));
-    const ll = [F.pos.lat, F.pos.lon];
-    map.setView(y > h / 2 + 1 ? map.unproject(map.project(ll, z).subtract([0, Math.round(y - h / 2)]), z) : ll, z, { animate });
+    const { x: w, y: h } = map.getSize();
+    const o = map.getContainer().getBoundingClientRect();
+    const haut = $('.mhaut').getBoundingClientRect().bottom - o.top;
+    const bas = $('#flightAlerts').getBoundingClientRect().top - o.top;
+    const y = haut + (Math.max(haut + 60, bas) - haut) * 0.54;
+    const tape = $('#volEchelle');
+    const x = tape.hidden || w > 700 ? w / 2 : (w - 60) / 2;
+    const p = map.project([F.pos.lat, F.pos.lon], z).subtract([Math.round(x - w / 2), Math.round(y - h / 2)]);
+    map.setView(map.unproject(p, z), z, { animate });
   }
   map.on('dragstart', () => { if (F.active && F.follow) { F.follow = false; render(); } });
-  map.on('resize', () => { if (F.active && F.follow && F.pos) center(false); }); // panneau ouvert, téléphone tourné
+  // Carte trop basse entre les boutons du haut et la bande : la colonne se réduit au zoom, puis s'efface (deux doigts zooment)
+  function serrer() {
+    const libre = $('#flightAlerts').getBoundingClientRect().top - $('.mhaut').getBoundingClientRect().bottom;
+    $('#mapView').dataset.libre = libre < 122 ? 'rien' : libre < 176 ? 'peu' : 'oui';
+  }
+  map.on('resize', () => { if (!F.active) return; render(); serrer(); if (F.follow && F.pos) center(false); }); // panneau ouvert, téléphone tourné
 
   // ------------------------------------------------------------------ panneau
-  // Une valeur trop longue pour sa case se réduit : en vol, rien n'est coupé par « … »
-  const fitted = new WeakMap();
-  function fit(el) {
-    const w = el.clientWidth;
-    const key = `${el.textContent}|${w}`;
-    if (!w || fitted.get(el) === key) return;
-    fitted.set(el, key);
-    el.style.fontSize = '';
-    if (el.scrollWidth > w) el.style.fontSize = `${Math.max(9.5, Math.floor((parseFloat(getComputedStyle(el).fontSize) * w * 2) / el.scrollWidth) / 2)}px`;
-  }
+  const nomAero = (ap) => { const n = nomZone(ap.n); const L = n.split(' '); while (L.length > 1 && L.join(' ').length > 14) L.pop(); return `${n.length > 16 ? L.join(' ') : n}${ap.icao ? ` ${ap.icao}` : ''}`; };
+  const poser = (sel, v) => { const el = $(sel); const t = typeof v === 'string' ? fr(v) : String(v); if (el && el.textContent !== t) el.textContent = t; return el; };
+  // Grand chiffre : quatre caractères et plus tiennent dans la même place, un peu plus petits
+  const grand = (sel, v) => { const el = poser(sel, v); el.dataset.n = v === '—' ? 'rien' : el.textContent.length; };
+  const p3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0');
+  const pied = (m) => Math.round(mToFt(m) / 10) * 10;
+
   function render() {
     if (!F.active) return;
     const st = S();
     const u = st.settings.speed;
     const ft = st.settings.height === 'ft';
-    const set = (id, v) => { const el = $(id); if (el) el.textContent = typeof v === 'string' ? fr(v) : v; };
+    const M = normalizeMachine(st.machine);
     const a = altM();
-    set('#fGs', isNum(F.gs) ? fmtSpeed(F.gs, u) : '—');
-    set('#fGsU', speedLabel(u));
-    set('#fTrk', isNum(F.trk) ? `${String(Math.round(F.trk)).padStart(3, '0')}°` : '—');
     const hgt = isNum(a) ? a - groundM() : null;
-    set('#fHgt', isNum(hgt) ? (ft ? Math.round(mToFt(hgt) / 10) * 10 : Math.round(hgt)) : '—');
-    set('#fHgtU', ft ? 'ft' : 'm');
-    set('#fAlt', isNum(a) ? Math.round(mToFt(a) / 10) * 10 : '—');
-    if (F.ceiling) {
-      const marginFt = isNum(a) ? F.ceiling.ft - mToFt(a) : null;
-      set('#fCeil', `${Math.round(F.ceiling.ft / 10) * 10}`);
-      set('#fCeilU', isNum(marginFt) ? `ft · marge ${Math.round(marginFt / 10) * 10}` : 'ft');
-    } else if (!F.pos) { set('#fCeil', '—'); set('#fCeilU', '');
-    } else if (!F.zonesKnown) { set('#fCeil', '?'); set('#fCeilU', 'non vérifié');
-    } else { set('#fCeil', 'libre'); set('#fCeilU', 'sous FL 115'); }
+    $('#fTitre').classList.toggle('vole', F.flying);
+    poser('#fDuree', F.flying ? `En vol, ${fmtMin((Date.now() - F.start) / 60000)}` : 'Au sol');
+    grand('#fGs', isNum(F.gs) ? fmtSpeed(F.gs, u) : '—');
+    poser('#fGsU', speedLabel(u));
+    grand('#fHgt', isNum(hgt) ? (ft ? pied(hgt) : Math.round(hgt)) : '—');
+    poser('#fHgtU', ft ? 'ft' : 'm');
+    // Sous la hauteur : le premier plancher de zone au-dessus de la tête, et la marge qui reste
+    const c = F.dessus && F.dessus.zone;
+    const bas = (m) => (ft ? `${Math.floor(mToFt(m) / 10) * 10} ft` : `${Math.floor(m / 5) * 5} m`); // une marge s'arrondit vers le bas
+    poser('#fCeil', !F.pos ? '' : !F.zonesKnown ? 'espace aérien non vérifié' : !F.dessus ? 'altitude GPS inconnue'
+      : c ? `${sigleZone(c.z, 10)} ${bas(c.ft * 0.3048 - a)} plus haut` : F.dessus.dans ? `dans ${sigleZone(F.dessus.dans, 14)}` : 'rien jusqu’au FL 115');
+    const v = F.vent;
+    poser('#fVent', !v || !isNum(F.trk) ? '' : Math.abs(v.head) < 2 ? 'vent prévu de travers' : `vent prévu ${v.head > 0 ? 'de face' : 'arrière'} ${fmtSpeed(Math.abs(v.head), u)}`);
+    const fl = $('#fFleche');
     if (F.back && st.loc) {
-      set('#fHome', `${nf1(F.back.d)} km`);
-      set('#fHomeDir', `cap ${String(Math.round(F.back.course)).padStart(3, '0')}° (${cardinal(F.back.course)})`);
-      set('#fBack', Number.isFinite(F.back.min) ? fmtMin(F.back.min) : 'impossible');
-      set('#fBackU', Number.isFinite(F.back.min) && F.back.noWind ? 'vent inconnu' : 'au pire vent');
-    } else { set('#fHome', '—'); set('#fHomeDir', ''); set('#fBack', '—'); set('#fBackU', 'au pire vent'); }
-    set('#fTime', F.flying ? fmtMin((Date.now() - F.start) / 60000) : '—');
-    set('#fFuel', isNum(F.fuel) ? nf1(Math.max(0, F.fuel)) : '—');
-    set('#fNight', isNum(F.nightMs) ? (F.nightMs > Date.now() ? fmtMin((F.nightMs - Date.now()) / 60000) : 'nuit') : '—');
-    document.querySelectorAll('.fcell b, .fcell i').forEach(fit);
+      const loin = F.back.d >= 0.05;
+      poser('#fHome', loin ? `${nf1(F.back.d)} km` : '0 km');
+      poser('#fBack', !loin ? 'au terrain' : Number.isFinite(F.back.min) ? `retour ${fmtMin(F.back.min)}` : 'retour impossible');
+      poser('#fHomeDir', loin ? `cap ${p3(F.back.course)}° (${cardinal(F.back.course)})` : 'sur place');
+      // La flèche montre le terrain par rapport à ta route ; à l'arrêt, le nord est en haut
+      const r = F.back.course - (isNum(F.trk) ? F.trk : 0);
+      F.fleche = (F.fleche || 0) + ((((r - (F.fleche || 0)) % 360) + 540) % 360) - 180;
+      fl.style.transform = `rotate(${Math.round(F.fleche)}deg)`;
+      fl.style.opacity = loin ? 1 : 0.35;
+      const w = (((r % 360) + 360) % 360);
+      fl.setAttribute('aria-label', fr(isNum(F.trk) ? `Terrain ${w < 45 || w > 315 ? 'devant toi' : w < 135 ? 'à ta droite' : w < 225 ? 'derrière toi' : 'à ta gauche'}` : `Terrain au ${cardinal(F.back.course)}`));
+    } else { poser('#fHome', '—'); poser('#fBack', st.loc ? 'retour' : 'terrain à choisir'); poser('#fHomeDir', '—'); fl.style.opacity = 0.35; }
+    poser('#fFuel', isNum(F.fuel) ? `${nf1(Math.max(0, F.fuel))} L` : '—');
+    // Autonomie avant d'entamer la réserve
+    const reserve = (M.reserveMin / 60) * M.burn;
+    const auto = isNum(F.fuel) ? ((F.fuel - reserve) / M.burn) * 60 : null;
+    poser('#fAuto', auto == null ? '' : auto > 0 ? `${fmtMin(auto)} + réserve` : 'sur la réserve');
+    $('.vfuel').classList.toggle('bas', auto != null && auto <= 0);
+    poser('#fTrk', isNum(F.trk) ? `${p3(F.trk)}° (${cardinal(F.trk)})` : '—');
+    poser('#fAlt', isNum(a) ? `${pied(a)} ft` : '—');
+    poser('#fNight', isNum(F.nightMs) ? (F.nightMs > Date.now() ? `dans ${fmtMin((F.nightMs - Date.now()) / 60000)}` : 'passée') : '—');
+    poser('#fPoint', F.wp ? `${F.wp.nom} : ${nf1(F.wp.d)} km, ${fmtMin(F.wp.min)}` : '');
+    poser('#fGps', F.pos ? `GPS à ${Math.round(F.pos.acc)} m près` : '');
     const box = $('#flightAlerts');
     const list = F.alerts.slice(0, 3);
+    // Un avertissement tient en deux temps : ce qui se passe, puis ce qu'il faut faire
+    const ligne = (x) => {
+      // Noms courts : « RMZ Rochefort », « Rochefort LFDN » ; la raison d'une interdiction passe avec ce qu'il faut faire
+      let t = x.text;
+      if (x.z) t = t.replace(x.z.n, nomZone(x.z.n)).replace(/ \(([^()]*)\) : (.)/, (_, r, c1) => ` : ${r}, ${c1}`);
+      if (x.ap) t = t.replace(airportName(x.ap), nomAero(x.ap));
+      t = t.replace(/ à (\d)/g, ' à\u00a0$1'); // « à 2,9 km » ne se coupe pas
+      const i = t.indexOf(' : ');
+      const [a1, b1] = i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t.replace(/\.$/, ''), ''];
+      return `<p class="l${x.level}">${icon('i-alarm')}<span><b>${esc(a1)}</b>${b1 ? ` <span>${esc(b1[0].toUpperCase() + b1.slice(1))}</span>` : ''}</span></p>`;
+    };
+    // Sans position : la raison s'écrit ici, au bas de la carte (position refusée ou indisponible)
+    const calme = F.pos ? `<p class="l0">${icon('v-ok')}<span>Aucune alerte</span></p>` : F.gpsError ? `<p class="l1">${icon('i-alarm')}<span><b>Pas de position</b> <span>${esc(F.gpsError)}</span></span></p>` : '<p class="l0"><span>Recherche de la position…</span></p>';
     box.className = `falerts l${F.level}`;
-    // Sans position : la raison s'écrit ici, en haut de la carte (position refusée ou indisponible), pas seulement en bas du panneau
-    const idle = F.pos ? '<p class="l0">Aucune alerte.</p>' : F.gpsError ? `<p class="l1">${esc(F.gpsError)}</p>` : '<p class="l0">Recherche de la position…</p>';
-    box.innerHTML = frHtml(list.length ? list.map((x) => `<p class="l${x.level}">${x.level >= ALERT.ALARM ? icon('i-alarm') : ''}${esc(x.text)}</p>`).join('') : idle);
+    const html = frHtml(list.length ? list.map(ligne).join('') : calme);
+    if (F.alertesHtml !== html) {
+      F.alertesHtml = html;
+      box.innerHTML = html;
+      // Les commandes et l'échelle restent au-dessus de la bande ; la position suivie aussi
+      $('#mapView').style.setProperty('--alh', `${Math.round(box.getBoundingClientRect().height)}px`);
+      serrer();
+      if (F.follow && F.pos) center(false);
+    }
+    echelle(hgt, c, ft);
     $('#fStart').hidden = F.flying;
-    $('#fStop').hidden = !F.flying;
-    $('#fMute').setAttribute('aria-pressed', String(!F.muted));
-    $('#fMute').innerHTML = `${icon(F.muted ? 'i-mute' : 'i-sound')}<span>${F.muted ? 'Son coupé' : 'Son actif'}</span>`;
+    $('#fFin').hidden = !F.flying;
+    $('#fRoute').hidden = !F.wp;
+    const m = $('#fMute');
+    m.setAttribute('aria-pressed', String(!F.muted));
+    m.querySelector('use').setAttribute('href', F.muted ? '#i-mute' : '#i-sound');
     $('#fFollow').setAttribute('aria-pressed', String(F.follow));
     const parts = [];
     if (F.gpsError && F.pos) parts.push(F.gpsError);
-    if (F.pos) parts.push(`GPS ± ${Math.round(F.pos.acc)} m${isNum(F.pos.altAcc) ? `, altitude ± ${Math.round(F.pos.altAcc)} m` : ''}`);
-    if (F.flying) parts.push(`${F.track.length} points enregistrés${F.wake ? ' · écran maintenu allumé' : ' · écran : garde-le allumé toi-même'}`);
-    if (F.flying && F.altOffset) parts.push(`altitude calée sur le terrain (${F.altOffset > 0 ? '+' : ''}${Math.round(F.altOffset)} m)`);
+    if (F.pos && isNum(F.pos.altAcc)) parts.push(`Altitude GPS à ${Math.round(F.pos.altAcc)} m près.`);
+    if (F.back && F.back.d >= 0.05) parts.push(F.back.noWind ? 'Temps de retour sans vent : prévision absente à cette heure.' : 'Temps de retour calculé au pire vent prévu.');
+    if (F.flying) parts.push(`${F.track.length} points enregistrés. ${F.wake ? 'L’écran est maintenu allumé.' : 'Garde l’écran allumé toi-même.'}`);
+    if (F.flying && F.altOffset) parts.push(`Altitude calée sur le terrain (${F.altOffset > 0 ? '+' : ''}${Math.round(F.altOffset)} m).`);
     else if (F.flying && F.calNote) parts.push(F.calNote);
-    set('#fStatus', parts.join(' · '));
+    poser('#fStatus', parts.join(' '));
+  }
+
+  // Échelle des hauteurs, au bord de la carte : toi en orange, et le premier plancher interdit au-dessus
+  const CIEL = ['#F5EBD0', '#E6ECE4', '#D3E5EC', '#BBD8EA', '#9CC6E2', '#7BB0D6', '#5B97C6', '#3877AE'];
+  function echelle(h, c, ft) {
+    const el = $('#volEchelle');
+    const sans = !isNum(h);
+    if (el.hidden !== sans) el.hidden = sans;
+    if (sans || !el.offsetParent) return;
+    const Ht = el.clientHeight;
+    const pl = c ? c.ft * 0.3048 - groundM() : null;
+    const pas = ft ? 304.8 : 200;
+    const max = Math.max(ft ? 914.4 : 800, Math.ceil((h + pas * 0.9) / pas) * pas);
+    const Y = (m) => Ht - 6 - (Math.max(0, Math.min(m, max)) / max) * (Ht - 6);
+    const n1 = (x) => Math.round(x * 10) / 10;
+    const P = CIEL.map((q, i) => `<rect width="48" y="${n1(Y((max * (i + 1)) / 8))}" height="${n1((Ht - 6) / 8 + 1)}" fill="${q}"/>`);
+    const T = [];
+    const y0 = Y(h);
+    for (let m = pas / 2; m < max; m += pas / 2) {
+      const plein = Math.round(m / pas) * pas === Math.round(m * 1000) / 1000 || Math.abs(m / pas - Math.round(m / pas)) < 0.01;
+      P.push(`<path d="M48 ${n1(Y(m))}h-${plein ? 10 : 6}" stroke="#0C1D33" stroke-width="1.6"/>`);
+      if (plein && Math.abs(Y(m) - y0) > 21 && Y(m) > 12 && !(isNum(pl) && Y(m) < Y(pl) + 12)) T.push(`<text x="5" y="${n1(Y(m) + 4)}" class="et">${ft ? Math.round(m / 0.3048) : m}</text>`);
+    }
+    if (isNum(pl) && pl < max) {
+      const yp = Y(pl);
+      P.push(`<rect width="48" height="${n1(yp)}" fill="url(#hvol)"/><path d="M0 ${n1(yp)}h48" stroke="#0C1D33" stroke-width="2.2"/>`);
+      if (yp > 22 && Math.abs(yp / 2 - y0) > 20) T.push(`<text x="24" y="${n1(yp / 2 + 5)}" class="ez">${esc(sigleZone(c.z, 5))}</text>`);
+    }
+    P.push(haies(60, Ht - 5, '#21505A'), `<rect y="${Ht - 6}" width="48" height="8" fill="#21505A"/>`);
+    el.innerHTML = `<svg width="66" height="${Ht}" viewBox="-14 0 66 ${Ht}"><defs><clipPath id="cvol"><rect width="48" height="${Ht}" rx="14"/></clipPath><pattern id="hvol" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="${c && c.teinte === 2 ? '#C7352B' : '#0C1D33'}" fill-opacity="${c && c.teinte === 2 ? 0.34 : 0.06}"/><path d="M0 0V7" stroke="#0C1D33" stroke-width="1.8" opacity=".5"/></pattern></defs>`
+      + `<g clip-path="url(#cvol)">${P.join('')}</g>${T.join('')}`
+      + `<g transform="translate(0 ${n1(Math.min(Ht - 14, Math.max(14, y0)))})"><path class="moi" d="M-12 0l12 -10h42a5 5 0 0 1 5 5v10a5 5 0 0 1 -5 5h-42z"/><text x="21" y="5" class="em">${ft ? pied(h) : Math.round(h)}</text></g></svg>`;
   }
 
   function renderFlights() {
     $('#fFlights').innerHTML = F.flights.length // le chiffre et l'unité ne se séparent pas en fin de ligne
-      ? F.flights.map((f, i) => `<li><button type="button" class="pick" data-fgpx="${i}">${esc(shortDateTime(zonedIso(f.start, tz(), off())))}<small>${esc(fmtMin(f.summary.min))} · ${esc(nf1(f.summary.dist))} km${isNum(f.summary.maxAlt) ? ` · ${Math.round(f.summary.maxAlt)} m max` : ''} · GPX</small></button><button type="button" class="del" data-fdel="${i}" aria-label="Supprimer ce vol">${icon('i-trash')}</button></li>`).join('')
+      ? F.flights.map((f, i) => `<li><button type="button" class="pick" data-fgpx="${i}"><span><span>${esc(shortDateTime(zonedIso(f.start, tz(), off())))}</span><small>${esc(fmtMin(f.summary.min))}, ${esc(nf1(f.summary.dist))} km${isNum(f.summary.maxAlt) ? `, ${Math.round(f.summary.maxAlt)} m au plus haut` : ''}. Partager le GPX</small></span></button><button type="button" class="del" data-fdel="${i}" aria-label="Supprimer ce vol">${icon('i-trash')}</button></li>`).join('')
       : '<li class="empty">Aucun vol enregistré.</li>';
   }
 
@@ -304,7 +447,7 @@ export function createFlight({ map, ctx, winds }) {
         const avg = F.startAlts.reduce((x, y) => x + y, 0) / F.startAlts.length;
         F.altOffset = g - avg;
       } else {
-        F.calNote = 'altitude non calée (GPS trop imprécis en vertical au départ)';
+        F.calNote = 'Altitude non calée : GPS trop imprécis en vertical au départ.';
       }
     }
     F.flying = true;
@@ -313,13 +456,15 @@ export function createFlight({ map, ctx, winds }) {
     F.level = 0;
     F.seen = new Map(); // les alertes déjà affichées au sol sonnent une fois au départ
     F.follow = true;
+    F.wpI = 1;
+    F.wpMin = Infinity;
     keepAwake();
     F.saveTimer = setInterval(saveCurrent, 30000);
-    const panel = $('#flightPanel').closest('.maptime');
-    if (panel) panel.scrollTop = 0;
+    $('#mapPanneau').scrollTop = 0;
     ctx.onFlightChange(true);
     evaluate();
     render();
+    draw();
   }
 
   async function stopFlight() {
@@ -363,17 +508,24 @@ export function createFlight({ map, ctx, winds }) {
 
   function bind() {
     $('#fStart').addEventListener('click', startFlight);
-    $('#fStop').addEventListener('click', (e) => {
-      const b = e.currentTarget;
-      if (!b.classList.contains('confirm')) {
-        b.classList.add('confirm');
-        b.textContent = 'Toucher encore pour terminer';
-        setTimeout(() => { b.classList.remove('confirm'); b.textContent = 'Terminer le vol'; }, 4000);
-        return;
-      }
-      b.classList.remove('confirm');
-      b.textContent = 'Terminer le vol';
-      stopFlight();
+    // Fin du vol : un geste franc, d'un bord à l'autre ; relâché avant la fin, il revient à sa place
+    const fin = $('#fStop');
+    const boite = $('#fFin');
+    const placer = (v) => { boite.style.setProperty('--g', String(v / 100)); boite.classList.toggle('loin', v >= 90); };
+    fin.addEventListener('input', () => placer(Number(fin.value)));
+    fin.addEventListener('change', () => {
+      const v = Number(fin.value);
+      fin.value = '0';
+      placer(0);
+      if (v >= 90 && F.flying) stopFlight();
+    });
+    $('#fRoute').addEventListener('click', () => {
+      ctx.saveNav({ ...S().nav, suivie: false });
+      F.wpI = 1;
+      evaluate();
+      render();
+      draw();
+      ctx.toast('Route retirée de Vol, gardée dans Nav');
     });
     $('#fMute').addEventListener('click', () => { F.muted = !F.muted; if (!F.muted) { audio(); beep(660, 0, 0.1); } render(); });
     $('#fFollow').addEventListener('click', () => { F.follow = !F.follow; if (F.follow && F.pos) center(true); render(); });
@@ -407,13 +559,12 @@ export function createFlight({ map, ctx, winds }) {
   return {
     setActive(on) {
       F.active = !!on;
-      $('#flightPanel').hidden = !F.active;
-      $('#flightAlerts').hidden = !F.active;
-      if (F.active) { watch(); render(); renderFlights(); if (F.pos) draw(); }
+      if (F.active) { watch(); if (F.pos) evaluate(); render(); serrer(); renderFlights(); }
       else if (!F.flying) unwatch();
+      draw(); // ailleurs que dans Vol : ta position et ta trace seulement
     },
     get flying() { return F.flying; },
     followed: () => (F.active && F.follow && F.pos ? [F.pos.lat, F.pos.lon] : null),
-    refresh() { if (F.pos) { evaluate(); render(); } },
+    refresh() { if (F.pos) { evaluate(); render(); draw(); } },
   };
 }

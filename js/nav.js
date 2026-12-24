@@ -3,7 +3,7 @@
 // carburant, réserve, demi-tour possible, coucher du soleil, espaces aériens traversés, briefing.
 import { isNum } from './util.js';
 import { cardinal, windFrom } from './units.js';
-import { ACCESS, access, inZone, edgeDistance, zoneBand, bboxDistance, airportsToWatch, airportsNear, airportName, APT } from './airspace.js';
+import { ACCESS, access, inZone, edgeDistance, zoneBand, bboxDistance, airportsToWatch, airportsNear, airportName, nomZone, APT } from './airspace.js';
 
 export const LEVEL = { OK: 0, CARE: 1, NO: 2 };
 export const DEFAULT_MACHINE = {
@@ -210,10 +210,10 @@ export function evaluateRoute(points, opts) {
     // Espaces aériens sur la branche, à l'altitude de croisière
     leg.air = airspaceAlong(opts.zones, a, b, { altFt, groundFt: opts.groundFt || 0, qnh: opts.qnh, profile: opts.profile });
     for (const x of leg.air) {
-      if (x.kind === 'traverse') legAdd(x.acc.level === ACCESS.NO ? LEVEL.NO : LEVEL.CARE, `Branche ${i + 1} : traverse ${x.z.n} — ${x.acc.short || x.acc.why}.`);
-      else if (x.kind === 'dessous') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.max(10, Math.ceil(x.gapFt / 10) * 10)} ft sous ${x.z.n} (interdit pour toi au-dessus).`);
-      else if (x.kind === 'dessus') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.max(10, Math.ceil(x.gapFt / 10) * 10)} ft au-dessus de ${x.z.n} (interdit pour toi en dessous) : marge trop faible.`);
-      else legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à ${Math.round(x.km * 1000 / 50) * 50} m de ${x.z.n} (interdit pour toi).`);
+      if (x.kind === 'traverse') legAdd(x.acc.level === ACCESS.NO ? LEVEL.NO : LEVEL.CARE, `Branche ${i + 1} : traverse ${nomZone(x.z.n)} — ${x.acc.short || x.acc.why}.`);
+      else if (x.kind === 'dessous') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.max(10, Math.ceil(x.gapFt / 10) * 10)} ft sous ${nomZone(x.z.n)} (interdit pour toi au-dessus).`);
+      else if (x.kind === 'dessus') legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à moins de ${Math.max(10, Math.ceil(x.gapFt / 10) * 10)} ft au-dessus de ${nomZone(x.z.n)} (interdit pour toi en dessous) : marge trop faible.`);
+      else legAdd(LEVEL.CARE, `Branche ${i + 1} : passe à ${Math.round(x.km * 1000 / 50) * 50} m de ${nomZone(x.z.n)} (interdit pour toi).`);
     }
 
     // Aérodromes : circuits de piste et parachutage
