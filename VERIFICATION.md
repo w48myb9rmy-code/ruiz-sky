@@ -457,3 +457,9 @@ La v1.8.0 a été mise en ligne avec l'accord de Quentin, puis contrôlée sur l
 | « lever 08:43 · coucher 17:25 » au-dessus des tableaux | « lever 8 h 43, coucher 17 h 25 », comme partout |
 
 228 tests (trois de plus). Retour à la v1.8.0 : commit `8cb85af`, avec un numéro de version plus grand dans `sw.js` et `js/config.js`.
+
+### Contrôle de la v1.8.1 en ligne (24 décembre 2026, 22 h 55), et suite prête pour la prochaine version
+
+Autocontrôle en ligne : 81 400 contrôles, tout est conforme. Carte de Royan à trois échelles, Windgram et Prévision sur le site publié, avec les données du soir : les retouches sont en place, aucune erreur.
+
+Une pastille couvrait encore un nom et un chiffre en dézoomant, mais seulement dans le navigateur d'essai, qui n'affiche qu'une image par seconde : sa place était mesurée pendant que la carte glissait encore. À vitesse normale (22 vues) et sur un appareil six fois plus lent (11 vues) : aucun recouvrement. Corrigé quand même pour la prochaine version : chaque repère compte à sa place d'arrivée. Sur grand écran, les traits des nuages élevés s'écartent aussi un peu du titre du Windgram. Pas encore en ligne.

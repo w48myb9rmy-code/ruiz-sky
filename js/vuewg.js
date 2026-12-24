@@ -57,7 +57,7 @@ export function creerWindgram(ctx) {
     // Sous le dessin, le ruban garde l'alignement de ses colonnes
     $('#rubanW').style.marginLeft = L ? `${x0}px` : '';
     $('#rubanW').style.marginRight = L ? `${W - x1}px` : '';
-    sc = sceneWg({ ...options(v, mk, J), W, H, YS: couche ? lignesY(H - 29, yh, 23) : lignesY(H - 35, yh, 31), bord: H - (couche ? 17 : 6), x0, x1, axe: L ? x0 - 12 : 31, nues: bas + (couche ? 3 : L ? 6 : 8), titres: bas - 5, heures: couche, marge: md });
+    sc = sceneWg({ ...options(v, mk, J), W, H, YS: couche ? lignesY(H - 29, yh, 23) : lignesY(H - 35, yh, 31), bord: H - (couche ? 17 : 6), x0, x1, axe: L ? x0 - 12 : 31, nues: bas + (couche ? 3 : L ? 11 : 8), titres: bas - 5, heures: couche, marge: md });
     $('#wgCiel').innerHTML = sc.svg;
     $('#wgChiffres').innerHTML = sc.chiffres + sc.axe + frHtml(sc.etiquettes);
     muer($('#wgRegle'), sc.regle);

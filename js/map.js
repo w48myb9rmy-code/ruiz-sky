@@ -821,9 +821,21 @@ function mesurer(t) {
 let zonesPosees = []; // boîtes des étiquettes de zones
 let nomsPoses = []; // boîtes des noms de villes écrits par-dessus une flèche
 // Place déjà prise dans la vue : commandes, terrain, mesures, aérodromes, points de la route
+// Un repère encore en train de glisser après un zoom (appareil lent) compte à sa place d'arrivée, pas là où il passe
 function boites(sel, m) {
   const o = M.map.getContainer().getBoundingClientRect();
-  return [...document.querySelectorAll(sel)].map((el) => { const r = el.getBoundingClientRect(); return r.width ? [r.left - o.left - m, r.top - o.top - m, r.right - o.left + m, r.bottom - o.top + m] : null; }).filter(Boolean);
+  return [...document.querySelectorAll(sel)].map((el) => {
+    const r = el.getBoundingClientRect();
+    if (!r.width) return null;
+    let [dx, dy] = [-o.left, -o.top];
+    const mk = el.closest('.leaflet-marker-icon');
+    if (mk && mk._leaflet_pos) {
+      const p = M.map.layerPointToContainerPoint(mk._leaflet_pos);
+      const q = mk.getBoundingClientRect();
+      [dx, dy] = [p.x - q.left, p.y - q.top];
+    }
+    return [r.left + dx - m, r.top + dy - m, r.right + dx + m, r.bottom + dy + m];
+  }).filter(Boolean);
 }
 const boitesCommandes = () => boites('.mhaut > *, .mhauteurs, .mcote, .vechelle, .falerts, .mapmsg.small', 4).concat(boites('#mapCanvas .leaflet-control-scale, #mapCanvas .leaflet-control-attribution', 2));
 // Sous l'heure et la batterie du téléphone, rien ne se lit
