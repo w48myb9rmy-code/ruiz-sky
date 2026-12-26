@@ -477,3 +477,13 @@ L'appli de vidéos est publique ; elle s'ouvre dans le navigateur, sans fermer R
 Comprend aussi la suite de la section 14 : repères comptés à leur place d'arrivée, traits des nuages écartés du titre du Windgram.
 
 Vérifié sur le banc : clair, sombre et plein soleil, téléphones de 340 et 393 points, téléphone couché, tablette, ordinateur ; les quatre liens ouvrent la même adresse. 229 tests (un de plus). Retour à la v1.8.1 : commit `6791269`, avec un numéro de version plus grand dans `sw.js` et `js/config.js`.
+
+### Contrôle de la v1.8.2 en ligne (26 décembre 2026, 22 h 10)
+
+Autocontrôle en ligne : 80 960 contrôles, tout est conforme. La partie « Apprendre », son image et ses quatre liens sont en place ; l'appli de vidéos s'ouvre et annonce 79 vidéos.
+
+## 16. Date de la prévision affichée quand le serveur météo ne répond pas : v1.8.3 (26 décembre 2026)
+
+Vu sur le site publié, pendant une panne passagère du serveur météo : une prévision du jeudi 24 à 22 h 58, relue le samedi 26 à 22 h 07, était dite « téléchargée hier » en bas de Prévision, alors que le bandeau du haut donnait la bonne date. L'appli la refusait déjà (« Prévision trop ancienne », « Impossible de conclure ») : aucun verdict n'était faux.
+
+Cause : tout jour différent d'aujourd'hui s'écrivait « hier ». Corrigé : l'heure seule pour aujourd'hui, « hier » pour la veille, et le jour avec sa date au-delà (« le jeu. 24 à 22 h 58 »), comme dans le bandeau. Vérifié sur le banc à 20 h, 47 h et 12 jours. 230 tests (un de plus). Retour à la v1.8.2 : commit `193c854`, avec un numéro de version plus grand dans `sw.js` et `js/config.js`.

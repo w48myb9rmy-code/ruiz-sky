@@ -2,7 +2,7 @@
 // Fonctions pures : des données déjà calculées vers du texte HTML ou SVG. L'heure choisie commande tout.
 import { MODELS } from './config.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
-import { isNum, esc, fmtDec, zonedIso } from './util.js';
+import { isNum, esc, fmtDec, zonedIso, dayLabel } from './util.js';
 import { cloudBaseAt, findInversion } from './wind.js';
 import { TH_NAMES } from './thermal.js';
 import { courbe, bande, nuage, averse, haies, couche } from './formes.js';
@@ -247,8 +247,10 @@ export function fraicheur({ d, meta, fetchedAt, now = Date.now(), vieux = false,
   const jourDe = (ms) => zonedIso(ms, d.timezone, d.utcOffset).slice(0, 10);
   const inits = [...new Set(infos.filter((x) => x.r).map((x) => x.r.init * 1000))].sort((a, b) => a - b);
   const age = fetchedAt ? (now - fetchedAt) / 60000 : Infinity;
-  const hier = fetchedAt && jourDe(fetchedAt) !== jourDe(now) ? ' hier' : '';
-  let texte = `${NB[la.length] || la.length} modèle${la.length > 1 ? 's' : ''} téléchargé${la.length > 1 ? 's' : ''}${hier}${fetchedAt ? ` à ${heure(fetchedAt)}` : ''}`;
+  // Aujourd'hui : l'heure seule ; la veille : « hier » ; plus ancien : le jour et la date, comme dans le bandeau
+  const jours = fetchedAt ? Math.round((Date.parse(jourDe(now)) - Date.parse(jourDe(fetchedAt))) / 864e5) : 0;
+  const quand = !fetchedAt ? '' : `${jours > 1 ? ` le ${dayLabel(jourDe(fetchedAt), jourDe(now))}` : jours === 1 ? ' hier' : ''} à ${heure(fetchedAt)}`;
+  let texte = `${NB[la.length] || la.length} modèle${la.length > 1 ? 's' : ''} téléchargé${la.length > 1 ? 's' : ''}${quand}`;
   if (inits.length) texte += inits.length === 1 ? `, calculé${la.length > 1 ? 's' : ''} à ${heure(inits[0])}` : `, calculés entre ${heure(inits[0])} et ${heure(inits[inits.length - 1])}`;
   texte += '.';
   if (manque) texte += ` ${manque > 1 ? 'Manquent' : 'Manque'} : ${MODELS.filter((m) => !d.models[m.key]).map((m) => m.label).join(', ')}.`;

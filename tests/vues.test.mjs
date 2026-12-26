@@ -11,10 +11,11 @@ import { rencontres, coupeNav } from '../js/coupenav.js';
 import { cadrage, ecran } from '../js/apercu.js';
 import { lire, placeTuile, pointGlobe, nomLieu, noms } from '../js/tuiles.js';
 import { nomZone, hauteurZone, airportName, analyse } from '../js/airspace.js';
-import { coupeAir, cielFaits } from '../js/prevision.js';
+import { coupeAir, cielFaits, fraicheur } from '../js/prevision.js';
 import { phraseVerdict, phraseSuivante, phraseVent, jourCourt, meilleureHeure, vitesse } from '../js/phrases.js';
 import { evaluateRoute, DEFAULT_MACHINE, distanceKm } from '../js/nav.js';
 import { PRESETS } from '../js/verdict.js';
+import { MODELS } from '../js/config.js';
 
 const RACINE = new URL('../', import.meta.url);
 const fichier = (f) => readFileSync(new URL(f, RACINE), 'utf8');
@@ -339,6 +340,19 @@ test('phrases : le jour en deux mots, la meilleure heure, l’accord des modèle
   assert.match(phraseVent(11, { n: 1, maxW: 12, minW: 12, maxG: 20 }, 'kmh'), /^À 11 h, 12 km\/h et 20 en rafales\. Un seul modèle/);
   assert.match(phraseVent(11, { n: 5, maxW: 14, minW: 12.5, maxG: 22 }, 'kmh'), /Les cinq modèles sont d'accord, à 2 km\/h près\.$/);
   assert.match(phraseVent(11, { n: 4, maxW: 24, minW: 12, maxG: 32 }, 'kmh'), /Les quatre modèles s'écartent de 12 km\/h\.$/);
+});
+
+test('fraîcheur : « hier » seulement pour la veille ; plus ancien, le jour et la date, comme dans le bandeau', () => {
+  const d = { timezone: 'Europe/Paris', utcOffset: 3600, models: Object.fromEntries(MODELS.map((m) => [m.key, {}])) };
+  const a = (telecharge, maintenant) => nu(fraicheur({ d, meta: null, fetchedAt: Date.parse(telecharge), now: Date.parse(maintenant) }).texte);
+  assert.equal(a('2026-12-26T20:07:00Z', '2026-12-26T21:07:00Z'), 'Cinq modèles téléchargés à 21 h 07.');
+  assert.equal(a('2026-12-25T21:58:00Z', '2026-12-26T21:07:00Z'), 'Cinq modèles téléchargés hier à 22 h 58.');
+  assert.equal(a('2026-12-26T22:50:00Z', '2026-12-26T23:10:00Z'), 'Cinq modèles téléchargés hier à 23 h 50.', 'minuit passé, à l’heure du terrain');
+  // vu sur le site publié le samedi 26 à 22 h 07 : une prévision du jeudi 24 à 22 h 58 (47 h) était dite « d’hier »
+  assert.equal(a('2026-12-24T21:58:00Z', '2026-12-26T21:07:00Z'), 'Cinq modèles téléchargés le jeu. 24 à 22 h 58.');
+  assert.equal(a('2026-12-14T07:00:00Z', '2026-12-26T21:07:00Z'), 'Cinq modèles téléchargés le lun. 14 à 8 h.');
+  // changement d'heure de mars : un jour de 23 h reste un jour
+  assert.equal(nu(fraicheur({ d: { ...d, utcOffset: 7200 }, meta: null, fetchedAt: Date.parse('2027-03-27T20:00:00Z'), now: Date.parse('2027-03-28T20:00:00Z') }).texte), 'Cinq modèles téléchargés hier à 21 h.');
 });
 
 // ------------------------------------------------------------------ fichiers
