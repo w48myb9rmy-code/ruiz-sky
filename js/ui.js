@@ -3,7 +3,7 @@ import { MODELS, HEIGHT_ROWS, AERO_MARGIN_MIN } from './config.js';
 import { fmtSpeed, speedLabel, fmtHeight } from './units.js';
 import { interpolateProfile, spreadClass, findInversion, cloudBaseAt } from './wind.js';
 import { aeroWindow, minutesOf, hhmm, minToHHMM } from './sun.js';
-import { isNum, esc, fmtDec, fullDate, heureFr, shortDateTime, zonedIso, icon } from './util.js';
+import { isNum, esc, fmtDec, fullDate, heureFr, shortDateTime, whenLabel, zonedIso, icon } from './util.js';
 import { thermalAt } from './thermal.js';
 import { runIsLate, dayWhy } from './verdict.js';
 import { ton, seuils, flecheSvg, FAMILLES, famille } from './teintes.js';
@@ -361,6 +361,7 @@ export function buildRuns(d, meta, fetchedAt, nowMs) {
   for (const m of MODELS) {
     const ok = !!d.models[m.key];
     const r = meta ? meta[m.sources[0].meta] : null;
+    const g = d.kept ? d.kept[m.key] : null; // gardé d'un téléchargement précédent (voir keepModels)
     let status;
     let detail;
     if (!ok) {
@@ -373,6 +374,10 @@ export function buildRuns(d, meta, fetchedAt, nowMs) {
       const late = runIsLate(r, nowMs) === true;
       status = late ? '<em class="st warn">en retard</em>' : '<em class="st ok">à jour</em>';
       detail = `calcul du ${esc(fmt(r.init * 1000))}, publié ${esc(fmt(r.avail * 1000).replace(/^.* à /, 'à '))}`;
+    }
+    if (ok && g) {
+      detail += `, reçu ${esc(whenLabel(g.at, nowMs, d.timezone, d.utcOffset))}`;
+      if (!g.last) status = '<em class="st warn">gardé</em>';
     }
     items.push(`<li><b>${esc(m.label)}</b><span>${detail}</span>${status}</li>`);
   }

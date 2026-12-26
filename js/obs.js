@@ -247,7 +247,7 @@ export async function fetchStationForecasts(stations) {
   const out = {};
   await Promise.all(MODELS.map(async (m) => {
     try {
-      const j = await fetchJson(stationForecastUrl(m, stations), { timeout: 15000, prio: 4 });
+      const j = await fetchJson(stationForecastUrl(m, stations), { timeout: 15000, prio: 4, insist: 0 });
       const arr = Array.isArray(j) ? j : [j];
       out[m.key] = arr.map((x) => (x && x.hourly ? { time: x.hourly.time, w: x.hourly.wind_speed_10m, g: x.hourly.wind_gusts_10m } : null));
     } catch (e) {
@@ -255,6 +255,20 @@ export async function fetchStationForecasts(stations) {
     }
   }));
   return out;
+}
+
+// Un modèle qui n'arrive pas aux stations garde sa prévision d'avant, station par station (même règle que
+// keepModels). Elle ne couvre que quelques heures : trop vieille, elle ne sert plus d'elle-même.
+export function keepStationFc(kept, fresh) {
+  if (!kept || !kept.fc || !Array.isArray(kept.ids)) return fresh;
+  const fc = { ...fresh.fc };
+  for (const m of MODELS) {
+    const old = kept.fc[m.key];
+    if (fc[m.key] || !Array.isArray(old)) continue;
+    const L = fresh.ids.map((id) => old[kept.ids.indexOf(id)] || null);
+    if (L.some(Boolean)) fc[m.key] = L;
+  }
+  return { ids: fresh.ids, fc };
 }
 
 // Heure UTC la plus proche d'une mesure, au format des heures Open-Meteo (AAAA-MM-JJTHH:00)

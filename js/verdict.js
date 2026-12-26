@@ -146,7 +146,7 @@ export function ensembleProba(ens, t, limits) {
     });
     if (n >= 10) {
       const p = over / n;
-      if (!best || p > best.p) best = { p, n, label: e.label };
+      if (!best || p > best.p) best = { p, n, label: e.label, at: e.at || null };
     }
   }
   return best;

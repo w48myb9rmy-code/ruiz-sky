@@ -1,8 +1,8 @@
 // RUIZ SKY — les blocs de la page Prévision (v1.8.0)
 // Fonctions pures : des données déjà calculées vers du texte HTML ou SVG. L'heure choisie commande tout.
-import { MODELS } from './config.js';
+import { MODELS, FRESH_MIN } from './config.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight } from './units.js';
-import { isNum, esc, fmtDec, zonedIso, dayLabel } from './util.js';
+import { isNum, esc, fmtDec, zonedIso, whenLabel, enListe } from './util.js';
 import { cloudBaseAt, findInversion } from './wind.js';
 import { TH_NAMES } from './thermal.js';
 import { courbe, bande, nuage, averse, haies, couche } from './formes.js';
@@ -238,23 +238,46 @@ export function coupeAir({ an, W, C, nom, unite = 'm', croisiere = 300 }) {
 
 // ------------------------------------------------------------------ fraîcheur, en une phrase
 const NB = ['Aucun', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq'];
-export function fraicheur({ d, meta, fetchedAt, now = Date.now(), vieux = false, frais = 45 }) {
+
+// Modèles non reçus à la dernière demande, gardés d'une demande précédente (voir keepModels) : lesquels, et de quand.
+//   perimes : seulement ceux reçus il y a plus de FRESH_MIN, et dont un calcul plus récent existe peut-être (pour les
+//   autres, rien n'est perdu)
+export function phraseGardes(d, { now = Date.now(), perimes = false } = {}) {
+  const L = MODELS.filter((m) => d.kept && d.kept[m.key]).map((m) => ({ nom: m.label, ...d.kept[m.key] }));
+  const dire = (l, fin) => {
+    if (!l.length) return '';
+    const un = l.length === 1;
+    const recus = l.map((x) => whenLabel(x.at, now, d.timezone, d.utcOffset));
+    const quand = recus.every((x) => x === recus[0]) ? recus[0] : `(${l.map((x, i) => `${x.nom} ${recus[i]}`).join(', ')})`;
+    return `${enListe(l.map((x) => x.nom))} ${un ? 'n\'est pas arrivé' : 'ne sont pas arrivés'}${fin(un, `${un ? 'sa version reçue' : 'leurs versions reçues'} ${quand}`)}.`;
+  };
+  const vieux = L.filter((x) => !x.last && (!perimes || now - x.at > FRESH_MIN * 60e3));
+  return [
+    dire(vieux, (un, v) => ` : l'appli garde ${v}`),
+    dire(perimes ? [] : L.filter((x) => x.last), (un, v) => `, mais ${v} ${un ? 'est toujours la plus récente' : 'sont toujours les plus récentes'}`),
+  ].filter(Boolean).join(' ');
+}
+
+export function fraicheur({ d, meta, fetchedAt, now = Date.now(), vieux = false, frais = FRESH_MIN }) {
   const heure = (ms) => { const s = zonedIso(ms, d.timezone, d.utcOffset); const m = s.slice(14, 16); return `${Number(s.slice(11, 13))} h${m === '00' ? '' : ` ${m}`}`; };
+  const kept = d.kept || {};
+  const run = (m) => (meta ? meta[m.sources[0].meta] : null);
   const la = MODELS.filter((m) => d.models[m.key]);
-  const infos = la.map((m) => ({ m, r: meta ? meta[m.sources[0].meta] : null }));
-  const retard = infos.filter((x) => x.r && runIsLate(x.r, now) === true);
-  const manque = MODELS.length - la.length;
-  const jourDe = (ms) => zonedIso(ms, d.timezone, d.utcOffset).slice(0, 10);
-  const inits = [...new Set(infos.filter((x) => x.r).map((x) => x.r.init * 1000))].sort((a, b) => a - b);
+  const neufs = la.filter((m) => !kept[m.key]);
+  // Un modèle gardé dont un calcul plus récent existe n'est pas « en retard » : c'est sa réception qui l'est
+  const retard = la.filter((m) => !(kept[m.key] && !kept[m.key].last) && runIsLate(run(m), now) === true);
+  const manque = MODELS.filter((m) => !d.models[m.key]);
+  const inits = [...new Set(neufs.map(run).filter(Boolean).map((r) => r.init * 1000))].sort((a, b) => a - b);
   const age = fetchedAt ? (now - fetchedAt) / 60000 : Infinity;
-  // Aujourd'hui : l'heure seule ; la veille : « hier » ; plus ancien : le jour et la date, comme dans le bandeau
-  const jours = fetchedAt ? Math.round((Date.parse(jourDe(now)) - Date.parse(jourDe(fetchedAt))) / 864e5) : 0;
-  const quand = !fetchedAt ? '' : `${jours > 1 ? ` le ${dayLabel(jourDe(fetchedAt), jourDe(now))}` : jours === 1 ? ' hier' : ''} à ${heure(fetchedAt)}`;
-  let texte = `${NB[la.length] || la.length} modèle${la.length > 1 ? 's' : ''} téléchargé${la.length > 1 ? 's' : ''}${quand}`;
-  if (inits.length) texte += inits.length === 1 ? `, calculé${la.length > 1 ? 's' : ''} à ${heure(inits[0])}` : `, calculés entre ${heure(inits[0])} et ${heure(inits[inits.length - 1])}`;
+  const s = neufs.length > 1 ? 's' : '';
+  let texte = `${NB[neufs.length] || neufs.length} modèle${s} téléchargé${s}${fetchedAt ? ` ${whenLabel(fetchedAt, now, d.timezone, d.utcOffset)}` : ''}`;
+  if (inits.length) texte += inits.length === 1 ? `, calculé${s} à ${heure(inits[0])}` : `, calculés entre ${heure(inits[0])} et ${heure(inits[inits.length - 1])}`;
   texte += '.';
-  if (manque) texte += ` ${manque > 1 ? 'Manquent' : 'Manque'} : ${MODELS.filter((m) => !d.models[m.key]).map((m) => m.label).join(', ')}.`;
-  if (retard.length) texte += ` En retard : ${retard.map((x) => x.m.label).join(', ')}.`;
-  const titre = vieux ? 'Prévision trop ancienne' : age > frais ? 'Prévision à actualiser' : manque || retard.length ? 'Fraîcheur des données' : 'Tout est à jour';
+  const gardes = phraseGardes(d, { now });
+  if (gardes) texte += ` ${gardes}`;
+  if (manque.length) texte += ` ${manque.length > 1 ? 'Manquent' : 'Manque'} : ${manque.map((m) => m.label).join(', ')}.`;
+  if (retard.length) texte += ` En retard : ${retard.map((m) => m.label).join(', ')}.`;
+  const depasse = Object.values(kept).some((x) => !x.last);
+  const titre = vieux ? 'Prévision trop ancienne' : age > frais ? 'Prévision à actualiser' : manque.length || retard.length || depasse ? 'Fraîcheur des données' : 'Tout est à jour';
   return { titre, texte };
 }

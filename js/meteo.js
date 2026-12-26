@@ -1,5 +1,5 @@
 // Téléchargement et mise en forme des prévisions Open-Meteo
-import { API_FORECAST, API_GEOCODE, API_ENSEMBLE, apiMeta, MODELS, ENSEMBLES, SURFACE_VARS, FORECAST_DAYS } from './config.js';
+import { API_FORECAST, API_GEOCODE, API_ENSEMBLE, apiMeta, MODELS, ENSEMBLES, SURFACE_VARS, FORECAST_DAYS, STALE_HOURS } from './config.js';
 import { toUV } from './wind.js';
 import { isNum, wallTime, wallTimes, instantOf } from './util.js';
 import { fetchJson } from './net.js';
@@ -29,8 +29,8 @@ export function buildUrl(loc, src, primary) {
 }
 
 // Open-Meteo passe par une file d'attente (voir net.js) ; prio : 0 = le plus urgent
-export function getJson(url, { signal, timeout = 20000, prio = 5, kind = 'core' } = {}) {
-  return fetchJson(url, { signal, timeout, prio, kind });
+export function getJson(url, { signal, timeout = 20000, prio = 5, kind = 'core', insist } = {}) {
+  return fetchJson(url, { signal, timeout, prio, kind, insist });
 }
 
 // Limites du serveur météo gratuit : ce que le pilote doit savoir
@@ -40,12 +40,16 @@ export const LIMIT_TEXT = {
   day: 'limite du jour du serveur météo gratuit atteinte (10 000 demandes par jour depuis ta connexion) ; nouvel essai automatique toutes les 30 min',
 };
 
+// Hors du domaine du modèle (AROME HD loin de la France, par exemple) : le redemander n'y changera rien
+export const NO_DATA_HERE = 'pas de données pour ce lieu';
+
 export function friendlyError(e) {
   if (e && e.name === 'AbortError') return 'délai dépassé';
   if (e && LIMIT_TEXT[e.limit]) return LIMIT_TEXT[e.limit];
   const m = String((e && e.message) || e);
-  if (/no data is available/i.test(m)) return 'pas de données pour ce lieu';
-  if (/too many|concurrent|limit exceeded/i.test(m)) return 'serveur Open-Meteo saturé, réessaie dans une minute';
+  if (/no data is available/i.test(m)) return NO_DATA_HERE;
+  if (/too many|concurrent|limit exceeded|overload/i.test(m)) return 'serveur Open-Meteo saturé, réessaie dans une minute';
+  if (/^erreur 50[234]$/.test(m)) return 'serveur saturé ou en panne, réessaie dans une minute';
   // La demande n'a pas abouti : panne du serveur ou du réseau ? Cette seule demande ne le dit pas (voir looksOffline)
   if (/failed to fetch|networkerror|load failed|network/i.test(m)) return 'pas de réponse';
   return m;
@@ -78,6 +82,59 @@ export async function fetchRaw(loc, opts = {}) {
   }));
   return Object.fromEntries(entries);
 }
+
+// ---------------------------------------------------------------- modèle qui n'arrive pas
+// Une demande qui échoue ne doit pas effacer ce qu'on savait déjà : le verdict suit le modèle le plus sévère, il
+// se détendrait parce qu'un serveur n'a pas répondu cette fois-ci (même règle que les mesures, voir keepObs).
+// Un modèle non reçu garde donc sa dernière version, avec l'heure où elle a été reçue (at), tant qu'elle a moins de
+// STALE_HOURS : au-delà, une prévision est trop ancienne pour décider, partout dans l'appli.
+
+// Une réponse sans une seule valeur de vent est une réponse en panne, pas une prévision
+export const hasForecast = (r) => {
+  const w = r && r.ok && r.jsons && r.jsons[0] && r.jsons[0].hourly && r.jsons[0].hourly.wind_speed_10m;
+  return Array.isArray(w) && w.some(isNum);
+};
+
+const recent = (at, nowMs) => isNum(at) && at - nowMs <= 60e3 && nowMs - at <= STALE_HOURS * 3600e3;
+
+// prev : la prévision en mémoire pour ce même lieu { raw, meta, rawEns, fetchedAt } ; next : ce qui vient
+// d'arriver { raw, meta, rawEns }. Version gardée : { ok: true, jsons, at, error (raison de l'échec),
+// last (vrai si le serveur n'a pas de calcul plus récent : rien n'est perdu) }, avec l'heure de calcul d'alors.
+export function keepModels(prev, next, nowMs = Date.now()) {
+  const raw = { ...next.raw };
+  const rawEns = next.rawEns ? { ...next.rawEns } : {};
+  let meta = next.meta || null;
+  if (!prev) return { raw, meta, rawEns };
+  const init = (x, id) => (x && x[id] && isNum(x[id].init) ? x[id].init : null);
+  for (const m of MODELS) {
+    const old = prev.raw && prev.raw[m.key];
+    if (hasForecast(raw[m.key]) || !hasForecast(old)) continue;
+    const at = old.at || prev.fetchedAt;
+    if (!recent(at, nowMs)) continue;
+    const ids = m.sources.map((s) => s.meta);
+    const last = ids.every((id) => init(next.meta, id) != null && init(next.meta, id) === init(prev.meta, id));
+    raw[m.key] = { ok: true, jsons: old.jsons, at, error: (raw[m.key] && raw[m.key].error) || 'réponse vide', last };
+    meta = { ...meta, ...Object.fromEntries(ids.map((id) => [id, (prev.meta && prev.meta[id]) || null])) };
+  }
+  for (const e of ENSEMBLES) {
+    const old = prev.rawEns && prev.rawEns[e.key];
+    if ((rawEns[e.key] && rawEns[e.key].ok) || !old || !old.ok) continue;
+    const at = old.at || prev.fetchedAt;
+    if (recent(at, nowMs)) rawEns[e.key] = { ok: true, json: old.json, at, error: (rawEns[e.key] && rawEns[e.key].error) || 'indisponible' };
+  }
+  return { raw, meta, rawEns };
+}
+
+// Versions gardées qui ont dépassé l'âge permis (appli restée ouverte, ou rouverte plus tard) : le modèle manque.
+// Rend l'objet reçu, tel quel, si rien ne change.
+export function dropOldKept(raw, nowMs = Date.now()) {
+  if (!raw) return raw;
+  const old = Object.keys(raw).filter((k) => raw[k] && raw[k].ok && raw[k].at && !recent(raw[k].at, nowMs));
+  return old.length ? { ...raw, ...Object.fromEntries(old.map((k) => [k, { ok: false, error: raw[k].error || 'indisponible' }])) } : raw;
+}
+
+// Reste-t-il quelque chose à redemander ? Un modèle, ou ses scénarios, dont la dernière demande a échoué
+export const isIncomplete = (raw, rawEns) => [...Object.values(raw || {}), ...Object.values(rawEns || {})].some((r) => !!(r && r.error && r.error !== NO_DATA_HERE));
 
 // Prévisions d'ensemble (vent et rafales à 10 m de chaque scénario)
 export function buildEnsembleUrl(loc, ens) {
@@ -120,7 +177,7 @@ export function parseEnsembles(raw, zone = null) {
     // Heures murales réelles (voir parseModel)
     const off = isNum(r.json.utc_offset_seconds) ? r.json.utc_offset_seconds : (zone && zone.utcOffset) || 0;
     const T = wallTimes(H.time, off, r.json.timezone || (zone && zone.timezone) || null);
-    out[e.key] = { label: e.label, grid: { lat: r.json.latitude, lon: r.json.longitude }, idx: new Map(T.map((t, i) => [t, i])), members };
+    out[e.key] = { label: e.label, at: r.at || null, grid: { lat: r.json.latitude, lon: r.json.longitude }, idx: new Map(T.map((t, i) => [t, i])), members };
   }
   return out;
 }
@@ -131,7 +188,7 @@ export async function fetchMeta(opts = {}) {
   const out = {};
   await Promise.all(ids.map(async (id) => {
     try {
-      const j = await getJson(apiMeta(id), { prio: 3, ...opts });
+      const j = await getJson(apiMeta(id), { prio: 3, insist: 1, ...opts });
       out[id] = {
         init: j.last_run_initialisation_time,
         avail: j.last_run_availability_time,
@@ -285,6 +342,12 @@ export async function fetchHumidity(loc, opts = {}) {
   return Object.keys(out).length ? out : null;
 }
 
+// Humidité des modèles gardés (voir keepModels) : celle de leur propre téléchargement, pour ne pas mêler deux calculs
+export function keptHumidity(kept, rawHum) {
+  const L = Object.keys(kept || {}).filter((k) => rawHum && rawHum[k]);
+  return L.length ? Object.fromEntries(L.map((k) => [k, rawHum[k]])) : null;
+}
+
 // Range l'humidité reçue dans chaque modèle : md.hum[heure] = [{ p, h (m sol), t, rh }], du bas vers le haut.
 // Sans données pour un modèle, md.hum est retiré (estimation depuis le sol).
 export function attachHumidity(d, rawHum) {
@@ -314,11 +377,13 @@ export function attachHumidity(d, rawHum) {
     });
     if (any) built[m.key] = md.hum = hum;
   }
-  // Modèles sans altitude propre : profil du modèle parent, heure par heure
+  // Modèles sans altitude propre : profil du modèle parent, heure par heure. Pas celui d'un parent gardé d'un
+  // calcul plus ancien : l'humidité sert à relever la base des nuages, on ne la relève pas sur la foi du passé.
+  const vieux = (k) => !!(d.kept && d.kept[k] && !d.kept[k].last);
   for (const [key, from] of Object.entries(HUM_FROM)) {
     const md = d.models[key];
     const src = d.models[from];
-    if (!md || md.hum || !src || !built[from]) continue;
+    if (!md || md.hum || !src || !built[from] || (vieux(from) && !vieux(key))) continue;
     md.hum = md.times.map((t) => { const k = src.idx.get(t); return k == null ? null : src.hum[k]; });
     md.humFrom = from;
   }
@@ -329,11 +394,13 @@ export function attachHumidity(d, rawHum) {
 export function parseAll(raw) {
   const models = {};
   const errors = {};
+  const kept = {}; // modèles gardés d'un téléchargement précédent (voir keepModels) : { at, last }
   for (const m of MODELS) {
     const r = raw && raw[m.key];
     if (r && r.ok) {
       try {
         models[m.key] = parseModel(m, r.jsons);
+        if (r.at) kept[m.key] = { at: r.at, last: !!r.last };
       } catch (e) {
         errors[m.key] = 'données illisibles';
       }
@@ -342,12 +409,18 @@ export function parseAll(raw) {
     }
   }
   const list = MODELS.map((m) => models[m.key]).filter(Boolean);
-  const first = list[0];
-  if (!first) return { models, errors, times: [], dates: [], sun: {}, elevation: null, utcOffset: 0, timezone: null };
+  const fresh = list.filter((md) => !kept[md.key]);
+  const first = fresh[0] || list[0];
+  if (!first) return { models, errors, kept, times: [], dates: [], sun: {}, elevation: null, utcOffset: 0, timezone: null };
 
   const tset = new Set();
   list.forEach((md) => md.times.forEach((t) => tset.add(t)));
   let times = [...tset].sort();
+  // Version gardée reçue avant minuit : ses heures de la veille ne rouvrent pas un jour passé
+  if (fresh.length) {
+    const debut = fresh.map((md) => md.times[0]).sort()[0];
+    times = times.filter((t) => t >= debut);
+  }
   const group = (ts) => {
     const out = [];
     ts.forEach((t, i) => {
@@ -379,7 +452,7 @@ export function parseAll(raw) {
       if (!sun[day]) sun[day] = { sunrise, sunset: wallTime(s0, md.utcOffset, md.timezone), sunriseMs: instantOf(r0, md.utcOffset), sunsetMs: instantOf(s0, md.utcOffset) };
     });
   }
-  return { models, errors, times, dates, sun, elevation: first.elevation, utcOffset: first.utcOffset, timezone: first.timezone };
+  return { models, errors, kept, times, dates, sun, elevation: first.elevation, utcOffset: first.utcOffset, timezone: first.timezone };
 }
 
 // Recherche de communes (France en premier)

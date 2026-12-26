@@ -487,3 +487,33 @@ Autocontrôle en ligne : 80 960 contrôles, tout est conforme. La partie « Appr
 Vu sur le site publié, pendant une panne passagère du serveur météo : une prévision du jeudi 24 à 22 h 58, relue le samedi 26 à 22 h 07, était dite « téléchargée hier » en bas de Prévision, alors que le bandeau du haut donnait la bonne date. L'appli la refusait déjà (« Prévision trop ancienne », « Impossible de conclure ») : aucun verdict n'était faux.
 
 Cause : tout jour différent d'aujourd'hui s'écrivait « hier ». Corrigé : l'heure seule pour aujourd'hui, « hier » pour la veille, et le jour avec sa date au-delà (« le jeu. 24 à 22 h 58 »), comme dans le bandeau. Vérifié sur le banc à 20 h, 47 h et 12 jours. 230 tests (un de plus). Retour à la v1.8.2 : commit `193c854`, avec un numéro de version plus grand dans `sw.js` et `js/config.js`.
+
+### Contrôle de la v1.8.3 en ligne (26 décembre 2026, 22 h 37)
+
+Les 65 fichiers publiés sont identiques à ceux du dépôt. La phrase corrigée, calculée avec le module publié, donne « téléchargés le jeu. 24 à 22 h 58 » pour le cas observé.
+
+## 17. Modèle qui n'arrive pas : v1.8.4 (26 décembre 2026)
+
+Vu sur le site publié : le serveur météo a refusé ECMWF pendant une minute (code 503). L'appli l'avait reçu une minute plus tôt ; elle l'a effacé et n'a montré que quatre modèles. Elle le disait (« Manque : ECMWF »), mais le verdict suit le modèle le plus sévère : sans lui, il pouvait se détendre.
+
+| Avant | Maintenant |
+|---|---|
+| Serveur débordé (codes 502 à 504) : le modèle était abandonné au premier refus | Deux nouveaux essais, 1,5 s puis 4 s après ; l'écran attend 7 s au plus |
+| Un modèle non reçu disparaissait du verdict | Sa dernière version reçue reste, 6 h au plus (la limite que l'appli applique déjà à une prévision entière), avec son heure de réception et l'heure de calcul de cette version |
+| Même chose pour les scénarios d'ensemble, et pour la prévision aux stations, qui sert à majorer d'après les balises | Même règle |
+| Le modèle manquant n'était redemandé que 30 min plus tard | Redemandé après 5 min, puis 10, puis 20 ; dès la première minute si on revient sur l'appli ; jamais pendant une limite du serveur, ni pour un modèle qui ne couvre pas le lieu |
+| Le modèle choisi dans « Vent à chaque hauteur » était remplacé, et oublié, dès qu'il manquait | Remplacé à l'écran seulement ; il revient avec ses données |
+| « The service is overloaded » s'affichait en anglais ; le Windgram pouvait dire que le modèle ne donne pas ces niveaux | « serveur Open-Meteo saturé, réessaie dans une minute » |
+| De retour sur l'appli après plusieurs heures, l'heure et le verdict d'avant restaient affichés pendant le téléchargement, sous un bandeau « trop ancienne pour décider » | L'heure et le verdict (« Impossible de conclure » au-delà de 6 h) changent tout de suite |
+
+Ce que voit le pilote : en bas de Prévision, « ECMWF n'est pas arrivé : l'appli garde sa version reçue à 13 h 25 », ou « …, mais sa version reçue à 13 h 25 est toujours la plus récente » quand le serveur n'a pas de calcul plus récent. Un bandeau le redit en haut si la version a plus de 45 min et qu'un calcul plus récent existe, ou peut exister. L'heure de réception est aussi dans la liste des heures de calcul, sous le nom du modèle, dans le Windgram et à côté des scénarios.
+
+Garder un modèle de plus ne peut pas rendre le verdict moins sévère sur le vent, les rafales, la pluie ou les nuages : chaque critère prend la valeur la moins favorable. Deux mises en garde seulement peuvent s'effacer, comme si le modèle était arrivé : « un seul modèle disponible » et « vent quasi nul ». L'humidité d'un AROME dépassé ne sert pas à relever la base des nuages d'AROME HD.
+
+Vérifié :
+- 243 tests, dont 13 nouveaux (`tests/garde.test.mjs`).
+- Tout arrive normalement : aucun écart avec la v1.8.3 sur 40 757 textes et valeurs relevés à l'écran (quatre moments, trois unités de vent, deux profils).
+- Pannes simulées dans l'appli : un modèle, deux, les scénarios seuls, réponses vides, tout en panne, limite du serveur, premier lancement, autre lieu, passage de minuit, hors ligne, version de plus de 6 h, retour du réseau. 1 040 gestes au hasard avec plus de quatre demandes sur dix refusées ou vides : aucune erreur de l'appli.
+- Moteur de Safari ; écrans de 320 à 1440 points, clair, sombre et plein soleil ; mise à jour depuis la v1.8.3, puis ouverture sans réseau ; autocontrôle sur les données simulées, 81 328 contrôles conformes.
+
+Retour à la v1.8.3 : commit `456f864`, avec un numéro de version plus grand dans `sw.js` et `js/config.js`.

@@ -1,8 +1,9 @@
 // RUIZ SKY — accès réseau à Open-Meteo : file d'attente, nouvelles tentatives et quota.
 // Open-Meteo refuse les demandes trop nombreuses en même temps (« Too many concurrent
-// requests », code 429). On en envoie donc au plus OM_MAX à la fois, les plus utiles
-// d'abord (prio basse = plus urgent), et quand le serveur est saturé on réessaie plus
-// tard, avec un délai qui s'allonge, au lieu d'abandonner le modèle.
+// requests », code 429), et il arrive qu'il soit débordé quelques secondes (code 503). On en
+// envoie donc au plus OM_MAX à la fois, les plus utiles d'abord (prio basse = plus urgent), et
+// quand le serveur est saturé on réessaie plus tard, avec un délai qui s'allonge, au lieu
+// d'abandonner le modèle.
 // Chaque demande est comptée (quota.js). Si le serveur répond qu'une limite de la minute, de
 // l'heure ou du jour est atteinte, on ne s'acharne pas : limite de la minute → la prévision
 // patiente une minute puis réessaie une fois ; limite de l'heure ou du jour → plus de demande
@@ -12,6 +13,12 @@ import { omWeight, recordUse, limitScope, noteLimit, clearLimit, limitState } fr
 export const OM_MAX = 3;
 // Délais avant chaque nouvel essai quand le serveur est saturé (ms), plus un peu de hasard
 export const RETRY_DELAYS = [1500, 4000, 9000];
+// Serveur débordé ou en panne (« The service is overloaded », codes 502 à 504) : deux nouveaux essais, pas plus,
+// pour ne pas faire attendre l'écran ; ensuite, le modèle garde sa dernière version (keepModels) et sera redemandé
+const DOWN_STATUS = [502, 503, 504];
+export const DOWN_RETRIES = 2;
+// Le serveur demande d'attendre plus longtemps que cela (s) : ce sera aussi pour plus tard
+export const MAX_WAIT_S = 20;
 
 let active = 0;
 const queue = [];
@@ -47,9 +54,10 @@ export function limitError(scope, reason) {
   return e;
 }
 
-function busyError(reason, retryAfterS) {
+function busyError(reason, retryAfterS, down = false) {
   const e = new Error(reason || 'Too many concurrent requests');
   e.busy = true;
+  e.down = down;
   e.retryAfter = retryAfterS > 0 ? retryAfterS : 0;
   return e;
 }
@@ -65,9 +73,9 @@ async function once(url, timeout, signal) {
     const reason = j && j.error ? String(j.reason || '') : '';
     const scope = limitScope(reason);
     if (scope) throw limitError(scope, reason);
-    if (r.status === 429 || /too many|concurrent|limit exceeded/i.test(reason)) {
-      throw busyError(reason, Number(r.headers && r.headers.get && r.headers.get('retry-after')));
-    }
+    const after = Number(r.headers && r.headers.get && r.headers.get('retry-after'));
+    if (r.status === 429 || /too many|concurrent|limit exceeded/i.test(reason)) throw busyError(reason, after);
+    if (DOWN_STATUS.includes(r.status) || /overload/i.test(reason)) throw busyError(reason || `erreur ${r.status}`, after, true);
     if (j && j.error) throw new Error(reason || 'erreur du serveur');
     if (!r.ok || !j) throw new Error(`erreur ${r.status}`);
     return j;
@@ -79,7 +87,8 @@ async function once(url, timeout, signal) {
 
 // Télécharge un JSON. Pour Open-Meteo : passe par la file d'attente, compte la demande et réessaie
 // si saturé. kind : 'map' pour la carte (elle n'attend pas : la prochaine fois suffira), 'core' sinon.
-export async function fetchJson(url, { signal, timeout = 20000, prio = 5, kind = 'core' } = {}) {
+// insist : nouveaux essais si le serveur est débordé ou en panne (0 pour ce dont l'affichage peut se passer).
+export async function fetchJson(url, { signal, timeout = 20000, prio = 5, kind = 'core', insist = DOWN_RETRIES } = {}) {
   const om = isOpenMeteo(url);
   // Fichiers statiques (heure de calcul des modèles) : ni comptés ni bloqués, et leur réussite ne lève pas une limite
   const metered = isWeatherApi(url) && !/\/static\//.test(url);
@@ -111,7 +120,7 @@ export async function fetchJson(url, { signal, timeout = 20000, prio = 5, kind =
         noteLimit(e.limit, e.message);
         // Limite de la minute : un seul nouvel essai, après la minute (en haut de la boucle)
         if (e.limit !== 'minute' || kind === 'map' || minuteRetried) throw e;
-      } else if (!om || !e.busy || attempt >= RETRY_DELAYS.length) {
+      } else if (!om || !e.busy || attempt >= (e.down ? insist : RETRY_DELAYS.length) || e.retryAfter > MAX_WAIT_S) {
         throw e;
       } else {
         pause = Math.max(RETRY_DELAYS[attempt], (e.retryAfter || 0) * 1000) + Math.random() * 500;

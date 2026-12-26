@@ -1,15 +1,15 @@
 // RUIZ SKY — contrôleur de l'application
 import { APP_NAME, APP_VERSION, MODELS, MODEL_ORDER_FOR_PROFILE, STALE_HOURS, REFRESH_MIN, AERO_MARGIN_MIN, OBS, SAT, AIR } from './config.js';
 import * as store from './store.js';
-import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, parseAll, parseEnsembles, searchPlaces, parseCoords, looksOffline } from './meteo.js';
+import { fetchRaw, fetchMeta, fetchEnsembles, fetchHumidity, attachHumidity, keptHumidity, parseAll, parseEnsembles, hasForecast, keepModels, dropOldKept, isIncomplete, NO_DATA_HERE, searchPlaces, parseCoords, looksOffline } from './meteo.js';
 import { interpolateProfile } from './wind.js';
 import { fmtSpeed, speedLabel, cardinal, fmtHeight, windDeg, windFrom } from './units.js';
 import { aeroWindow, isAeroDay, minToHHMM, soleilApprox } from './sun.js';
-import { isNum, esc, $, dayLabel, heureFr, shortDateTime, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml, ageText, grandEcran } from './util.js';
+import { isNum, esc, $, dayLabel, heureFr, shortDateTime, whenLabel, enListe, zonedIso, fmtDec, nextHourLabel, icon, fr, frHtml, ageText, grandEcran } from './util.js';
 import { buildRuns, buildScale, localNowIso, labelOf, modelByKey, VERDICT_NAME, thermalsAt, slotSummary, axisDial } from './ui.js';
 import { thermalAt, TH_NAMES } from './thermal.js';
 import { evaluateHour, normalizeProfile, daySlots, nowLevel, allRunsLate, dayWhy, PRESETS, LEVEL_NAMES, LIMIT_FIELDS } from './verdict.js';
-import { fetchObsRaw, keepObs, normalizeStations, nearbyStations, fetchStationForecasts, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary, metarLatest } from './obs.js';
+import { fetchObsRaw, keepObs, normalizeStations, nearbyStations, fetchStationForecasts, keepStationFc, compareStations, recalage, liveObservation, recordComparisons, reliabilitySummary, metarLatest } from './obs.js';
 import { buildObsList, obsSummary, satUrl, satLatestTime, buildSatTabs, radarHtml, peindreRadar } from './obsui.js';
 import { analyse as analyseAir, verdictReasons as airReasons, dataAgeDays } from './airspace.js';
 import { buildAirSummary, buildAirNear, airSourceText } from './airui.js';
@@ -22,6 +22,7 @@ import { ciel, css, encreSur, luminance, mix } from './teintes.js';
 import { HAUTEURS, NOMS_H, decorSvg } from './scene.js';
 import { meilleureHeure } from './phrases.js';
 import { creerPrevision, soleil, largeur } from './vueprev.js';
+import { phraseGardes } from './prevision.js';
 import { creerWindgram } from './vuewg.js';
 
 const DEFAULTS = {
@@ -72,6 +73,7 @@ const S = {
   retryAt: 0, // nouvel essai automatique prévu (ms)
   retryTimer: null,
   lastTry: 0, // dernière demande de prévision (ms)
+  partial: 0, // demandes de suite où un modèle n'est pas arrivé
   clockKey: '', // heure affichée comme « maintenant » et ancienneté de la prévision, au dernier affichage
   hadController: false,
   updated: false, // une nouvelle version de l'appli vient de s'installer (page à recharger)
@@ -79,6 +81,11 @@ const S = {
 S.settings.tabs = normTabs(S.settings.tabs);
 // Fond de carte choisi avant la v1.8.0 (photo ou OpenStreetMap) : il est gardé ; le Plan IGN laisse la place au fond dessiné
 if (S.settings.mapBase) { if (S.settings.mapBase !== 'plan') S.settings.mapFond = S.settings.mapBase; delete S.settings.mapBase; store.save('settings', S.settings); }
+
+// Modèle choisi par le pilote, tant qu'un autre le remplace à l'écran parce qu'il manque (voir renderAll) ; null sinon.
+// Les réglages gardés sur le téléphone sont toujours les siens.
+let modeleVoulu = null;
+const garderReglages = () => store.save('settings', modeleVoulu ? { ...S.settings, model: modeleVoulu } : S.settings);
 
 const pad3 = (a) => String(Math.round(((a % 360) + 360) % 360)).padStart(3, '0');
 const PAGES = ['forecast', 'windgram', 'prevol']; // vues qui défilent comme une page
@@ -201,11 +208,12 @@ function renderStatus() {
   }
   if (S.data && tooOld) { banner('bad', `Prévision du ${esc(when)} : <b>trop ancienne pour décider.</b> Actualise.`); return; }
   const errs = S.data ? Object.entries(S.data.errors) : [];
-  if (errs.length) {
-    banner('warn', `Indisponible pour l'instant : ${errs.map(([k, v]) => `${esc(labelOf(k))} (${esc(v)})`).join(', ')}.`);
-    return;
-  }
-  banner(null);
+  const dits = [];
+  if (errs.length) dits.push(`Indisponible pour l'instant : ${errs.map(([k, v]) => `${esc(labelOf(k))} (${esc(v)})`).join(', ')}.`);
+  // Modèle gardé : signalé ici s'il n'est plus tout frais et qu'un calcul plus récent existe peut-être
+  const gardes = S.data ? phraseGardes(S.data, { perimes: true }) : '';
+  if (gardes) dits.push(esc(gardes));
+  banner(dits.length ? 'warn' : null, dits.join(' '));
 }
 
 // Mesures : stations proches, comparaison avec la prévision, majoration et mesure en direct
@@ -552,7 +560,19 @@ const ctxVues = {
 };
 const P = creerPrevision(ctxVues);
 
+// Version gardée de plus de 6 h (appli restée ouverte, ou rouverte hors ligne) : elle ne compte plus, le modèle manque
+const keptTooOld = () => !!S.data && (dropOldKept(S.raw) !== S.raw || dropOldKept(S.rawEns) !== S.rawEns);
+function dropKept() {
+  if (!keptTooOld()) return;
+  S.raw = dropOldKept(S.raw);
+  S.rawEns = dropOldKept(S.rawEns);
+  S.data = parseAll(S.raw);
+  attachHumidity(S.data, S.rawHum);
+  S.ens = parseEnsembles(S.rawEns, S.data);
+}
+
 function renderAll() {
+  dropKept();
   applyTabs();
   renderLoc();
   renderStatus();
@@ -569,10 +589,10 @@ function renderAll() {
   }
   document.body.classList.add('pret');
   S.clockKey = clockKey();
-  if (!S.data.models[S.settings.model]) {
-    const alt = MODEL_ORDER_FOR_PROFILE.find((k) => S.data.models[k]);
-    if (alt) S.settings.model = alt;
-  }
+  // Modèle choisi absent pour l'instant : un autre le remplace à l'écran, et le choix du pilote revient avec lui
+  const voulu = modeleVoulu || S.settings.model;
+  const montre = S.data.models[voulu] ? voulu : MODEL_ORDER_FOR_PROFILE.find((k) => S.data.models[k]);
+  if (montre) { modeleVoulu = montre === voulu ? null : voulu; S.settings.model = montre; }
   computeVerdicts();
   S.jours = slotDays();
   tenirHeure();
@@ -600,13 +620,17 @@ function renderForecast() {
 
 // L'appli reste ouverte : l'heure « maintenant », les créneaux du jour et l'ancienneté de la prévision
 // doivent suivre l'horloge, sans attendre qu'on quitte l'appli et qu'on y revienne
-const clockKey = () => (S.data && S.data.times.length ? `${localNowIso(S.data).slice(0, 13)}|${isStale() ? 1 : 0}` : '');
+const clockKey = () => (S.data && S.data.times.length ? `${localNowIso(S.data).slice(0, 13)}|${isStale() ? 1 : 0}|${keptTooOld() ? 1 : 0}` : '');
+
+// Un modèle n'est pas arrivé à la dernière demande : l'appli le redemande après 5 min, puis 10, puis 20, sans
+// attendre les 30 min habituelles ; dès la première minute si on revient sur l'appli (min : délai, en minutes)
+const partialDue = (min = Math.min(REFRESH_MIN, 5 * 2 ** (S.partial - 1))) => S.partial > 0 && navigator.onLine && !limitState() && Date.now() - S.lastTry > min * 60e3;
 
 function clockTick() {
   if (document.visibilityState !== 'visible' || !S.loc || S.loading) return;
   const ageMin = S.fetchedAt ? (Date.now() - S.fetchedAt) / 60000 : Infinity;
   // Prévision de plus de 30 min : nouvelle demande (au plus une toutes les 5 min si le serveur ne répond pas)
-  if (ageMin > REFRESH_MIN && navigator.onLine && !(S.retryAt > Date.now()) && Date.now() - S.lastTry > 5 * 60e3) { refresh(); return; }
+  if (navigator.onLine && !(S.retryAt > Date.now()) && ((ageMin > REFRESH_MIN && Date.now() - S.lastTry > 5 * 60e3) || partialDue())) { refresh(); return; }
   if (S.data && S.data.times.length && clockKey() !== S.clockKey) renderAll();
 }
 
@@ -636,13 +660,16 @@ function slotDays() {
   });
 }
 
+// « reçu à 17 h 02 » : modèle gardé d'un téléchargement précédent ; vide s'il vient du dernier
+const keptAt = (mk) => (S.data && S.data.kept[mk] ? `reçu ${whenLabel(S.data.kept[mk].at, Date.now(), tz(), S.data.utcOffset)}` : '');
+
 function renderModelTabs() {
   $('#modelTabs').innerHTML = MODELS.map((m) => {
     const ok = !!S.data.models[m.key];
     return `<button type="button" role="tab" aria-selected="${S.settings.model === m.key}" data-model="${m.key}"${ok ? '' : ' disabled'}>${esc(m.label)}</button>`;
   }).join('');
   const m = modelByKey(S.settings.model);
-  $('#modelNote').textContent = m ? fr(`${m.label} · ${m.org} · maille ${m.res}${m.key === 'aromehd' ? ' · vent calculé jusqu’à 100 m' : ''}${m.key === 'ecmwf' ? ' · au-dessus de 100 m : grille de 25 km' : ''}`) : '';
+  $('#modelNote').textContent = m ? fr(`${m.label} · ${m.org} · maille ${m.res}${m.key === 'aromehd' ? ' · vent calculé jusqu’à 100 m' : ''}${m.key === 'ecmwf' ? ' · au-dessus de 100 m : grille de 25 km' : ''}${keptAt(m.key) ? ` · ${keptAt(m.key)}` : ''}`) : '';
 }
 
 // Case dont on lit le détail : elle reste marquée quand les tableaux sont redessinés en arrière-plan (prévision
@@ -899,7 +926,7 @@ async function refresh({ manual = false } = {}) {
     if (loc !== S.loc) return; // lieu changé entre-temps
     // Mesures : ce qui vient d'arriver, complété par ce qu'on avait des sources restées muettes
     const rawObs = keepObs(S.rawObs, gotObs);
-    const okCount = Object.values(raw).filter((r) => r.ok).length;
+    const okCount = Object.values(raw).filter(hasForecast).length;
     if (!okCount) {
       const e = Object.values(raw).find((r) => r.error);
       S.lastError = e ? e.error : 'aucune donnée';
@@ -913,30 +940,37 @@ async function refresh({ manual = false } = {}) {
     } else {
       S.lastLimit = null;
       scheduleRetry(null);
-      S.raw = raw;
-      S.meta = meta;
-      S.rawEns = rawEns;
-      S.fetchedAt = Date.now();
+      const fetchedAt = Date.now();
+      // Un modèle qui n'est pas arrivé garde sa dernière version, si elle est assez récente
+      const got = keepModels({ raw: S.raw, meta: S.meta, rawEns: S.rawEns, fetchedAt: S.fetchedAt }, { raw, meta, rawEns }, fetchedAt);
+      S.partial = isIncomplete(got.raw, got.rawEns) ? S.partial + 1 : 0;
+      S.raw = got.raw;
+      S.meta = got.meta;
+      S.rawEns = got.rawEns;
+      S.fetchedAt = fetchedAt;
       S.lastError = null;
-      S.data = parseAll(raw);
-      S.ens = parseEnsembles(rawEns, S.data);
-      // L'humidité de la prévision précédente ne vaut plus : en attendant la nouvelle, la base des
-      // nuages est estimée depuis le sol (le choix prudent)
-      S.rawHum = null;
-      const fetchedAt = S.fetchedAt;
+      S.data = parseAll(got.raw);
+      S.ens = parseEnsembles(got.rawEns, S.data);
+      // L'humidité de la prévision précédente ne vaut plus, sauf pour un modèle gardé : en attendant la nouvelle,
+      // la base des nuages est estimée depuis le sol (le choix prudent)
+      const oldHum = keptHumidity(S.data.kept, S.rawHum);
+      S.rawHum = oldHum;
+      attachHumidity(S.data, oldHum);
+      if (oldHum) saveHumCache(loc, oldHum, fetchedAt);
       humP.then((hum) => {
-        if (!hum || loc !== S.loc || S.raw !== raw || !S.data) return;
-        S.rawHum = hum;
-        attachHumidity(S.data, hum);
-        saveHumCache(loc, hum, fetchedAt);
+        if (!hum || loc !== S.loc || S.fetchedAt !== fetchedAt || !S.data) return;
+        S.rawHum = { ...hum, ...oldHum };
+        attachHumidity(S.data, S.rawHum);
+        saveHumCache(loc, S.rawHum, fetchedAt);
         if (!S.loading) renderAll();
       });
       S.rawObs = rawObs;
-      S.stationFc = null;
+      // Prévision aux stations : celle d'avant sert en attendant la nouvelle (stations et heures y sont repérées)
+      const oldFc = S.stationFc;
       const near = nearbyStations(normalizeStations(rawObs), loc).slice(0, 8);
       const fc = await fetchStationForecasts(near).catch(() => null);
-      const stationFc = fc ? { ids: near.map((x) => x.id), fc } : null;
-      const kept = store.saveForecast(loc, { raw, meta, rawEns, rawObs: slimObsForCache(rawObs, loc), stationFc }, fetchedAt);
+      const stationFc = keepStationFc(oldFc, { ids: near.map((x) => x.id), fc: fc || {} });
+      const kept = store.saveForecast(loc, { ...got, rawObs: slimObsForCache(rawObs, loc), stationFc }, fetchedAt);
       // Lieu changé pendant ce dernier téléchargement : la prévision reçue est gardée pour l'ancien lieu,
       // rien de plus (l'affichage est déjà celui du nouveau lieu)
       if (loc !== S.loc) return;
@@ -950,7 +984,10 @@ async function refresh({ manual = false } = {}) {
       }
       S.wg.err = {};
       if (S.settings.wgSeen) ensureWg(wgModelKey()); // prêt hors ligne pour qui s'en sert
-      if (manual) toast('Prévisions à jour');
+      if (manual) {
+        const L = MODELS.filter((m) => (S.data.kept[m.key] ? !S.data.kept[m.key].last : S.data.errors[m.key] && S.data.errors[m.key] !== NO_DATA_HERE)).map((m) => m.label);
+        toast(`Prévisions à jour${L.length ? `, sauf ${enListe(L)}` : ''}`);
+      }
     }
   } catch (e) {
     if (loc === S.loc) S.lastError = String((e && e.message) || e);
@@ -996,7 +1033,7 @@ function scheduleRetry(scope) {
 }
 
 function loadCachedThenRefresh() {
-  S.data = null; S.raw = null; S.rawEns = null; S.rawHum = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null; S.rawObs = null; S.stationFc = null; S.obs = null;
+  S.data = null; S.raw = null; S.rawEns = null; S.rawHum = null; S.ens = null; S.meta = null; S.fetchedAt = 0; S.lastError = null; S.rawObs = null; S.stationFc = null; S.obs = null; S.partial = 0;
   loadWgCache();
   const c = S.loc ? store.loadForecast(S.loc) : null;
   if (c && c.raw) {
@@ -1079,7 +1116,8 @@ function wgModelKey() {
 // Données complémentaires utilisables : téléchargées avec (ou après) la prévision affichée
 function wgFresh(mk) {
   const r = S.wg.raw[mk];
-  return !!(r && r.json && r.at >= S.fetchedAt - 15 * 60e3);
+  const g = S.data && S.data.kept[mk]; // modèle gardé : comparé à l'heure de son propre téléchargement
+  return !!(r && r.json && r.at >= (g ? g.at : S.fetchedAt) - 15 * 60e3);
 }
 
 function wgExt(mk) {
@@ -1113,8 +1151,8 @@ async function ensureWg(mk) {
   if (S.view === 'windgram') W.tout(vue());
 }
 
-const W = creerWindgram({ ...ctxVues, modele: wgModelKey, ext: wgExt, frais: wgFresh, assurer: ensureWg, montrer: showInfo, cacher: hideInfo, P,
-  regler: (patch) => { Object.assign(S.settings, patch); store.save('settings', S.settings); } });
+const W = creerWindgram({ ...ctxVues, modele: wgModelKey, ext: wgExt, frais: wgFresh, garde: keptAt, assurer: ensureWg, montrer: showInfo, cacher: hideInfo, P,
+  regler: (patch) => { Object.assign(S.settings, patch); garderReglages(); } });
 
 // ------------------------------------------------------------------ vues
 // La carte (et la bibliothèque Leaflet) ne se charge qu'à la première ouverture.
@@ -1133,7 +1171,7 @@ const mapCtx = {
   ouvrir: (feuille) => ouvrir(feuille),
   fermer: () => closeSheets(),
   setLocation: (loc) => { setLocation(loc); setView('forecast'); },
-  saveSettings: (patch) => { Object.assign(S.settings, patch); store.save('settings', S.settings); },
+  saveSettings: (patch) => { Object.assign(S.settings, patch); garderReglages(); },
   saveNav: (n) => { S.nav = { points: n.points || [], loop: !!n.loop, suivie: !!n.suivie }; store.save('nav', S.nav); },
   saveNavs: (list) => { S.navs = list; store.save('navs', list); },
   onFlightChange: (flying) => {
@@ -1216,7 +1254,7 @@ async function setView(v) {
     if (has && S.verdicts) {
       if (view === 'forecast') renderForecast();
       if (view === 'windgram') {
-        if (!S.settings.wgSeen) { S.settings.wgSeen = true; store.save('settings', S.settings); }
+        if (!S.settings.wgSeen) { S.settings.wgSeen = true; garderReglages(); }
         W.tout(vue());
       }
     }
@@ -1458,7 +1496,7 @@ function onSettingChange(e) {
   if (inp.dataset.tab) {
     if (inp.dataset.tab === 'forecast') return;
     S.settings.tabs = { ...S.settings.tabs, [inp.dataset.tab]: inp.checked };
-    store.save('settings', S.settings);
+    garderReglages();
     applyTabs();
     if (!tabOn(S.view)) setView('forecast');
     else if (S.view === 'prevol') renderPrevolView();
@@ -1503,7 +1541,7 @@ function onSettingChange(e) {
   if (inp.name === 'ptransp') { S.profile.transponder = inp.value === '1'; saveProfile(); return; }
   if (!inp.name || !(inp.name in DEFAULTS)) return;
   S.settings[inp.name] = inp.value;
-  store.save('settings', S.settings);
+  garderReglages();
   applyTheme();
   renderAll();
 }
@@ -1527,6 +1565,7 @@ function clearData(btn) {
   if ('caches' in window) caches.delete('ruizsky-data').catch(() => {});
   if (mapApi) mapApi.reset();
   S.settings = { ...DEFAULTS };
+  modeleVoulu = null;
   S.profile = normalizeProfile(null);
   S.machine = normalizeMachine(null);
   S.nav = { points: [], loop: true };
@@ -1543,6 +1582,7 @@ function clearData(btn) {
   S.rawObs = null;
   S.stationFc = null;
   S.obs = null;
+  S.partial = 0;
   applyTheme();
   closeSheets();
   renderAll();
@@ -1804,8 +1844,9 @@ function bind() {
   $('#modelTabs').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-model]');
     if (!b || b.disabled) return;
+    modeleVoulu = null;
     S.settings.model = b.dataset.model;
-    store.save('settings', S.settings);
+    garderReglages();
     renderModelTabs();
     P.tout(vue());
   });
@@ -1813,7 +1854,7 @@ function bind() {
     const b = e.target.closest('button[data-sat]');
     if (!b) return;
     S.settings.sat = b.dataset.sat;
-    store.save('settings', S.settings);
+    garderReglages();
     renderSat();
   });
   $('#satImg').addEventListener('error', () => { $('#satTime').textContent = 'Image satellite indisponible pour le moment.'; });
@@ -1821,7 +1862,7 @@ function bind() {
   $('#updateBtn').addEventListener('click', applyUpdate);
   $('#airMap').addEventListener('click', () => {
     S.settings.mapLayers = { ...(S.settings.mapLayers || {}), zones: true };
-    store.save('settings', S.settings);
+    garderReglages();
     setView('map');
   });
   $('#bottomNav').addEventListener('click', (e) => {
@@ -1857,8 +1898,9 @@ function bind() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible' || !S.loc) return;
     const ageMin = S.fetchedAt ? (Date.now() - S.fetchedAt) / 60000 : Infinity;
-    if (ageMin > REFRESH_MIN) refresh();
-    else if (S.data) renderAll(); // met à jour l'heure en cours et le verdict
+    // D'abord l'heure en cours et le verdict, avec ce qu'on a : une actualisation peut prendre quelques secondes
+    if (S.data) renderAll();
+    if (ageMin > REFRESH_MIN || partialDue(1)) refresh();
     if (Date.now() - S.air.at > AIR.refreshHours * 3600e3) loadAir();
   });
 }

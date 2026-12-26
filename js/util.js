@@ -155,6 +155,18 @@ export function shortDateTime(iso) {
   return `${WD[d.getUTCDay()]} ${d.getUTCDate()} à ${heureFr(iso.slice(11, 16))}`;
 }
 
+// Moment d'un téléchargement, dit simplement : « à 17 h 02 » le jour même, « hier à 23 h 50 », « le jeu. 24 à 22 h 58 »
+export function whenLabel(ms, nowMs, timeZone, offsetSec = 0) {
+  const iso = zonedIso(ms, timeZone, offsetSec);
+  const [jour, ce] = [iso.slice(0, 10), zonedIso(nowMs, timeZone, offsetSec).slice(0, 10)];
+  const n = Math.round((noon(ce) - noon(jour)) / 864e5);
+  const m = iso.slice(14, 16);
+  return `${n > 1 ? `le ${dayLabel(jour, ce)} ` : n === 1 ? 'hier ' : ''}à ${Number(iso.slice(11, 13))} h${m === '00' ? '' : ` ${m}`}`;
+}
+
+// « ARPEGE », « ARPEGE et ECMWF », « ARPEGE, ICON-EU et ECMWF »
+export const enListe = (L) => (L.length > 1 ? `${L.slice(0, -1).join(', ')} et ${L[L.length - 1]}` : L[0] || '');
+
 // Âge d'une mesure ou d'une image, partout le même : « à l'instant », « il y a 12 min », « il y a 1 h 05 », « il y a 7 h », « il y a 3 j »
 export function ageText(min) {
   const m = Math.max(0, Math.round(min));

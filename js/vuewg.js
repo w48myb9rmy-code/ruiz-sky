@@ -324,7 +324,7 @@ export function creerWindgram(ctx) {
     poser(v, mk);
     suite(v, mk);
     legende();
-    $('#wgNote').textContent = fr(`${m.label}, ${m.org}, maille ${m.res}${mk === 'ecmwf' ? ' (25 km en altitude)' : ''}, sol du modèle à ${Math.round(S.data.models[mk].elevation)} m. Un seul modèle à la fois : ton verdict reste dans Prévision, au pire des cinq.`);
+    $('#wgNote').textContent = fr(`${m.label}, ${m.org}, maille ${m.res}${mk === 'ecmwf' ? ' (25 km en altitude)' : ''}, sol du modèle à ${Math.round(S.data.models[mk].elevation)} m${ctx.garde(mk) ? `, ${ctx.garde(mk)}` : ''}. Un seul modèle à la fois : ton verdict reste dans Prévision, au pire des cinq.`);
     dessinerPlein(v);
     ctx.assurer(mk);
   }

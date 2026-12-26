@@ -1,6 +1,6 @@
 // RUIZ SKY — la page Prévision : elle réunit les données de l'heure choisie et les met à l'écran (v1.8.0)
 import { MODELS } from './config.js';
-import { $, isNum, esc, fr, frHtml, icon, fullDate, dayLabel, heureFr, muer, grandEcran, ecranCouche } from './util.js';
+import { $, isNum, esc, fr, frHtml, icon, fullDate, dayLabel, heureFr, whenLabel, muer, grandEcran, ecranCouche } from './util.js';
 import { fmtSpeed, speedLabel, fmtHeight } from './units.js';
 import { interpolateProfile, cloudBaseAt } from './wind.js';
 import { minutesOf, minToHHMM } from './sun.js';
@@ -337,7 +337,9 @@ export function creerPrevision(ctx) {
     $('#ventGraphe').innerHTML = ventGraphe({ H, sel: v.i, lim: L, unit, W: largeurSec() });
     $('#ventTable').innerHTML = frHtml(cinqHeures({ d: S.data, H, sel: v.i, lim: L, unit, limite: L.aloft }));
     const p = v.r.proba;
-    $('#ventSc').textContent = fr(!p ? `Pas de scénarios d'ensemble à ${v.h} h.` : p.p <= 0 ? `Aucun des ${p.n} scénarios ${p.label} ne dépasse tes limites à ${v.h} h.` : `${Math.round(p.p * 100)} % des ${p.n} scénarios ${p.label} dépassent tes limites à ${v.h} h.`);
+    // Scénarios non reçus cette fois, gardés d'un téléchargement précédent : on dit de quand
+    const sc = p ? `${p.n} scénarios ${p.label}${p.at ? ` (reçus ${whenLabel(p.at, Date.now(), S.data.timezone, S.data.utcOffset)})` : ''}` : '';
+    $('#ventSc').textContent = fr(!p ? `Pas de scénarios d'ensemble à ${v.h} h.` : p.p <= 0 ? `Aucun des ${sc} ne dépasse tes limites à ${v.h} h.` : `${Math.round(p.p * 100)} % des ${sc} dépassent tes limites à ${v.h} h.`);
     const hd = v.r.heading;
     const terr = ctx.terrain();
     const pr = S.profile;

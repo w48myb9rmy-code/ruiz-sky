@@ -2,7 +2,7 @@
 // Toutes les hauteurs de vent sont "au-dessus du sol" (AGL).
 
 export const APP_NAME = 'RUIZ SKY';
-export const APP_VERSION = '1.8.3';
+export const APP_VERSION = '1.8.4';
 
 export const FORECAST_DAYS = 4;
 export const API_FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -85,6 +85,7 @@ export const SPREAD_STEPS = [10, 15];
 
 export const AERO_MARGIN_MIN = 30; // jour aéronautique : lever − 30 min / coucher + 30 min
 export const STALE_HOURS = 6;      // au-delà, la prévision gardée est jugée trop ancienne
+export const FRESH_MIN = 45;       // au-delà, « Prévision à actualiser »
 export const REFRESH_MIN = 30;     // actualisation automatique à l'ouverture
 
 // ------------------------------------------------------------ lot 3
