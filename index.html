@@ -261,6 +261,15 @@ try { var t = (JSON.parse(localStorage.getItem('ruizsky.settings')) || {}).theme
       <p id="fraisTxt" class="dit"></p>
       <details class="plus"><summary>Heure de calcul de chaque modèle</summary><ul id="runs" class="runs"></ul></details>
     </section>
+
+    <section class="sec appr" id="secAppr">
+      <h2>Apprendre</h2>
+      <p class="dit">Des vidéos d’une à deux minutes, à voir ou à revoir : l’aile, le moteur, la météo, les règles, le pilotage.</p>
+      <a class="apcarte" href="https://claude.ai/artifact/5Vrvg4i8NiBEz1kSuywrFc" target="_blank" rel="noopener">
+        <img src="img/apprendre.webp" width="1080" height="608" alt="" loading="lazy" decoding="async">
+        <span class="apnom"><i class="aplect" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></i><span><b>Paramoteur en vidéos</b><small>Dans le navigateur, avec du réseau</small></span></span>
+      </a>
+    </section>
     </div>
   </section>
 
@@ -316,6 +325,7 @@ try { var t = (JSON.parse(localStorage.getItem('ruizsky.settings')) || {}).theme
           <li><svg viewBox="0 0 40 30" aria-hidden="true"><rect width="40" height="30" fill="#CFE6F4"/><path d="M0 18q20 -4 40 0V30H0Z" fill="#F3F2E6"/><path d="M3 30C11 30 12 9 20 9S29 30 37 30Z" fill="#FFCF33" fill-opacity=".62"/></svg><span><b>La bosse jaune</b> L’air brassé par les thermiques, du sol à leur plafond.</span></li>
           <li><svg viewBox="0 0 40 30" aria-hidden="true"><rect width="40" height="30" fill="#CFE6F4"/><path d="M0 18q20 -4 40 0V30H0Z" fill="#F3F2E6"/><path d="M11 16a4.5 4.5 0 0 1 1.6 -8.7a6.5 6.5 0 0 1 12.3 -1.2a5 5 0 0 1 5 9.9Z" fill="#FFFFFF"/><path d="M13 20l-2 6M20 20l-2 6M27 20l-2 6" stroke="#2D6EA3" stroke-width="1.7" stroke-linecap="round"/></svg><span><b>Nuages et pluie</b> Dessinés à leur hauteur, à leur heure ; les millimètres sont écrits dans l’herbe.</span></li>
         </ul>
+        <a class="btn wide apvid" href="https://claude.ai/artifact/5Vrvg4i8NiBEz1kSuywrFc" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Le voir expliqué en vidéo</a>
         <details class="plus legend">
           <summary>Tout sur le windgram et l’émagramme</summary>
           <div class="legbody">
@@ -596,6 +606,7 @@ try { var t = (JSON.parse(localStorage.getItem('ruizsky.settings')) || {}).theme
   <div class="about">
     <p><b>RUIZ SKY</b> <span id="ssVersion"></span> · prévision au terrain sur cinq modèles, verdict selon tes limites, mesures en direct, satellite, carte des vents, espaces aériens, préparation de navigation.</p>
     <p>Tout reste sur cet appareil : terrains, réglages et dernière prévision de chaque lieu (consultable sans réseau).</p>
+    <a class="btn wide" href="https://claude.ai/artifact/5Vrvg4i8NiBEz1kSuywrFc" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Apprendre en vidéos</a>
     <button id="ssHelp" class="btn wide" type="button">Aide et limites de l’appli</button>
     <button id="ssClear" class="btn danger" type="button">Effacer mes données</button>
   </div>
@@ -625,6 +636,8 @@ try { var t = (JSON.parse(localStorage.getItem('ruizsky.settings')) || {}).theme
     <h3>Vol</h3>
     <p>Touche « Démarrer le vol » au sol, au terrain : l’altitude se cale et le son des alarmes s’active. En grand, ta hauteur et ta vitesse ; dessous, le retour (la flèche montre le terrain par rapport à ta route) et ton carburant. Au bord de la carte, l’échelle te situe entre le sol et le premier plancher de zone au‑dessus de toi. Garde l’écran allumé et l’appli ouverte. Pour terminer, fais glisser le bouton rouge d’un bord à l’autre.</p>
     <p>Les alarmes : zone interdite proche ou traversée, plancher ou plafond de zone trop proche, aérodrome ou parachutage proche, carburant, fin du jour, GPS perdu.</p>
+    <h3>Apprendre</h3>
+    <p><a href="https://claude.ai/artifact/5Vrvg4i8NiBEz1kSuywrFc" target="_blank" rel="noopener">Paramoteur en vidéos</a> explique en images le windgram, l’émagramme, la météo, les règles, le matériel et le pilotage. Le bouton est tout en bas de Prévision, dans Windgram et dans Réglages. Il s’ouvre dans le navigateur et demande du réseau.</p>
     <h3>Ce que l’appli ne sait pas</h3>
     <ul>
       <li>Les NOTAM, les zones temporaires du jour et l’activité réelle du réseau militaire très basse altitude : consulte <a href="https://sofia-briefing.aviation-civile.gouv.fr/" target="_blank" rel="noopener">SOFIA-Briefing</a> avant chaque vol.</li>

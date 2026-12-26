@@ -350,9 +350,17 @@ test('hors ligne : chaque module et chaque image de l’appli sont gardés, et e
   for (const f of [...modules, ...readdirSync(new URL('img/', RACINE)).map((f) => `img/${f}`)]) assert.ok(SHELL.includes(f), `${f} manque hors ligne`);
   // Tout ce qu'un module importe, tout ce que la page et le style appellent, existe et est gardé
   for (const f of modules) for (const m of fichier(f).matchAll(/(?:from|import)\s*\(?\s*'(\.[^']+)'/g)) { const c = new URL(m[1], new URL(f, RACINE)).href.slice(RACINE.href.length); assert.ok(SHELL.includes(c) || c === 'js/selftest.js', `${f} importe ${c}`); }
-  for (const f of ['index.html', 'css/app.css', ...modules]) for (const m of fichier(f).matchAll(/["'(](?:\.\.?\/)?(img\/[\w-]+\.svg)/g)) assert.ok(SHELL.includes(m[1]), `${f} montre ${m[1]}`);
+  for (const f of ['index.html', 'css/app.css', ...modules]) for (const m of fichier(f).matchAll(/["'(](?:\.\.?\/)?(img\/[\w-]+\.(?:svg|webp))/g)) assert.ok(SHELL.includes(m[1]), `${f} montre ${m[1]}`);
   // Même version partout
   assert.equal(fichier('sw.js').match(/const VERSION = '([^']+)'/)[1], fichier('js/config.js').match(/APP_VERSION = '([^']+)'/)[1]);
+});
+
+test('apprendre : les quatre boutons ouvrent la même appli de vidéos, dans le navigateur', () => {
+  const page = fichier('index.html'), liens = [...page.matchAll(/<a [^>]*href="(https:\/\/claude\.ai\/[^"]*)"[^>]*>/g)];
+  assert.equal(liens.length, 4);
+  assert.deepEqual([...new Set(liens.map((m) => m[1]))], ['https://claude.ai/artifact/5Vrvg4i8NiBEz1kSuywrFc']);
+  for (const [l] of liens) { assert.match(l, /target="_blank"/); assert.match(l, /rel="noopener"/); }
+  for (const id of ['secAppr', 'wgView', 'sheetSettings', 'sheetHelp']) { const d = page.indexOf(`id="${id}"`); assert.ok(d > 0 && page.slice(d, page.indexOf('</section>', page.indexOf('claude.ai/artifact/', d))).includes('claude.ai/artifact/'), id); }
 });
 
 test('carte : pastilles des balises et noms des aérodromes, au plus près et sans se couvrir', async () => {

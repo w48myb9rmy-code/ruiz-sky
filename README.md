@@ -26,6 +26,7 @@ Application web autonome : pas de serveur, pas de compte. Le téléphone interro
 - **Heures** : toujours l'heure de la montre au terrain, y compris les jours qui suivent un changement d'heure (le serveur météo ne le gère pas : l'appli corrige).
 - **Mises à jour** : une nouvelle version se télécharge en entier à côté de celle qui tourne ; un bandeau propose de recharger (jamais pendant un vol), sinon elle prend la suite à la prochaine ouverture.
 - **Présentation** : quatre thèmes (automatique, clair, sombre, « plein soleil »), téléphone droit ou couché, ordinateur. La couleur ne sert qu'à dire quelque chose : le ciel prend les teintes de l'heure, calées sur le lever et le coucher réels du jour ; le vent, neuf teintes calées sur ta limite de vent en l'air, les mêmes dans toute l'appli ; le verdict se lit aussi sans la couleur, au relief et aux symboles. Chiffres et titres en B612, la police dessinée pour les écrans de bord d'Airbus.
+- **Apprendre** : un bouton ouvre « Paramoteur en vidéos », des vidéos d'une à deux minutes sur l'aile, le moteur, la météo, les règles et le pilotage, dont « Lire le Windgram » et « Lire l'émagramme ». Il est en bas de Prévision, dans Windgram, dans Réglages et dans l'aide ; il s'ouvre dans le navigateur et demande du réseau.
 - **Finitions** : fiabilité locale des prévisions par terrain (historique de 30 jours des comparaisons mesure / prévision), onglets de la barre du bas affichés au choix (Réglages › Affichage ; Prévision toujours, Vol toujours pendant un vol), aide intégrée.
 
 ## Avertissement
