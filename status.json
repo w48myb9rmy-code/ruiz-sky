@@ -1,0 +1,56 @@
+{
+ "generated": "2027-01-02T11:35:23.657Z",
+ "errors": [],
+ "airspace": {
+  "sourceDate": "Sat, 02 Jan 2027 01:42:20 GMT",
+  "features": 1700,
+  "kept": 1472,
+  "points": 32674,
+  "bytes": 823218,
+  "dropped": {
+   "type": {
+    "10": 5,
+    "15": 1,
+    "33": 106
+   },
+   "high": 116,
+   "geometry": {}
+  },
+  "noLimit": 0
+ },
+ "airports": {
+  "sourceDate": "Sat, 02 Jan 2027 01:42:11 GMT",
+  "count": 1504,
+  "para": 81,
+  "bytes": 305187,
+  "propKeys": [
+   "_id",
+   "name",
+   "icaoCode",
+   "type",
+   "trafficType",
+   "magneticDeclination",
+   "country",
+   "elevation",
+   "ppr",
+   "private",
+   "skydiveActivity",
+   "winchOnly",
+   "frequencies",
+   "runways",
+   "createdAt",
+   "updatedAt",
+   "createdBy",
+   "updatedBy",
+   "elevationGeoid",
+   "altIdentifier",
+   "services",
+   "iataCode",
+   "remarks",
+   "contact",
+   "hoursOfOperation",
+   "images",
+   "telephoneServices"
+  ]
+ }
+}
